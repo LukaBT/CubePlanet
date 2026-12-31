@@ -111,6 +111,16 @@ public static class BoosterReturn
         double low = (b.hit + g * Math.Max(b.hit / (a - g), 2 * LandingAutopilot.LitBy / b.hit) + Extra + 14 * WeatherWork.Mean(top + M.Nrm(top) * 1500).Len) * Spare, /* (and against the wind) */ held = LandingAutopilot.HoldThrottle * f.LandFlow * b.held, landing = (f.Dry + held) * (Math.Exp(low / f.VeLow) - 1) + held; return (f.Dry + landing) * (Math.Exp(b.dv.Len * Spare / f.Ve) - 1) + landing;
     }
 
+    /// <summary>Which of the places each booster is to come down at, by where it hangs on the rocket (o: from the rocket's middle to each): the one on its own side, so that their ways part. One rule for what they keep on the way up and
+    /// for where they are sent: with two of them one kept enough for the near place and was sent to the far one. ok: a booster gets only a place it can reach, if there is one. -1: none left.</summary>
+    static int[] Shares(V3 from, V3 at, List<V3> o, List<V3> tops, Func<int, V3, bool> ok = null)
+    {
+        V3 up = M.Nrm(at); var res = new int[o.Count]; Array.Fill(res, -1); var left = Enumerable.Range(0, tops.Count).ToHashSet(); var can = new bool[o.Count, tops.Count]; for (int i = 0; i < o.Count; i++) for (int k = 0; k < tops.Count; k++) can[i, k] = ok == null || ok(i, tops[k]);
+        double Side(int i, int k) { V3 d = tops[k] - from; d -= up * M.Dot(d, up); return M.Dot(M.Nrm(d), M.Nrm(o[i])); } int Ways(int i) => left.Count(k => can[i, k]);
+        // (who can reach the fewest of them first; of those the one a place lies most to the side of)
+        for (int n = 0; n < o.Count && left.Count > 0; n++) { var free = Enumerable.Range(0, o.Count).Where(i => res[i] < 0 && Ways(i) > 0).ToList(); if (free.Count == 0) break; int few = free.Min(Ways); var (b, t) = free.Where(i => Ways(i) == few).SelectMany(i => left.Where(k => can[i, k]).Select(k => (i, k))).OrderByDescending(q => Side(q.i, q.k)).ThenBy(q => q.i).First(); res[b] = t; left.Remove(t); }
+        return res;
+    }
     /// <summary>The propellant this booster is let go with to fly home (kg; 0: it burns all it has): as last worked out, or on the pad from a guess at where it will be let go, by what its rocket's burn with them gives and
     /// how far up the air reaches (measured on climbs from Earth: a quarter of that burn is left as speed, half up and half along, at a third of the air's height).</summary>
     internal static double Keeps(Vessel v, SideBoosters.Set set, SideBoosters.Booster b)
@@ -124,7 +134,7 @@ public static class BoosterReturn
         if (!b.Engines.Any(e => v.Engines.Contains(e.Key) && !e.Out) || !Wanted(v, set, b) || From(v) is not { } from) return false; var f = b.Facts; if (f.Kg > b.LookAt || Turning.OverGround(v).Len < 1) return false;
         return Turning.Ground(() =>
         {
-            var tops = Places(from, set.Boosters.Count); if (tops == null) return false; if (tops.Count == 0) { b.LookAt = -1; return false; } double keep = Need(f, v.ToWorld(v.CoM), v.Vel, tops[Math.Min(tops.Count - 1, set.Boosters.IndexOf(b))]);
+            var tops = Places(from, set.Boosters.Count); if (tops == null) return false; if (tops.Count == 0) { b.LookAt = -1; return false; } V3 mid = v.ToWorld(v.CoM); int mine = Shares(from, mid, set.Boosters.Select(q => v.DirToWorld(q.Engines.Aggregate(new V3(), (s, e) => s + e.At) * (1.0 / Math.Max(1, q.Engines.Count)) - v.CoM)).ToList(), tops)[set.Boosters.IndexOf(b)]; double keep = Need(f, mid, v.Vel, tops[mine < 0 ? tops.Count - 1 : mine]);
             if (!double.IsFinite(keep)) { b.LookAt = f.Kg * .97; return b.Keep > 0 && b.Keep < f.Kg; } // (there was a way a moment ago: now)
             b.Keep = keep; if (keep >= f.Kg) { return true; } b.LookAt = f.Kg - Math.Clamp((f.Kg - keep) / 3, f.Kg * .004, f.Flow * 2); return false; // (every two seconds at the least: where the pull is weak a fast rocket is soon too fast to come back)
         });
@@ -137,9 +147,9 @@ public static class BoosterReturn
         if (rocket.BoostersFall || !Here || From(rocket) is not { } from) return 0; int n = 0; Turning.Ground(() =>
         {
             var can = gone.Where(g => Able(g) && Loose(g) is { } f0 && f0.Kg > f0.Dry * .01).ToList(); if (can.Count == 0) return; Landing = 0; V3 at = rocket.ToWorld(rocket.CoM), up = M.Nrm(at); var tops = Places(from, can.Count, true).ToList();
-            foreach (var v in can)
-            {   // (each to the place on its own side: their ways part)
-                if (tops.Count == 0) break; V3 o = v.ToWorld(v.CoM) - at; V3 top = tops.OrderByDescending(t => { V3 d = t - from; return M.Dot(M.Nrm(d - up * M.Dot(d, up)), o); }).First(); if (Reaches(v, top)) { tops.Remove(top); if (Begin(v, top)) n++; } else if (Under(v) is { } below) { if (Begin(v, below)) { n++; Landing++; } }
+            var share = Shares(from, at, can.Select(g => g.ToWorld(g.CoM) - at).ToList(), tops, (i, t) => Reaches(can[i], t)); for (int i = 0; i < can.Count; i++)
+            {
+                var v = can[i]; if (share[i] >= 0) { if (Begin(v, tops[share[i]])) n++; } else if (Under(v) is { } below && Begin(v, below)) { n++; Landing++; }
             }
         }); return n;
     }

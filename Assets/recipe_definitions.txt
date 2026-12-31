@@ -661,7 +661,7 @@
       "in": [
         [
           "iron_ingot",
-          4
+          7
         ]
       ],
       "out": [
@@ -772,7 +772,7 @@
       ],
       "out": [
         "ladder",
-        8
+        16
       ]
     },
     {
@@ -787,7 +787,7 @@
       ],
       "out": [
         "oak_fence",
-        4
+        9
       ]
     },
     {
@@ -802,7 +802,7 @@
       ],
       "out": [
         "table",
-        2
+        4
       ]
     },
     {
@@ -817,7 +817,7 @@
       ],
       "out": [
         "chair",
-        4
+        6
       ]
     },
     {
@@ -832,7 +832,7 @@
       ],
       "out": [
         "bench",
-        2
+        4
       ]
     },
     {
@@ -892,7 +892,7 @@
       ],
       "out": [
         "sign",
-        4
+        8
       ]
     },
     {
@@ -907,7 +907,7 @@
       ],
       "out": [
         "sign_post",
-        4
+        8
       ]
     },
     {
@@ -1324,6 +1324,1062 @@
         "assembler",
         1
       ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "concrete_grey",
+      "station": "workbench",
+      "in": [
+        [
+          "gravel",
+          2
+        ],
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          1
+        ]
+      ],
+      "out": [
+        "concrete_grey",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "concrete_white",
+      "station": "workbench",
+      "in": [
+        [
+          "gravel",
+          2
+        ],
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          2
+        ]
+      ],
+      "out": [
+        "concrete_white",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "concrete_dark",
+      "station": "workbench",
+      "in": [
+        [
+          "gravel",
+          2
+        ],
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          1
+        ],
+        [
+          "coal",
+          2
+        ]
+      ],
+      "out": [
+        "concrete_dark",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "concrete_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "concrete_grey",
+          1
+        ]
+      ],
+      "out": [
+        "concrete_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "concrete_stairs",
+      "station": "workbench",
+      "in": [
+        [
+          "concrete_grey",
+          1
+        ]
+      ],
+      "out": [
+        "concrete_stairs",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "plaster_white",
+      "station": "workbench",
+      "in": [
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          1
+        ]
+      ],
+      "out": [
+        "plaster_white",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "plaster_cream",
+      "station": "workbench",
+      "in": [
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          1
+        ],
+        [
+          "dandelion",
+          1
+        ]
+      ],
+      "out": [
+        "plaster_cream",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "plaster_sky",
+      "station": "workbench",
+      "in": [
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          1
+        ],
+        [
+          "cornflower",
+          1
+        ]
+      ],
+      "out": [
+        "plaster_sky",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "plaster_sage",
+      "station": "workbench",
+      "in": [
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          1
+        ],
+        [
+          "fern",
+          1
+        ]
+      ],
+      "out": [
+        "plaster_sage",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "plaster_salmon",
+      "station": "workbench",
+      "in": [
+        [
+          "sand",
+          1
+        ],
+        [
+          "crushed_limestone",
+          1
+        ],
+        [
+          "poppy",
+          1
+        ]
+      ],
+      "out": [
+        "plaster_salmon",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "brick_red",
+      "station": "workbench",
+      "in": [
+        [
+          "clay",
+          2
+        ],
+        [
+          "coal",
+          2
+        ]
+      ],
+      "out": [
+        "brick_red",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "brick_yellow",
+      "station": "workbench",
+      "in": [
+        [
+          "clay",
+          2
+        ],
+        [
+          "sand",
+          1
+        ],
+        [
+          "coal",
+          2
+        ]
+      ],
+      "out": [
+        "brick_yellow",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "tiles_white",
+      "station": "workbench",
+      "in": [
+        [
+          "clay",
+          2
+        ],
+        [
+          "glass",
+          1
+        ],
+        [
+          "coal",
+          2
+        ]
+      ],
+      "out": [
+        "tiles_white",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "tiles_dark",
+      "station": "workbench",
+      "in": [
+        [
+          "clay",
+          2
+        ],
+        [
+          "glass",
+          1
+        ],
+        [
+          "coal",
+          4
+        ]
+      ],
+      "out": [
+        "tiles_dark",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "tiles_checker",
+      "station": "workbench",
+      "in": [
+        [
+          "tiles_white",
+          1
+        ],
+        [
+          "tiles_dark",
+          1
+        ]
+      ],
+      "out": [
+        "tiles_checker",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "roof_red",
+      "station": "workbench",
+      "in": [
+        [
+          "brick_red",
+          1
+        ]
+      ],
+      "out": [
+        "roof_red",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "roof_grey",
+      "station": "workbench",
+      "in": [
+        [
+          "brick_red",
+          1
+        ],
+        [
+          "coal",
+          1
+        ]
+      ],
+      "out": [
+        "roof_grey",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "roof_red_stairs",
+      "station": "workbench",
+      "in": [
+        [
+          "roof_red",
+          1
+        ]
+      ],
+      "out": [
+        "roof_red_stairs",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "roof_grey_stairs",
+      "station": "workbench",
+      "in": [
+        [
+          "roof_grey",
+          1
+        ]
+      ],
+      "out": [
+        "roof_grey_stairs",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "asphalt",
+      "station": "workbench",
+      "in": [
+        [
+          "gravel",
+          1
+        ],
+        [
+          "coal",
+          4
+        ]
+      ],
+      "out": [
+        "asphalt",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "asphalt_line",
+      "station": "workbench",
+      "in": [
+        [
+          "asphalt",
+          4
+        ],
+        [
+          "crushed_limestone",
+          1
+        ]
+      ],
+      "out": [
+        "asphalt_line",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "asphalt_crossing",
+      "station": "workbench",
+      "in": [
+        [
+          "asphalt",
+          2
+        ],
+        [
+          "crushed_limestone",
+          1
+        ]
+      ],
+      "out": [
+        "asphalt_crossing",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "pavement",
+      "station": "workbench",
+      "in": [
+        [
+          "concrete_grey",
+          1
+        ]
+      ],
+      "out": [
+        "pavement",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "pavement_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "pavement",
+          1
+        ]
+      ],
+      "out": [
+        "pavement_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "wall_panel",
+      "station": "workbench",
+      "in": [
+        [
+          "concrete_white",
+          1
+        ]
+      ],
+      "out": [
+        "wall_panel",
+        6
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "parquet",
+      "station": "workbench",
+      "in": [
+        [
+          "oak_planks",
+          1
+        ]
+      ],
+      "out": [
+        "parquet",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "prismarine_bricks",
+      "station": "workbench",
+      "in": [
+        [
+          "stone",
+          1
+        ],
+        [
+          "kelp",
+          1
+        ]
+      ],
+      "out": [
+        "prismarine_bricks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "turf_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "grass",
+          1
+        ]
+      ],
+      "out": [
+        "turf_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "lawn",
+      "station": "workbench",
+      "in": [
+        [
+          "grass",
+          1
+        ]
+      ],
+      "out": [
+        "lawn",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "hay_bale",
+      "station": "workbench",
+      "in": [
+        [
+          "#leaves",
+          7
+        ]
+      ],
+      "out": [
+        "hay_bale",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "carpet_red",
+      "station": "workbench",
+      "in": [
+        [
+          "coal",
+          1
+        ],
+        [
+          "poppy",
+          1
+        ]
+      ],
+      "out": [
+        "carpet_red",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "sofa_red",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "coal",
+          1
+        ],
+        [
+          "poppy",
+          1
+        ]
+      ],
+      "out": [
+        "sofa_red",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "carpet_blue",
+      "station": "workbench",
+      "in": [
+        [
+          "coal",
+          1
+        ],
+        [
+          "cornflower",
+          1
+        ]
+      ],
+      "out": [
+        "carpet_blue",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "sofa_blue",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "coal",
+          1
+        ],
+        [
+          "cornflower",
+          1
+        ]
+      ],
+      "out": [
+        "sofa_blue",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "carpet_grey",
+      "station": "workbench",
+      "in": [
+        [
+          "coal",
+          1
+        ]
+      ],
+      "out": [
+        "carpet_grey",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "sofa_grey",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "coal",
+          1
+        ]
+      ],
+      "out": [
+        "sofa_grey",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "carpet_green",
+      "station": "workbench",
+      "in": [
+        [
+          "coal",
+          1
+        ],
+        [
+          "fern",
+          1
+        ]
+      ],
+      "out": [
+        "carpet_green",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "sofa_green",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "coal",
+          1
+        ],
+        [
+          "fern",
+          1
+        ]
+      ],
+      "out": [
+        "sofa_green",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "kitchen_counter",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "kitchen_counter",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "kitchen_sink",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "iron_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "kitchen_sink",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "toilet",
+      "station": "workbench",
+      "in": [
+        [
+          "clay",
+          1
+        ],
+        [
+          "coal",
+          1
+        ]
+      ],
+      "out": [
+        "toilet",
+        8
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bathroom_sink",
+      "station": "workbench",
+      "in": [
+        [
+          "clay",
+          1
+        ],
+        [
+          "coal",
+          1
+        ],
+        [
+          "stick",
+          1
+        ]
+      ],
+      "out": [
+        "bathroom_sink",
+        8
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bathtub",
+      "station": "workbench",
+      "in": [
+        [
+          "iron_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "bathtub",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "potted_plant",
+      "station": "workbench",
+      "in": [
+        [
+          "clay",
+          1
+        ],
+        [
+          "fern",
+          1
+        ]
+      ],
+      "out": [
+        "potted_plant",
+        8
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "trash_bin",
+      "station": "workbench",
+      "in": [
+        [
+          "iron_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "trash_bin",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "shop_shelf",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "stick",
+          1
+        ]
+      ],
+      "out": [
+        "shop_shelf",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "shop_counter",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "shop_counter",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "railing",
+      "station": "workbench",
+      "in": [
+        [
+          "iron_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "railing",
+        8
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "wheat_seeds",
+      "station": "hand",
+      "in": [
+        [
+          "tall_grass",
+          4
+        ]
+      ],
+      "out": [
+        "wheat_seeds",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "carrot",
+      "station": "hand",
+      "in": [
+        [
+          "fern",
+          4
+        ]
+      ],
+      "out": [
+        "carrot",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "potato",
+      "station": "hand",
+      "in": [
+        [
+          "dry_grass",
+          7
+        ]
+      ],
+      "out": [
+        "potato",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "beetroot_seeds",
+      "station": "hand",
+      "in": [
+        [
+          "fern",
+          2
+        ],
+        [
+          "dandelion",
+          1
+        ],
+        [
+          "tall_grass",
+          2
+        ]
+      ],
+      "out": [
+        "beetroot_seeds",
+        1
+      ]
+    },
+    {
+      "type": "smelting",
+      "id_name": "magma_block_from_basalt",
+      "input": {
+        "namespace": "base",
+        "id_name": "basalt"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "magma_block",
+        "count": 1
+      },
+      "time": 30
+    },
+    {
+      "type": "smelting",
+      "id_name": "dead_coral_block_from_tube_coral_block",
+      "input": {
+        "namespace": "base",
+        "id_name": "tube_coral_block"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "dead_coral_block",
+        "count": 1
+      },
+      "time": 6
+    },
+    {
+      "type": "smelting",
+      "id_name": "dead_coral_block_from_brain_coral_block",
+      "input": {
+        "namespace": "base",
+        "id_name": "brain_coral_block"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "dead_coral_block",
+        "count": 1
+      },
+      "time": 6
+    },
+    {
+      "type": "smelting",
+      "id_name": "dead_coral_block_from_bubble_coral_block",
+      "input": {
+        "namespace": "base",
+        "id_name": "bubble_coral_block"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "dead_coral_block",
+        "count": 1
+      },
+      "time": 6
+    },
+    {
+      "type": "smelting",
+      "id_name": "dead_coral_block_from_fire_coral_block",
+      "input": {
+        "namespace": "base",
+        "id_name": "fire_coral_block"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "dead_coral_block",
+        "count": 1
+      },
+      "time": 6
+    },
+    {
+      "type": "smelting",
+      "id_name": "dead_coral_block_from_horn_coral_block",
+      "input": {
+        "namespace": "base",
+        "id_name": "horn_coral_block"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "dead_coral_block",
+        "count": 1
+      },
+      "time": 6
     }
   ]
 }

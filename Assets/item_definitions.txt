@@ -83,7 +83,9 @@
       "id_name": "oak_leaves",
       "id": 5,
       "name": "Oak Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -407,7 +409,9 @@
       "id_name": "spruce_leaves",
       "id": 23,
       "name": "Spruce Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -425,7 +429,9 @@
       "id_name": "jungle_leaves",
       "id": 24,
       "name": "Jungle Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -443,7 +449,9 @@
       "id_name": "acacia_leaves",
       "id": 25,
       "name": "Acacia Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -461,7 +469,9 @@
       "id_name": "birch_leaves",
       "id": 26,
       "name": "Birch Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1747,7 +1757,9 @@
       "id_name": "cherry_leaves",
       "id": 94,
       "name": "Cherry Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1765,7 +1777,9 @@
       "id_name": "flowering_azalea_leaves",
       "id": 95,
       "name": "Flowering Azalea Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1783,7 +1797,9 @@
       "id_name": "azalea_leaves",
       "id": 96,
       "name": "Azalea Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1801,7 +1817,9 @@
       "id_name": "palm_leaves",
       "id": 97,
       "name": "Palm Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1819,7 +1837,9 @@
       "id_name": "snowy_spruce_leaves",
       "id": 98,
       "name": "Snowy Spruce Leaves",
-      "group_tags": [],
+      "group_tags": [
+        "leaves"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,

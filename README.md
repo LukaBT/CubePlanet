@@ -151,7 +151,7 @@ A new world is played in one of two ways, picked where it is made. **Creative**:
   stack. A **workbench** and an **anvil** within 4 blocks add theirs; a right click on them opens the same list. Recipes: `"type": "crafting"` in recipe_definitions.txt; `#planks` means any item with that group tag. None makes mass.
 * **What next**: one line says the next step, from the first tree to the assembler, which builds the other machines. It never stops one from doing something else.
 * The furnace melts copper, tin, lead and gold ore too (less than the smelter gets out); lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
-* Benches: `--progress`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. ProgressTest plays the way from nothing to iron tools by clicks and checks that all of it can be reached from nothing.
+* Benches: `--progress`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. ProgressTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
 
 ## Block state, items, windows, behaviours
 * **State** (`properties.instance_state`, see `Blocks/StateSchema.cs`): booleans, strings with `values` and integers with `min` / `max` are packed
@@ -631,6 +631,8 @@ Every block and item has a mass in kg (shown in its tooltip), for rockets later 
   properties.definition.mass on the block (a multiblock: all its parts); the item that places it weighs the same; other items have their own.
 * Sizes: ingot 1/64 m^3 (a 25 cm cube: steel 123 kg, copper 140 kg), plate as much metal as 1/16 of a block (= 4 ingots, steel 491 kg; drawn 1/8 thick, two texture pixels, to look at and to stand on),
   rod 1/16 x 1/16 x 1 block (1/4 ingot), crushed ore / concentrate / crushed limestone 250 kg, gold bar 1 kg, coal 25 kg.
+* **As it is drawn**: solid things (slabs, stairs, fences, furniture, the anvil) weigh their drawn volume x their material's density; nothing is denser than what it is made of; what is hollow (cases, walls, decks) weighs less; a broken
+  block never leaves more than it weighed. Plates are drawn twice as thick as they weigh, on purpose. MassTest checks all blocks.
 * **No recipe makes mass**: what comes out never weighs more than what goes in (gas and water from pipes count, burnt fuel does not); the
   rest is what the real process loses (CO2, SO2, water, dust). Counts can be fractions (0.6 planks a log): the machine keeps the fraction and
   hands out a whole item when it adds up. The self-test checks every recipe and that every block and item has a mass.
@@ -917,7 +919,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   recipe of real parts (coils in motors and generators, bearings in what turns, a circuit board in what is electric; lead plates in
   batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the
   electrolysis cell), the rest steel plates and rods up to the machine's mass (never less: no recipe makes mass); cables and pipes several
-  at a time. 66 recipes. (Placing blocks is still free in creative; the assembler is for survival later.)
+  at a time. 196 recipes: every machine, vehicle and ship part. (In Progress worlds it is what builds the machines; houses and furniture are made by hand at the workbench.)
 * **Uses**: plates (1/16 block of metal) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 531 kg, bronze 550 kg,
   copper 560 kg, lead 709 kg; rods of aluminium, titanium, steel, copper, bronze, brass. **Aluminium cable**: same current as copper, 1.6
   times the loss, a third of the mass (4 kg a block; real overhead lines are aluminium for that reason).

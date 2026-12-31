@@ -11428,7 +11428,7 @@
             "fence"
           ],
           "burns": {"seconds": 40, "catches": 0.55},
-          "mass": 60,
+          "mass": 46.9,
           "heat": {"limit": 570, "skin": 8},
           "airtight": false,
           "drag_cd": 1.05,
@@ -25675,7 +25675,7 @@
                 "out": [
                   [
                     "ladder",
-                    3
+                    1
                   ]
                 ],
                 "time": 0
@@ -26693,11 +26693,15 @@
                 "time": 0
               },
               {
-                "name": "LAUNCH PAD",
+                "name": "LAUNCH PAD (CONCRETE WITH STEEL IN IT)",
                 "in": [
                   [
-                    "steel_plate",
-                    5
+                    "concrete_grey",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
                   ]
                 ],
                 "out": [
@@ -27387,6 +27391,1174 @@
                   ]
                 ],
                 "time": 0
+              },
+              {
+                "name": "ELECTRIC DRILL",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "electric_drill",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "CHAINSAW",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "chainsaw",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "WIRE SPOOL",
+                "in": [
+                  [
+                    "copper_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "wire_spool",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "MULTIMETER",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "multimeter",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DIAMOND CABLE",
+                "in": [
+                  [
+                    "diamond_ore",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "diamond_cable",
+                    16
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SUPERCONDUCTOR CABLE (NIOBIUM-TIN)",
+                "in": [
+                  [
+                    "tin_ingot",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    2
+                  ],
+                  [
+                    "silver_ingot",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "superconductor_cable",
+                    4
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "WATER SPRING",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "spring",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HEATER",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "heater",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "THERMOSTAT",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "brass_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "thermostat",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RADIATOR",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "radiator",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "FUELLING ARM",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    3
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "fuelling_arm",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PRESSURE HATCH 2X2",
+                "in": [
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "pressure_hatch_2",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PRESSURE HATCH 3X3",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "pressure_hatch_3",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DOCKING HATCH (2X2)",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    2
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "docking_hatch_2",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "AIRLOCK PANEL",
+                "in": [
+                  [
+                    "steel_rod",
+                    9
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "airlock_panel",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SLIP RING",
+                "in": [
+                  [
+                    "bearing",
+                    2
+                  ],
+                  [
+                    "copper_rod",
+                    2
+                  ],
+                  [
+                    "steel_rod",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "slip_ring",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HULL WINDOW",
+                "in": [
+                  [
+                    "reinforced_glass",
+                    1
+                  ],
+                  [
+                    "aluminium_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "hull_window",
+                    32
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TANK WINDOW",
+                "in": [
+                  [
+                    "reinforced_glass",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "tank_window",
+                    8
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "NUCLEAR ENGINE",
+                "in": [
+                  [
+                    "enriched_uranium",
+                    4
+                  ],
+                  [
+                    "nickel_steel_plate",
+                    5
+                  ],
+                  [
+                    "titanium_plate",
+                    3
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "nuclear_engine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "ION ENGINE",
+                "in": [
+                  [
+                    "titanium_plate",
+                    1
+                  ],
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "ion_engine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SHADOW SHIELD",
+                "in": [
+                  [
+                    "lead_plate",
+                    4
+                  ],
+                  [
+                    "steel_plate",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "shadow_shield",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PROPELLER",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "propeller",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RUDDER",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    6
+                  ]
+                ],
+                "out": [
+                  [
+                    "rudder",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "HELM",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "aluminium_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "helm",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "JET ENGINE",
+                "in": [
+                  [
+                    "titanium_plate",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "jet_engine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "GAS TURBINE",
+                "in": [
+                  [
+                    "titanium_rod",
+                    12
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "gas_turbine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "WING",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "wing",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "CONTROL SURFACE",
+                "in": [
+                  [
+                    "aluminium_rod",
+                    3
+                  ],
+                  [
+                    "copper_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "control_surface",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "WHEEL (RUBBER, MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    2
+                  ],
+                  [
+                    "aluminium_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "wheel",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DRIVE WHEEL (RUBBER, MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    2
+                  ],
+                  [
+                    "aluminium_rod",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "drive_wheel",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "MAIN ROTOR",
+                "in": [
+                  [
+                    "aluminium_plate",
+                    2
+                  ],
+                  [
+                    "bearing",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "main_rotor",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TAIL ROTOR",
+                "in": [
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "aluminium_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "tail_rotor",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RAIL ON ITS BED OF GRAVEL",
+                "in": [
+                  [
+                    "gravel",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "rail",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RAIL WHEEL",
+                "in": [
+                  [
+                    "steel_rod",
+                    5
+                  ]
+                ],
+                "out": [
+                  [
+                    "rail_wheel",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "RAIL DRIVE WHEEL",
+                "in": [
+                  [
+                    "steel_rod",
+                    5
+                  ],
+                  [
+                    "copper_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "rail_drive_wheel",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "COUPLER",
+                "in": [
+                  [
+                    "steel_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "coupler",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "PIVOT",
+                "in": [
+                  [
+                    "bearing",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "pivot",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "BALLAST TANK",
+                "in": [
+                  [
+                    "steel_rod",
+                    10
+                  ]
+                ],
+                "out": [
+                  [
+                    "ballast_tank",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "CATAPULT",
+                "in": [
+                  [
+                    "steel_plate",
+                    1
+                  ],
+                  [
+                    "copper_coil",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "catapult",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "ARRESTING WIRE",
+                "in": [
+                  [
+                    "steel_rod",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "arresting_wire",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TAIL HOOK",
+                "in": [
+                  [
+                    "steel_rod",
+                    3
+                  ]
+                ],
+                "out": [
+                  [
+                    "tail_hook",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "ENVELOPE FABRIC (NYLON, MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "envelope_fabric",
+                    32
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DETONATOR",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "detonator",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DYNAMITE (MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "dynamite",
+                    4
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "DEMOLITION CHARGE (MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "demolition_charge",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TNT, 25 KG (MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "tnt_25",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TNT, 250 KG (MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    11
+                  ]
+                ],
+                "out": [
+                  [
+                    "tnt_250",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TNT, 800 KG (MADE OF COAL)",
+                "in": [
+                  [
+                    "coal",
+                    34
+                  ]
+                ],
+                "out": [
+                  [
+                    "tnt_800",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "A BLOCK OF TNT",
+                "in": [
+                  [
+                    "tnt_800",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "tnt",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TNT STACK 2X2X2",
+                "in": [
+                  [
+                    "tnt",
+                    8
+                  ]
+                ],
+                "out": [
+                  [
+                    "tnt_stack_2",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TNT STACK 3X3X3",
+                "in": [
+                  [
+                    "tnt",
+                    27
+                  ]
+                ],
+                "out": [
+                  [
+                    "tnt_stack_3",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SEA LANTERN",
+                "in": [
+                  [
+                    "glass",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "sea_lantern",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SKY PANEL",
+                "in": [
+                  [
+                    "glass",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "sky_panel",
+                    4
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "SUN STRIP",
+                "in": [
+                  [
+                    "glass",
+                    1
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "sun_strip",
+                    4
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "CEILING LIGHT",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "ceiling_light",
+                    4
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "LAMP POST",
+                "in": [
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "lamp_post",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "STREET LIGHT",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "street_light",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "STOVE",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "stove",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "FRIDGE",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    2
+                  ],
+                  [
+                    "copper_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "fridge",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "TV",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "tv",
+                    2
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "VENDING MACHINE",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "steel_rod",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "vending_machine",
+                    1
+                  ]
+                ],
+                "time": 0
               }
             ]
           }
@@ -27572,7 +28744,7 @@
               "count": 1
             }
           ],
-          "mass": 60,
+          "mass": 35,
           "heat": {
             "limit": 750
           },
@@ -32499,7 +33671,7 @@
           "hardness": 0.2,
           "tool": "axe",
           "burns": {"seconds": 30, "catches": 0.4},
-          "mass": 8,
+          "mass": 23.2,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 20,
@@ -34566,7 +35738,7 @@
               "count": 1
             }
           ],
-          "mass": 1100,
+          "mass": 300,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": true,
           "drag_cd": 1.05,
@@ -37464,7 +38636,7 @@
               "count": 1
             }
           ],
-          "mass": 30,
+          "mass": 99,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -37619,7 +38791,7 @@
               "count": 1
             }
           ],
-          "mass": 8,
+          "mass": 64.3,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -39672,7 +40844,7 @@
               "count": 1
             }
           ],
-          "mass": 30,
+          "mass": 85.8,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 10,
@@ -40205,7 +41377,7 @@
             }
           ],
           "burns": {"seconds": 30, "catches": 0.4},
-          "mass": 15,
+          "mass": 52.9,
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
@@ -40289,7 +41461,7 @@
             }
           ],
           "burns": {"seconds": 30, "catches": 0.4},
-          "mass": 15,
+          "mass": 38,
           "heat": {"limit": 500, "skin": 15},
           "airtight": false,
           "drag_cd": 1.05,
@@ -44544,7 +45716,7 @@
               "count": 1
             }
           ],
-          "mass": 13400,
+          "mass": 13200,
           "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
@@ -44737,7 +45909,7 @@
               "count": 1
             }
           ],
-          "mass": 45300,
+          "mass": 44550,
           "heat": {"limit": 480, "skin": 12},
           "airtight": false,
           "drag_cd": 1.05,
@@ -52013,7 +53185,7 @@
               "count": 1
             }
           ],
-          "mass": 60,
+          "mass": 35,
           "heat": {
             "limit": 750
           },
@@ -52487,7 +53659,7 @@
               "count": 1
             }
           ],
-          "mass": 1,
+          "mass": 6,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 5,
@@ -52565,28 +53737,28 @@
           "random_offset": false,
           "boxes": [
             {
-              "x": 0.125,
+              "x": 0.25,
               "y": 0,
-              "z": 0.25,
-              "w": 0.75,
+              "z": 0.3125,
+              "w": 0.5,
+              "h": 0.15,
+              "d": 0.375
+            },
+            {
+              "x": 0.375,
+              "y": 0.15,
+              "z": 0.40625,
+              "w": 0.25,
               "h": 0.2,
-              "d": 0.5
+              "d": 0.1875
             },
             {
-              "x": 0.3125,
-              "y": 0.2,
-              "z": 0.34375,
-              "w": 0.375,
-              "h": 0.3,
-              "d": 0.3125
-            },
-            {
-              "x": 0.0625,
-              "y": 0.5,
-              "z": 0.25,
-              "w": 0.875,
-              "h": 0.3125,
-              "d": 0.5,
+              "x": 0.15,
+              "y": 0.35,
+              "z": 0.3125,
+              "w": 0.7,
+              "h": 0.25,
+              "d": 0.375,
               "textures": {
                 "all": "steel"
               }
@@ -52595,22 +53767,22 @@
           "geometry": {
             "collision": [
               {
-                "x": 0.0625,
+                "x": 0.15,
                 "y": 0,
-                "z": 0.25,
-                "w": 0.875,
-                "h": 0.8125,
-                "d": 0.5
+                "z": 0.3125,
+                "w": 0.7,
+                "h": 0.6,
+                "d": 0.375
               }
             ],
             "selection": [
               {
-                "x": 0.0625,
+                "x": 0.15,
                 "y": 0,
-                "z": 0.25,
-                "w": 0.875,
-                "h": 0.8125,
-                "d": 0.5
+                "z": 0.3125,
+                "w": 0.7,
+                "h": 0.6,
+                "d": 0.375
               }
             ]
           },
@@ -52633,7 +53805,7 @@
               "count": 1
             }
           ],
-          "mass": 360,
+          "mass": 794,
           "airtight": false,
           "drag_cd": 1.05,
           "crash_speed": 25,

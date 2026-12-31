@@ -479,7 +479,7 @@ public static partial class SelfTest
         var plan = VesselAssembly.Make(pod);
         var want = new[] { At(0, 1, 0), At(0, 2, 0), At(0, 3, 0), At(0, 4, 0), At(0, 5, 0), At(1, 2, 0), At(-1, 1, 0), At(-1, 2, 0), At(-1, 3, 0) };
         double handMass = 0; foreach (var p in want) handMass += Vessel.CellMass(p.Id, BlockStates.Entity(p));
-        double expect = 450 + 35 + 60 + 500 + 900 + 60 + DEFS[Id("chest")].Mass + 3 * CubePlanet.Mass.OfItem(Item("steel_ingot")) + 3 * DEFS[Id("oak_planks")].Mass
+        double expect = 450 + DEFS[Id("liquid_hydrogen_tank")].Mass + DEFS[Id("liquid_oxygen_tank")].Mass + 500 + 900 + 60 + DEFS[Id("chest")].Mass + 3 * CubePlanet.Mass.OfItem(Item("steel_ingot")) + 3 * DEFS[Id("oak_planks")].Mass
                         + DEFS[Id("liquid_hydrogen_tank")].Vessel.Tank.Capacity; // tanks are placed full
         Check(plan.Ok && plan.Cells.Count == 9 && want.All(plan.Cells.Contains) && Math.Abs(plan.Mass - expect) < 1e-6 && Math.Abs(handMass - expect) < 1e-6,
               $"assembly takes the rocket, the chest and the ladder touching it, not the pad, the ground or the planks apart ({plan.Cells.Count} blocks, {plan.Mass:0} kg, expected {expect:0} kg{(plan.Ok ? "" : ": " + plan.Why)})");

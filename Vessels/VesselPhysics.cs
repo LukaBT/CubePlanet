@@ -876,6 +876,9 @@ public static class VesselPhysics
         if (inf.Balloons.Count > 0 && CubePlanet.Balloons.Rests(v, inf)) resting++; // (still in the air at the height it holds)
         if (inf.Ballast.Count > 0 && CubePlanet.Ballast.Busy(v)) resting = 0; // (its ballast at work: not asleep in the water)
         if (Joints.Any) { Joints.NoteResting(v, resting); if (resting == 0 && Joints.Holds(v)) resting = 1; } // (held up by a joint on something standing: standing too)
+        // the ground under it gives a little and takes up what is left of its rocking: without that a Starship on its base rocked by a tenth of a degree for ever, and crept round while it did
+        // (only what just stands there: nothing afloat, nothing that is being driven)
+        if (resting > 0 && contacts > 0 && !wet && !burning && v.Throttle <= 0 && v.Vel.Len < .3 && v.AngVel.Len < .03) { double soak = Math.Exp(-h * GroundSoak); v.Vel = v.Vel * soak; v.AngVel = v.AngVel * soak; }
         // resting: slow for half a second, or (a tall one jiggling on its corners by millimetres) staying put for a second: it sleeps
         V3 comNow = v.ToWorld(comL);
         if (resting > 0 && !burning)
@@ -902,6 +905,8 @@ public static class VesselPhysics
     static bool Finite(Vessel v) => double.IsFinite(v.Pos.X + v.Pos.Y + v.Pos.Z + v.Vel.X + v.Vel.Y + v.Vel.Z + v.AngVel.X + v.AngVel.Y + v.AngVel.Z + v.Ex.X + v.Ey.X + v.Ez.X);
     /// <summary>The fastest a vessel turns (rad/s: eight turns a second).</summary>
     const double MostSpin = 50;
+    /// <summary>How fast the ground takes up the last slow rocking of what stands on it (a second). One that really falls over is faster than that in no time.</summary>
+    const double GroundSoak = 1;
     static readonly double StuckTurn = Math.Cos(.0045);
     /// <summary>Is somebody or an autopilot at its controls?</summary>
     static bool Flown(Vessel v) => Pilot.V == v || LaunchAutopilot.V == v || OrbitAutopilot.V == v || LandingAutopilot.Flies(v) || DockAutopilot.V == v || VesselDocking.Assist == v || Joints.Any && Joints.In(v);
