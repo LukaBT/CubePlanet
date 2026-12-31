@@ -95,10 +95,11 @@ public static partial class SelfTest
         double expect = AirSeparatorBehavior.Power * 10 / AirSeparatorBehavior.EPerMol;
         Check((int)at.Num("gas") == Gas.Oxygen && Math.Abs(at.Num("mol") - expect) < expect * .05, $"air separation unit: {at.Num("mol"):0} mol of oxygen in 10 s at 100 E/s (expected {expect:0})");
         // with a tank set to take nitrogen beside it, it keeps the nitrogen too (3.7 mol for each of oxygen)
-        Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "tank"); Put(1, 8, 0, "tank"); E(1, 8, 0).SetNum("filter", Gas.Nitrogen); var nt = E(1, 8, 0); var ot2 = E(0, 9, 0); Ticks(50);
+        Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "tank"); Put(1, 8, 0, "tank"); E(1, 8, 0).SetNum("filter", Gas.Nitrogen); Put(0, 8, 1, "tank"); E(0, 8, 1).SetNum("filter", Gas.Argon); var ar = E(0, 8, 1); var nt = E(1, 8, 0); var ot2 = E(0, 9, 0); Ticks(50);
         double nRatio = nt.Num("mol") / Math.Max(1e-9, ot2.Num("mol"));
         Check((int)nt.Num("gas") == Gas.Nitrogen && (int)ot2.Num("gas") == Gas.Oxygen && Math.Abs(nRatio - .78084 / .20946) < .01,
               $"air separation unit with a nitrogen tank: {ot2.Num("mol"):0} mol of oxygen and {nt.Num("mol"):0} mol of nitrogen ({nRatio:0.00} to 1, air has {.78084 / .20946:0.00})");
+        Check((int)ar.Num("gas") == Gas.Argon && Math.Abs(ar.Num("mol") / Math.Max(1e-9, ot2.Num("mol")) - .00934 / .20946) < .001, $"and in a tank set to argon {ar.Num("mol"):0.0} mol of that: what an ion engine runs on");
         // refiner: with 2,200 mol of oxygen on its tanks it makes steel in 10 s; with too little (one tank) it uses the arc furnace (30 s)
         var ro = Machine("refiner", 4, ("pig_iron", 8), ("crushed_limestone", 1)); var t1 = O2Tank(1, 8, 0, 1200); var t2 = O2Tank(0, 9, 0, 1200); Ticks(110);
         Check(CountIn(ro.Inv("output"), "steel_ingot") == 6 && Math.Abs(t1.Num("mol") + t2.Num("mol") - 200) < 1e-6,

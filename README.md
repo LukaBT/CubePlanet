@@ -55,7 +55,7 @@ embedded and unpacked to a temp folder on first launch, no .pdb) plus the `Asset
 WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift sneak / fly down,
 mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
 Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level; the wheel sets its
-speed), M the map of the universe, E inventory + item palette, Esc or Tab the menu (Esc closes an open window first),
+speed), M the map of the universe, E inventory + item palette, H the tech tree and the guide (in a window: the page of what the mouse is on), Esc or Tab the menu (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
 O watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; O again back to where you were).
 Flying freely in space (not aboard a vessel) the view turns freely, as in the planet's core: nothing levels it. Floating aboard a
@@ -150,7 +150,20 @@ Picked for a new world, and changed at any time (Esc, GAME MODE: the pockets sta
 * **Making things**: the blocks key opens the inventory with a list of all that can be made in place of the creative window: what one can make now first, each with what it takes (green: one has it). Click: one, shift and click: a
   stack. A **workbench** and an **anvil** within 4 blocks add theirs; a right click on them opens the same list. Recipes: `"type": "crafting"` in recipe_definitions.txt; `#planks` means any item with that group tag. None makes mass.
 * The furnace melts copper, tin, lead and gold ore too, whole or (a little more metal) crushed, and gets less out than the smelter; lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
+* **What one has had** in one's pockets is kept with the world (`had` in world.json): the tech tree shows it.
 * Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
+
+## The tech tree and the guide (2026-12-31, Items/TechTree.cs, UI/GuidePages.cs)
+H, GUIDE in the inventory's window, or TECH TREE AND GUIDE in the menu; in both game modes. It tells when it is opened and never puts anything on the screen by itself.
+* **TECH TREE**: every thing there is on one page, in ten steps from bare hands to other worlds. Under the mouse a thing lights up all it takes, down to the first tree (blue), and what it leads to (green); a click holds it, another opens
+  its page. Gold: what opens a new step. In survival a green line under what one has had.
+* **ALL THINGS**: a page for each: what it is for, its weight and what breaks it, how to get it (where nature has it; every way to make it, with the station and what goes in), all it takes from the beginning, what is made of it or at it.
+  Everything on a page is a link. Looked through by name, and by what things are for (`ItemGroups`).
+* **Nothing of it is written twice**: ways and steps come from the recipes and machines themselves, so a new recipe finds its own step. A thing belongs to the first step that has all it takes; its station has to come from a step before.
+  By hand are only, per item in item_definitions.txt: `about` (what it is for), `found` (where nature has it), `away` (only on other worlds), `with` (items needed to get it: a bucket); and in recipe_definitions.txt the `steps`:
+  `{"name", "about", "opens": [stations, machines and pickaxes that count from that step on]}`. The asset editor's **Guide** tab edits all of it.
+* **A new item needs an `about`**, in letters the screen has: `GuideTest` and `test_editor.py` fail without. CP_PLAY: `guide=ITEM` (its page; any other word: where it was last), `guide=off`.
+* The two pods had no picture in any window (their shape is an outline, not boxes): `ItemIcons.CabinBoxes`.
 
 ## Block state, items, windows, behaviours
 * **State** (`properties.instance_state`, see `Blocks/StateSchema.cs`): booleans, strings with `values` and integers with `min` / `max` are packed
@@ -550,7 +563,7 @@ pressure where you are (or the sealed room's gas) is shown at the top right. Eve
   a room full of hydrogen.
   Where there is none, an oxygen tank touching the machine or on its pipes does (gas, or a liquid oxygen tank), and in a sealed room the fire uses the room's oxygen up (`Energy/Fire.cs`; the gas turbine too).
 * **Fuel cell**: oxygen from the air, or from oxygen tanks on its gas pipes where there is none (half a mol per mol of hydrogen).
-* **Air separator**: makes oxygen in proportion to the oxygen in the air around it (nothing in a vacuum or carbon dioxide); the nitrogen
+* **Air separator**: makes oxygen in proportion to the oxygen in the air around it (nothing in a vacuum or carbon dioxide); argon, as much as that air has, goes into tanks set to take argon (for ion engines); the nitrogen
   (3.7 mol for each of oxygen) goes into tanks set to take nitrogen (right click a tank), else back into the air.
 * **Wind turbines**: power follows the air's density (Mars: 1.2 % of Earth's; Venus: 55 times, with its natural wind 10 times weaker);
   none inside a sealed room.

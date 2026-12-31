@@ -1,6 +1,7 @@
 """
 Tabs that show many definitions as one table: Breaking (how hard each block is, which tool breaks it, the tools themselves) and Sound uses (which sound goes with what: a material's step or break, a block's own, whatever happens
-in the game). Pick one row or many, set a value under the table: it goes into all of them. The game's rules: Items/Digging.cs, Sounds/SoundRegistry.cs.
+in the game), Guide (what the game's guide says of each item, and the steps of the tech tree). Pick one row or many, set a value under the table: it goes into all of them. The game's rules: Items/Digging.cs, Sounds/SoundRegistry.cs,
+Items/TechTree.cs.
 """
 import os
 import tkinter as tk
@@ -183,4 +184,67 @@ class SoundUsesTab(ttk.Frame):
             elif val or k == "event": d[w] = val
             else: d.pop(w, None)
         self.app.dirty = True; self.refresh()
+    def flush(self): pass
+
+
+FONT = set(" !#%'()*+,\\-./0123456789;:<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_")  # what the game can write (UI/Font.cs)
+
+
+class GuideTab(ttk.Frame):
+    """What the guide says: a table of all items with what each is for and where nature has it; under it the steps of the tech tree."""
+    def __init__(self, master, app):
+        super().__init__(master); self.app = app
+        ttk.Label(self, text="The guide in the game (the H key). What it is for: a line or two in plain words. Found: where nature has it (empty: it has to be made). Other worlds only: it comes in the last step. Needed first: items one must have to get it, such as a bucket.").pack(anchor="w", padx=6, pady=4)
+        self.t = Table(self, [("name", "Item", 170), ("about", "What it is for", 560), ("found", "Found", 300), ("away", "Other worlds", 80), ("with", "Needed first", 160)], self.pick, height=16); self.t.pack(fill="both", expand=True, padx=6)
+        f = ttk.LabelFrame(self, text="Set for all picked items"); f.pack(fill="x", padx=6, pady=4); self.v = {k: tk.StringVar() for k in ("about", "found", "with")}; self.away = tk.BooleanVar()
+        for r, (k, label) in enumerate((("about", "what it is for"), ("found", "found"), ("with", "needed first (id_names, with commas)"))):
+            ttk.Label(f, text=label).grid(row=r, column=0, sticky="e", padx=4); e = ttk.Entry(f, textvariable=self.v[k], width=110); e.grid(row=r, column=1, sticky="we", pady=1); e.bind("<Return>", lambda _, k=k: self.set(k)); ttk.Button(f, text="Set", width=6, command=lambda k=k: self.set(k)).grid(row=r, column=2, padx=4)
+        ttk.Checkbutton(f, text="only on other worlds", variable=self.away, command=lambda: self.set("away")).grid(row=3, column=1, sticky="w"); self.say = ttk.Label(f, text="", foreground="#a33"); self.say.grid(row=4, column=1, sticky="w")
+        g = ttk.LabelFrame(self, text="The steps of the tech tree, in their order. Opens: the stations, machines and pickaxes that count from that step on (id_names, with commas)"); g.pack(fill="x", padx=6, pady=4)
+        self.steps = ttk.Treeview(g, columns=("name", "about", "opens"), show="headings", height=6, selectmode="browse")
+        for c, h, w in (("name", "Step", 130), ("about", "What it brings", 420), ("opens", "Opens", 420)): self.steps.heading(c, text=h); self.steps.column(c, width=w, anchor="w")
+        self.steps.pack(fill="x", padx=4, pady=4); self.steps.bind("<<TreeviewSelect>>", lambda e: self.pick_step()); h = ttk.Frame(g); h.pack(fill="x", padx=4, pady=2); self.sv = {k: tk.StringVar() for k in ("name", "about", "opens")}
+        for i, (k, w) in enumerate((("name", 18), ("about", 60), ("opens", 60))): ttk.Label(h, text=k).grid(row=0, column=i * 2, padx=3); ttk.Entry(h, textvariable=self.sv[k], width=w).grid(row=0, column=i * 2 + 1)
+        ttk.Button(h, text="Set step", command=self.set_step).grid(row=0, column=6, padx=6); self.refresh()
+
+    @property
+    def items(self): return self.app.project.defs["item"]
+    def refresh(self):
+        self.t.set_rows([(str(i), (d["id_name"], b3.defn(d).get("about", ""), b3.defn(d).get("found", ""), "yes" if b3.defn(d).get("away") else "", ", ".join(b3.defn(d).get("with") or []))) for i, d in sorted(self.items.items())])
+        s = self.steps.selection(); self.steps.delete(*self.steps.get_children())
+        for i, q in enumerate(self.app.project.extra["step"]): self.steps.insert("", "end", iid=str(i), values=(q.get("name", ""), q.get("about", ""), ", ".join(q.get("opens") or [])))
+        if s and self.steps.exists(s[0]): self.steps.selection_set(s[0])
+    def pick(self):
+        p = self.t.picked()
+        if len(p) == 1: pd = b3.defn(self.items[int(p[0])]); self.v["about"].set(pd.get("about", "")); self.v["found"].set(pd.get("found", "")); self.v["with"].set(", ".join(pd.get("with") or [])); self.away.set(bool(pd.get("away")))
+    def known(self, text):
+        names = [n.strip() for n in text.split(",") if n.strip()]; have = {d["id_name"] for d in self.items.values()}; bad = [n for n in names if n not in have]
+        if bad: self.say.configure(text=f"There is no item called '{bad[0]}'"); return None
+        return names
+    def writable(self, text):
+        bad = sorted(set(text.upper()) - FONT)
+        if bad: self.say.configure(text=f"The game's letters have no {' '.join(bad)}")
+        return not bad
+    def set(self, key):
+        p = [self.items[int(i)] for i in self.t.picked()]; self.say.configure(text="")
+        if not p: self.say.configure(text="Pick an item in the table first"); return
+        val = self.away.get() if key == "away" else self.v[key].get().strip()
+        if key == "with":
+            val = self.known(val)
+            if val is None: return
+        elif key != "away" and not self.writable(val): return
+        for d in p:
+            pd = d.setdefault("properties", {}).setdefault("definition", {})
+            if val: pd[key] = val
+            else: pd.pop(key, None)
+        self.app.dirty = True; self.refresh()
+    def pick_step(self):
+        s = self.steps.selection()
+        if s: [self.sv[k].set(v) for k, v in zip(("name", "about", "opens"), self.steps.item(s[0], "values"))]
+    def set_step(self):
+        s = self.steps.selection(); self.say.configure(text="")
+        if not s: self.say.configure(text="Pick a step first"); return
+        opens = self.known(self.sv["opens"].get())
+        if opens is None or not self.writable(self.sv["name"].get() + self.sv["about"].get()): return
+        self.app.project.extra["step"][int(s[0])].update(name=self.sv["name"].get().strip(), about=self.sv["about"].get().strip(), opens=opens); self.app.dirty = True; self.refresh()
     def flush(self): pass

@@ -64,7 +64,8 @@ public static class Atmosphere
     public readonly record struct Air(double Bar, double T, int Gas, bool Indoor, double[] Comp = null)
     {
         public bool IsVacuum => Bar < Vacuum;
-        double[] Make => Comp ?? CubePlanet.Gas.CompOf(Gas);
+        /// <summary>What it is made of (null: nothing).</summary>
+        public double[] Make => Comp ?? CubePlanet.Gas.CompOf(Gas);
         /// <summary>Partial pressure of oxygen (bar).</summary>
         public double O2Bar => Gas > 0 && Make is { } c ? Bar * c[Substance.O2] / Math.Max(1e-12, c.Sum()) : 0;
         /// <summary>Density, kg/m^3 (pV = nRT).</summary>

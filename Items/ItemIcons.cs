@@ -36,6 +36,7 @@ public static class ItemIcons
         bool setFacing = facing != null && !(it.IconState.ValueKind == System.Text.Json.JsonValueKind.Object && it.IconState.TryGetProperty("facing", out _));
         // the front (north side) turned to the viewer, who looks from the south-east above
         if (setFacing) word = facing.With(word, Array.IndexOf(facing.Values, "south"));
+        if (d.Cabin is { } cab) return CabinBoxes(d, cab);
         string face = facing != null ? facing.Values[facing.Index(word)] : "north";
         var parts = d.Parts.Length > 0 ? d.Parts : new[] { new BlockDefinition.Part() };
         foreach (var p in parts)
@@ -51,6 +52,19 @@ public static class ItemIcons
                 foreach (var mb in m.Boxes) { var b = mb.Box; list.Add(new Box(b.X0 + ox, b.Y0 + oy, b.Z0 + oz, b.X1 + ox, b.Y1 + oy, b.Z1 + oz, mb.Faces)); }
         }
         return list;
+    }
+
+    /// <summary>A cabin (its shape is an outline, not boxes: Blocks/Cabin.cs), made small enough for one block: slices as wide as the outline is there, the door in front and a window at the side.</summary>
+    static List<Box> CabinBoxes(BlockDefinition d, Cabin c)
+    {
+        var l = new List<Box>(); int[] Tex(string k) => Enumerable.Repeat(BlockDefinition.TextureLayer(DefinitionFile.Str(d.Json, "textures." + k, DefinitionFile.Str(d.Json, "textures.all"))), 6).ToArray(); int[] hull = Tex("outer"), under = Tex("shield"), door = Tex("door"), glass = Tex("window"); double h = c.Height, wide = 2 * c.Profile.Max(p => p.r), k = 1 / Math.Max(h, wide); const int N = 12;
+        for (int i = 0; i < N; i++)
+        {
+            double y0 = h * i / N, y1 = h * (i + 1) / N, r = c.R((y0 + y1) / 2) * k; var t = y1 <= .7 ? under : hull; // (an eight-sided slice: two boxes across each other)
+            l.Add(new Box(.5 - r, y0 * k, .5 - r * .62, .5 + r, y1 * k, .5 + r * .62, t)); l.Add(new Box(.5 - r * .62, y0 * k, .5 - r, .5 + r * .62, y1 * k, .5 + r, t));
+        }
+        double low = c.R(c.Door0) * k; l.Add(new Box(.5 - c.DoorW / 2 * k, c.Door0 * k, .5 + low - .01, .5 + c.DoorW / 2 * k, c.Door1 * k, .5 + low + .012, door)); if (c.Windows.Length > 0) { var w = c.Windows[0]; double rw = c.R(w.From) * k; l.Add(new Box(.5 + rw - .01, w.From * k, .4, .5 + rw + .012, w.To * k, .6, glass)); }
+        return l;
     }
 
     /// <summary>One face of an icon: corners in a 32 x 32 unit box (y down), texture coordinates (v up, like the texture arrays), block

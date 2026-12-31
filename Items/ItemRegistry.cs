@@ -22,6 +22,7 @@ public sealed class ItemRegistry
                 d.PlacesBlockId = blocks.Id(d.PlacesBlock); byBlock.TryAdd(d.PlacesBlockId, d.Id);
             }
         }
+        foreach (var d in All) foreach (string n in d.With) if (!Has(n)) throw new InvalidDataException($"{file}: item '{d.FullName}': unknown item '{n}' in \"with\"");
         foreach (var b in blocks.All) if (b.KindOf != null) byBlock[b.Id] = Id(b.KindOf);
     }
 

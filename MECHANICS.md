@@ -28,7 +28,8 @@ Before a block that does something is added or changed, these questions have an 
 5. **On the ground, on a vessel, in a ring that turns.** The same block works in all three. A block that works only on a vessel has to have a reason that a player would accept.
 6. **Supplies out of a tank.** What a machine takes out of its surroundings it also takes out of a tank, so that it can work where the surroundings have none of it.
 7. **It says why.** One line on the HUD, in plain words, with what helps. Too little power is said for every machine by the network itself.
-8. **There is no other block for it.** If there is one, that one gets a setting, or a bigger size.
+8. **It is in the guide.** A line in plain words on what it is for (`about`), so that one can look it up (H).
+9. **There is no other block for it.** If there is one, that one gets a setting, or a bigger size.
 
 ## 3. Which blocks a game with these mechanics needs
 

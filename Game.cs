@@ -174,7 +174,7 @@ public class Game : GameWindow
     bool Captured => CursorState == CursorState.Grabbed;
     void UpdateCursor()
     {
-        bool want = !(Loading.Busy || UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.Pointer && Pilot.Seated);
+        bool want = !(Loading.Busy || UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.guideOpen || UI.Pointer && Pilot.Seated);
         if (want && !Captured) CursorState = CursorState.Grabbed; else if (!want && Captured) CursorState = CursorState.Normal;
     }
     /// <summary>Saves the world and goes back to the start screen (Esc > Leave world).</summary>
@@ -185,7 +185,7 @@ public class Game : GameWindow
         l.Add(new("CLOSING THE WORLD", .2, true, () =>
         {
             WorldSave.WaitPending(); World.Leave(); WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
-            UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.ToMenu(); UI.RefreshWorlds();
+            UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.CloseGuide(); UI.ToMenu(); UI.RefreshWorlds();
             GameMode.Begin(false); PlayerInventory.Init(); UI.Pick(2);
             System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
         }));
@@ -245,7 +245,7 @@ public class Game : GameWindow
 
     protected override void OnTextInput(TextInputEventArgs e)
     {
-        base.OnTextInput(e); if (Loading.On) return;
+        base.OnTextInput(e); if (Loading.On) return; if (UI.guideOpen) { UI.GuideChar((char)e.Unicode); return; }
         if (UI.SignEditing) { UI.SignChar((char)e.Unicode); return; }
         if (UI.NumEditing) { UI.NumChar((char)e.Unicode); return; }
         if (UI.FcEditing) { UI.FcChar((char)e.Unicode); return; }
@@ -259,6 +259,7 @@ public class Game : GameWindow
         base.OnKeyDown(e);
         if (Program.Bench > 0 && Program.PlayLaunch == null && !PlayScript.Pressing) return; // benches ignore keys (--playlaunch and CP_PLAY press their own)
         if (Loading.On) { if (e.Key == Keys.F11) UI.OnFullscreen?.Invoke(); return; }
+        if (UI.guideOpen) { if (UI.GuideKey(e.Key, Keybinds.Map(e.Key, false))) return; UI.OnFullscreen?.Invoke(); return; } // (the tech tree and the guide, over whatever was open)
         if (UI.SignEditing)
         {   // writing on a sign: Enter a new line, Backspace, Esc done
             if (e.Key == Keys.Backspace) UI.SignBackspace(); else if (e.Key == Keys.Enter || e.Key == Keys.KeyPadEnter) UI.SignNewLine(); else if (e.Key == Keys.Escape) UI.CloseScreen();
@@ -316,6 +317,7 @@ public class Game : GameWindow
             case Keys.Comma: TimeWarp.Slower(); break;
             case Keys.Slash: TimeWarp.Stop(); break;
             case Keys.E: UI.settingsOpen = false; UI.ToggleInventory(); break;
+            case Keys.H: if (!UI.settingsOpen) UI.ToggleGuide(); break; // the tech tree and the guide; in a window the page of what the mouse is on
             case Keys.Q: if (!UI.invOpen && !UI.settingsOpen) Entities.DropHeld(e.Control); break; // throw one held item (ctrl: the whole stack)
             case Keys.Tab: case Keys.Escape: ToggleSettings(); break;
         }
@@ -331,7 +333,7 @@ public class Game : GameWindow
         if (Program.Bench > 0) return;
         if (UI.startScreen && !UI.mapOpen) { UI.scroll += e.OffsetY; return; }
         double deltaY = -e.OffsetY * 100;
-        if (UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen) UI.scroll += e.OffsetY; // the menu / item palette scroll; the hotbar stays put
+        if (UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.guideOpen) UI.scroll += e.OffsetY; // the menu / item palette scroll; the hotbar stays put
         else if (PlayerPhysics.P.on) UI.Pick((PlayerInventory.Selected + (deltaY > 0 ? 1 : 9)) % 10 + 1);
         else Camera.spd = Math.Max(.05, Math.Min(500, Camera.spd * Math.Pow(1.2, -Math.Sign(deltaY))));
     }
@@ -771,7 +773,7 @@ public class Game : GameWindow
         if (Loading.On) dt = 0; TimeWarp.AutoStep(real); double dtW = TimeWarp.SimDt(dt); if (Explosions.Busy && TimeWarp.Level == 0) dtW = Math.Min(dtW, .05); TimeWarp.Passed(dt, dtW); // time warp: only vessels (their orbits and flights) run on it; the world (sun, machines, rooms, animals, crops) and the player on dt
         ChunkLoader.frameNo++; Sky.Pass(dt / SET.day); Sky.SunVec(); Orrery.Step(new V3(Camera.C.x, Camera.C.y, Camera.C.z)); Hud.UpdateFps(dt); WeatherLook.Step(dt, dtW); Sky.AtmosphereStep(dt);
         Camera.C.asp = (double)w / h;
-        bool menu = Loading.On || UI.settingsOpen || UI.invOpen || UI.mapOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
+        bool menu = Loading.On || UI.settingsOpen || UI.invOpen || UI.mapOpen || UI.guideOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);
         if (Program.Bench > 0) { yaw = 0; pit = 0; }
         double fw = 0, sd = 0, up = 0; bool jump = false, sneak = false, ctrl = false;
@@ -826,11 +828,11 @@ public class Game : GameWindow
 
         // UI
         if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = ringCam != null ? "" : hudCache; UI.Captive = Captured; // (CP_RINGCAM screenshots: no text over them)
-        bool menuUp = UI.settingsOpen; UI.Begin(w, h); UI.Draw(real); UI.End();
-        if (menuUp && !UI.settingsOpen) blockClick = true; // (the click that closed the menu breaks no block)
+        bool menuUp = UI.settingsOpen || UI.guideOpen; GameMode.Look(Renderer.NowMs); UI.Begin(w, h); UI.Draw(real); UI.End();
+        if (menuUp && !UI.settingsOpen && !UI.guideOpen) blockClick = true; // (the click that closed the menu breaks no block)
         UI.clicked = false; UI.rclicked = false;
         UpdateCursor(); Renderer.Prof(7, ref profT);
-        Gpu.EndFrame(); if (Settings.SET.fpscap > 0 && Program.Bench <= 0) Cap(now, 1000 / Settings.SET.fpscap); else if (UI.mapOpen && Program.Bench <= 0) Cap(now, 4); // (the map alone would be drawn a thousand times a second)
+        Gpu.EndFrame(); if (Settings.SET.fpscap > 0 && Program.Bench <= 0) Cap(now, 1000 / Settings.SET.fpscap); else if ((UI.mapOpen || UI.guideOpen) && Program.Bench <= 0) Cap(now, 4); // (the map alone would be drawn a thousand times a second)
          Renderer.Prof(8, ref profT); frameEndT = profT; Array.Copy(Renderer.Phase, prevPhase, prevPhase.Length);
     }
 }

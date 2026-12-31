@@ -47,6 +47,7 @@ public static partial class UI
     {
         if (Loading.On) { DrawLoading(); return; }
         if (startScreen) { if (mapOpen) DrawMap(); else DrawStart(); return; }
+        if (guideOpen) { DrawGuide(); DrawToast(dt, H - 16 * S); return; }
         if (mapOpen) { DrawMap(); DrawToast(dt, H - 34 * fs, gW / 2); return; }
         if (underwater) Rect(0, 0, W, H, !underMethane ? 31 / 255f : 70 / 255f, !underMethane ? 79 / 255f : 38 / 255f, !underMethane ? 168 / 255f : 14 / 255f, !underMethane ? .33f : .6f);
         if (Explosions.Flash > .01) Rect(0, 0, W, H, 1, .93f, .78f, (float)Explosions.Flash);

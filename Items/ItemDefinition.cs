@@ -20,6 +20,8 @@ public sealed class ItemDefinition
     public string Behavior = ""; public double FuelTime, Mass; public int Capacity;
     /// <summary>A tool to break blocks with ("tool": {"kind": "pickaxe", "grade": "iron", "speed": 6}; see <see cref="Digging"/>): its kind ("": none), its grade (1 stone, 2 iron, 3 steel) and how many times as fast as a hand it is.</summary>
     public string ToolKind = ""; public int ToolGrade; public double ToolSpeed = 1;
+    /// <summary>For the guide (UI/GuidePages.cs), in plain words: what it is for; where nature has it ("": it has to be made), only on other worlds than one with life (Away), and what one needs to get it besides a pickaxe (With: a bucket).</summary>
+    public string About = "", Found = ""; public bool Away; public string[] With = Array.Empty<string>();
     public string[] Tags = Array.Empty<string>();
     public StateSchema State = new();
     public JsonElement Json;
@@ -45,6 +47,7 @@ public sealed class ItemDefinition
         if (it.Icon.Length > 0 && it.Icon != "model" && it.Icon != "sprite" && it.Icon != "texture") throw new InvalidDataException($"{file}: item {it.FullName}: unknown icon '{it.Icon}' (use model, sprite, texture)");
         it.IconState = Get(e, D + "icon_state") ?? default;
         it.Behavior = Str(e, D + "behavior"); it.FuelTime = Num(e, D + "fuel_time"); it.Capacity = (int)Num(e, D + "capacity"); it.Mass = Num(e, D + "mass");
+        it.About = Str(e, D + "about"); it.Found = Str(e, D + "found"); it.Away = Bool(e, D + "away"); if (Get(e, D + "with") is { ValueKind: JsonValueKind.Array } wi) it.With = wi.EnumerateArray().Select(t => t.GetString() ?? "").ToArray();
         if (Get(e, D + "tool") is { ValueKind: JsonValueKind.Object } tl)
         {
             it.ToolKind = Str(tl, "kind"); it.ToolGrade = Array.IndexOf(Digging.Grades, Str(tl, "grade")); it.ToolSpeed = Num(tl, "speed", 1);

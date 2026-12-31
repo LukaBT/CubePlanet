@@ -13,7 +13,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "grass"
-          }
+          },
+          "about": "Soil with grass on it. It grows over bare dirt beside it. A wooden hoe turns it into farmland.",
+          "found": "On the ground where it is mild and wet enough"
         },
         "instance_state": {}
       }
@@ -33,7 +35,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "stone"
-          }
+          },
+          "about": "The rock most things begin with: tools, a furnace, walls.",
+          "found": "Under the soil, and on bare mountains"
         },
         "instance_state": {}
       }
@@ -51,7 +55,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dirt"
-          }
+          },
+          "about": "Plain soil. Grass grows over it, and a wooden hoe makes farmland of it.",
+          "found": "Under the grass, nearly everywhere"
         },
         "instance_state": {}
       }
@@ -72,7 +78,9 @@
             "namespace": "base",
             "id_name": "oak_log"
           },
-          "fuel_time": 15
+          "fuel_time": 15,
+          "about": "Wood. Planks, sticks and with them everything else begin here. It burns well in a furnace.",
+          "found": "Oaks, in forests and on plains"
         },
         "instance_state": {}
       }
@@ -92,7 +100,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "oak_leaves"
-          }
+          },
+          "about": "The leaves of oaks. Leaves near a trunk grow back by themselves.",
+          "found": "On oaks"
         },
         "instance_state": {}
       }
@@ -110,7 +120,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ice"
-          }
+          },
+          "about": "Frozen water. It melts where it is warm.",
+          "found": "On cold lakes and seas"
         },
         "instance_state": {}
       }
@@ -128,7 +140,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sand"
-          }
+          },
+          "about": "Melts into glass in a furnace.",
+          "found": "Beaches, deserts, the bottom of warm seas"
         },
         "instance_state": {}
       }
@@ -146,7 +160,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "snow"
-          }
+          },
+          "about": "A whole block of snow. A volatile oven melts it into water.",
+          "found": "On cold ground and high mountains"
         },
         "instance_state": {}
       }
@@ -164,7 +180,12 @@
           "places_block": {
             "namespace": "base",
             "id_name": "water"
-          }
+          },
+          "about": "It flows, fills hollows and is never made or lost. Carry it in a bucket or let a pump and pipes move it.",
+          "found": "Seas, lakes and rivers. Take it with a bucket",
+          "with": [
+            "bucket"
+          ]
         },
         "instance_state": {}
       }
@@ -182,7 +203,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "gravel"
-          }
+          },
+          "about": "Loose stones, good for paths and concrete.",
+          "found": "On cold shores and the sea floor"
         },
         "instance_state": {}
       }
@@ -200,7 +223,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sandstone"
-          }
+          },
+          "about": "Sand pressed into rock.",
+          "found": "Under the sand of deserts and beaches"
         },
         "instance_state": {}
       }
@@ -218,7 +243,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "red_sand"
-          }
+          },
+          "about": "Sand red with rust.",
+          "found": "In red canyons and badlands"
         },
         "instance_state": {}
       }
@@ -236,7 +263,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "terracotta"
-          }
+          },
+          "about": "Burnt clay, a warm brown building block.",
+          "found": "In the striped walls of badlands and red canyons"
         },
         "instance_state": {}
       }
@@ -254,7 +283,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "orange_terracotta"
-          }
+          },
+          "about": "Terracotta in orange.",
+          "found": "In the striped walls of badlands and red canyons"
         },
         "instance_state": {}
       }
@@ -272,7 +303,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "yellow_terracotta"
-          }
+          },
+          "about": "Terracotta in yellow.",
+          "found": "In the striped walls of badlands and red canyons"
         },
         "instance_state": {}
       }
@@ -290,7 +323,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "white_terracotta"
-          }
+          },
+          "about": "Terracotta in white.",
+          "found": "In the striped walls of badlands and red canyons"
         },
         "instance_state": {}
       }
@@ -308,7 +343,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "red_terracotta"
-          }
+          },
+          "about": "Terracotta in red.",
+          "found": "In the striped walls of badlands and red canyons"
         },
         "instance_state": {}
       }
@@ -326,7 +363,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brown_terracotta"
-          }
+          },
+          "about": "Terracotta in brown.",
+          "found": "In the striped walls of badlands and red canyons"
         },
         "instance_state": {}
       }
@@ -344,7 +383,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "jungle_grass"
-          }
+          },
+          "about": "The bright grass of jungles. It spreads over bare dirt beside it.",
+          "found": "In jungles"
         },
         "instance_state": {}
       }
@@ -362,7 +403,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "savanna_grass"
-          }
+          },
+          "about": "The dry grass of savannas. It spreads over bare dirt beside it.",
+          "found": "In savannas"
         },
         "instance_state": {}
       }
@@ -380,7 +423,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "taiga_grass"
-          }
+          },
+          "about": "The dark grass of cold forests. It spreads over bare dirt beside it.",
+          "found": "In cold forests"
         },
         "instance_state": {}
       }
@@ -398,7 +443,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "swamp_grass"
-          }
+          },
+          "about": "The murky grass of swamps. It spreads over bare dirt beside it.",
+          "found": "In swamps"
         },
         "instance_state": {}
       }
@@ -418,7 +465,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "spruce_leaves"
-          }
+          },
+          "about": "The needles of spruces.",
+          "found": "On spruces"
         },
         "instance_state": {}
       }
@@ -438,7 +487,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "jungle_leaves"
-          }
+          },
+          "about": "The leaves of jungle trees.",
+          "found": "On jungle trees"
         },
         "instance_state": {}
       }
@@ -458,7 +509,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "acacia_leaves"
-          }
+          },
+          "about": "The leaves of acacias.",
+          "found": "On acacias"
         },
         "instance_state": {}
       }
@@ -478,7 +531,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "birch_leaves"
-          }
+          },
+          "about": "The leaves of birches.",
+          "found": "On birches"
         },
         "instance_state": {}
       }
@@ -499,7 +554,9 @@
             "namespace": "base",
             "id_name": "birch_log"
           },
-          "fuel_time": 15
+          "fuel_time": 15,
+          "about": "Pale wood. It does what oak does.",
+          "found": "Birches, in birch forests"
         },
         "instance_state": {}
       }
@@ -520,7 +577,9 @@
             "namespace": "base",
             "id_name": "spruce_log"
           },
-          "fuel_time": 15
+          "fuel_time": 15,
+          "about": "Dark wood of cold lands. It does what oak does.",
+          "found": "Spruces, in cold forests"
         },
         "instance_state": {}
       }
@@ -541,7 +600,9 @@
             "namespace": "base",
             "id_name": "jungle_log"
           },
-          "fuel_time": 15
+          "fuel_time": 15,
+          "about": "Reddish wood. It does what oak does.",
+          "found": "Jungle trees"
         },
         "instance_state": {}
       }
@@ -562,7 +623,9 @@
             "namespace": "base",
             "id_name": "acacia_log"
           },
-          "fuel_time": 15
+          "fuel_time": 15,
+          "about": "Orange wood. It does what oak does.",
+          "found": "Acacias, in savannas"
         },
         "instance_state": {}
       }
@@ -583,7 +646,8 @@
             "namespace": "base",
             "id_name": "oak_planks"
           },
-          "fuel_time": 7.5
+          "fuel_time": 7.5,
+          "about": "Sawn wood: for building, tools, furniture and the workbench. It burns in a furnace."
         },
         "instance_state": {}
       }
@@ -604,7 +668,8 @@
             "namespace": "base",
             "id_name": "spruce_planks"
           },
-          "fuel_time": 7.5
+          "fuel_time": 7.5,
+          "about": "Sawn wood: for building, tools, furniture and the workbench. It burns in a furnace."
         },
         "instance_state": {}
       }
@@ -625,7 +690,8 @@
             "namespace": "base",
             "id_name": "acacia_planks"
           },
-          "fuel_time": 7.5
+          "fuel_time": 7.5,
+          "about": "Sawn wood: for building, tools, furniture and the workbench. It burns in a furnace."
         },
         "instance_state": {}
       }
@@ -646,7 +712,8 @@
             "namespace": "base",
             "id_name": "jungle_planks"
           },
-          "fuel_time": 7.5
+          "fuel_time": 7.5,
+          "about": "Sawn wood: for building, tools, furniture and the workbench. It burns in a furnace."
         },
         "instance_state": {}
       }
@@ -666,7 +733,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cobblestone"
-          }
+          },
+          "about": "Rough stone. In a furnace it turns smooth.",
+          "found": "Boulders on hills, old ruins, and where lava runs into a little water"
         },
         "instance_state": {}
       }
@@ -686,7 +755,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "mossy_cobblestone"
-          }
+          },
+          "about": "Cobblestone with moss on it, good to look at.",
+          "found": "Boulders on hills, and old ruins"
         },
         "instance_state": {}
       }
@@ -704,7 +775,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "stone_bricks"
-          }
+          },
+          "about": "Cut stone, a strong wall."
         },
         "instance_state": {}
       }
@@ -722,7 +794,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "glass"
-          }
+          },
+          "about": "A clear block. It does not hold much pressure: take reinforced glass in space."
         },
         "instance_state": {}
       }
@@ -740,7 +813,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "reinforced_glass"
-          }
+          },
+          "about": "Glass that holds 3 bar: for windows on worlds without air."
         },
         "instance_state": {}
       }
@@ -758,7 +832,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cut_sandstone"
-          }
+          },
+          "about": "Smooth sandstone for building."
         },
         "instance_state": {}
       }
@@ -776,7 +851,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cactus"
-          }
+          },
+          "about": "A desert plant.",
+          "found": "In deserts"
         },
         "instance_state": {}
       }
@@ -794,7 +871,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "hay_bale"
-          }
+          },
+          "about": "Wheat pressed into a bale. It burns well."
         },
         "instance_state": {}
       }
@@ -812,7 +890,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "red_sandstone"
-          }
+          },
+          "about": "Red sand pressed into rock.",
+          "found": "Under red sand"
         },
         "instance_state": {}
       }
@@ -830,7 +910,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tall_grass"
-          }
+          },
+          "about": "Grass a hand high. Animals eat it.",
+          "found": "On meadows and in forests"
         },
         "instance_state": {}
       }
@@ -848,7 +930,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dry_grass"
-          }
+          },
+          "about": "Dry yellow grass.",
+          "found": "In savannas"
         },
         "instance_state": {}
       }
@@ -866,7 +950,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "fern"
-          }
+          },
+          "about": "A fern.",
+          "found": "In cold and in wet forests"
         },
         "instance_state": {}
       }
@@ -884,7 +970,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dandelion"
-          }
+          },
+          "about": "A yellow flower.",
+          "found": "On plains and meadows"
         },
         "instance_state": {}
       }
@@ -902,7 +990,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "poppy"
-          }
+          },
+          "about": "A red flower.",
+          "found": "On plains and meadows"
         },
         "instance_state": {}
       }
@@ -920,7 +1010,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cornflower"
-          }
+          },
+          "about": "A blue flower.",
+          "found": "On plains and meadows"
         },
         "instance_state": {}
       }
@@ -938,7 +1030,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "allium"
-          }
+          },
+          "about": "A violet flower.",
+          "found": "On plains and meadows"
         },
         "instance_state": {}
       }
@@ -956,7 +1050,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dead_bush"
-          }
+          },
+          "about": "A dry bush. A seed that dries up becomes one.",
+          "found": "In deserts"
         },
         "instance_state": {}
       }
@@ -974,7 +1070,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "vine"
-          }
+          },
+          "about": "Hangs down walls and trees.",
+          "found": "On trees in jungles and swamps"
         },
         "instance_state": {}
       }
@@ -992,7 +1090,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cocoa"
-          }
+          },
+          "about": "A cocoa pod.",
+          "found": "On jungle trees and palms"
         },
         "instance_state": {}
       }
@@ -1010,7 +1110,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "red_mushroom"
-          }
+          },
+          "about": "A red mushroom.",
+          "found": "In forests and swamps"
         },
         "instance_state": {}
       }
@@ -1028,7 +1130,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brown_mushroom"
-          }
+          },
+          "about": "A brown mushroom.",
+          "found": "In forests and swamps"
         },
         "instance_state": {}
       }
@@ -1046,7 +1150,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sugar_cane"
-          }
+          },
+          "about": "A tall reed.",
+          "found": "Beside water where it is warm"
         },
         "instance_state": {}
       }
@@ -1064,7 +1170,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pumpkin"
-          }
+          },
+          "about": "A pumpkin.",
+          "found": "On plains, seldom"
         },
         "instance_state": {}
       }
@@ -1082,7 +1190,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "melon"
-          }
+          },
+          "about": "A melon.",
+          "found": "In jungles, seldom"
         },
         "instance_state": {}
       }
@@ -1100,7 +1210,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "coal_ore"
-          }
+          },
+          "about": "Rock with coal in it. Break it up in a crusher for a lot of coal.",
+          "found": "4 to 200 m below the ground"
         },
         "instance_state": {}
       }
@@ -1118,7 +1230,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "iron_ore"
-          }
+          },
+          "about": "Half of it is iron. The furnace melts it as it is; crushed first it gives more.",
+          "found": "8 to 240 m below the ground"
         },
         "instance_state": {}
       }
@@ -1136,7 +1250,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "gold_ore"
-          }
+          },
+          "about": "Rock with a trace of gold in it.",
+          "found": "30 to 280 m below the ground"
         },
         "instance_state": {}
       }
@@ -1154,7 +1270,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "diamond_ore"
-          }
+          },
+          "about": "Rock with diamonds in it. The best cables are made with it.",
+          "found": "70 to 700 m below the ground"
         },
         "instance_state": {}
       }
@@ -1172,7 +1290,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "redstone_ore"
-          }
+          },
+          "about": "A red ore.",
+          "found": "55 to 500 m below the ground"
         },
         "instance_state": {}
       }
@@ -1190,7 +1310,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lapis_ore"
-          }
+          },
+          "about": "A deep blue ore.",
+          "found": "22 to 320 m below the ground"
         },
         "instance_state": {}
       }
@@ -1208,7 +1330,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "copper_ore"
-          }
+          },
+          "about": "Rock with a little copper in it.",
+          "found": "6 to 120 m below the ground"
         },
         "instance_state": {}
       }
@@ -1226,7 +1350,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "emerald_ore"
-          }
+          },
+          "about": "A green ore, very rare.",
+          "found": "In mountains only, 3 to 70 m below the ground"
         },
         "instance_state": {}
       }
@@ -1246,7 +1372,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate"
-          }
+          },
+          "about": "Hard dark rock from far down.",
+          "found": "Everywhere from some 60 m below the ground on"
         },
         "instance_state": {}
       }
@@ -1264,7 +1392,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_coal_ore"
-          }
+          },
+          "about": "Coal ore in deepslate.",
+          "found": "Deep down, 60 to 200 m below the ground"
         },
         "instance_state": {}
       }
@@ -1282,7 +1412,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_iron_ore"
-          }
+          },
+          "about": "Iron ore in deepslate.",
+          "found": "Deep down, 60 to 240 m below the ground"
         },
         "instance_state": {}
       }
@@ -1300,7 +1432,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_gold_ore"
-          }
+          },
+          "about": "Gold ore in deepslate.",
+          "found": "Deep down, 60 to 280 m below the ground"
         },
         "instance_state": {}
       }
@@ -1318,7 +1452,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_diamond_ore"
-          }
+          },
+          "about": "Diamond ore in deepslate.",
+          "found": "Deep down, 70 to 700 m below the ground"
         },
         "instance_state": {}
       }
@@ -1336,7 +1472,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_redstone_ore"
-          }
+          },
+          "about": "Red ore in deepslate.",
+          "found": "Deep down, 60 to 500 m below the ground"
         },
         "instance_state": {}
       }
@@ -1354,7 +1492,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_lapis_ore"
-          }
+          },
+          "about": "Blue ore in deepslate.",
+          "found": "Deep down, 60 to 320 m below the ground"
         },
         "instance_state": {}
       }
@@ -1372,7 +1512,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_copper_ore"
-          }
+          },
+          "about": "Copper ore in deepslate.",
+          "found": "Deep down, 60 to 120 m below the ground"
         },
         "instance_state": {}
       }
@@ -1390,7 +1532,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "deepslate_emerald_ore"
-          }
+          },
+          "about": "Emerald ore in deepslate.",
+          "found": "Deep under mountains"
         },
         "instance_state": {}
       }
@@ -1408,7 +1552,12 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lava"
-          }
+          },
+          "about": "Molten rock. It glows and sets fire to things. With water it turns to stone.",
+          "found": "In the deepest caves and in volcanoes. Take it with a bucket",
+          "with": [
+            "bucket"
+          ]
         },
         "instance_state": {}
       }
@@ -1426,7 +1575,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lush_grass"
-          }
+          },
+          "about": "Thick green grass. It spreads over bare dirt beside it.",
+          "found": "In warm wet forests"
         },
         "instance_state": {}
       }
@@ -1444,7 +1595,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "moss_block"
-          }
+          },
+          "about": "Soft green moss, good for gardens.",
+          "found": "On the ground of lush forests"
         },
         "instance_state": {}
       }
@@ -1462,7 +1615,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "podzol"
-          }
+          },
+          "about": "Dark soil under old needle trees.",
+          "found": "In old cold forests"
         },
         "instance_state": {}
       }
@@ -1480,7 +1635,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "packed_ice"
-          }
+          },
+          "about": "Ice pressed hard. A volatile oven makes water of it, on worlds that have none.",
+          "found": "In glaciers and icebergs, and all over icy moons"
         },
         "instance_state": {}
       }
@@ -1498,7 +1655,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "blue_ice"
-          }
+          },
+          "about": "The hardest, clearest ice.",
+          "found": "In glaciers on the highest and coldest mountains"
         },
         "instance_state": {}
       }
@@ -1516,7 +1675,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "clay"
-          }
+          },
+          "about": "Soft earth. The furnace burns it into terracotta, and bricks are made of it.",
+          "found": "On the bottom of lakes and seas"
         },
         "instance_state": {}
       }
@@ -1534,7 +1695,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "coral_sand"
-          }
+          },
+          "about": "Pale sand of broken coral.",
+          "found": "On tropical beaches and in warm seas"
         },
         "instance_state": {}
       }
@@ -1554,7 +1717,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "basalt"
-          }
+          },
+          "about": "Dark rock of cooled lava.",
+          "found": "On volcanoes"
         },
         "instance_state": {}
       }
@@ -1572,7 +1737,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "volcanic_ash"
-          }
+          },
+          "about": "Grey ash that volcanoes throw out.",
+          "found": "On volcanoes"
         },
         "instance_state": {}
       }
@@ -1590,7 +1757,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "magma_block"
-          }
+          },
+          "about": "Rock that is still hot. It glows a little."
         },
         "instance_state": {}
       }
@@ -1608,7 +1776,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "obsidian"
-          }
+          },
+          "about": "Black volcanic glass, very hard.",
+          "found": "Round a volcano's crater, and where lava runs into much water"
         },
         "instance_state": {}
       }
@@ -1626,7 +1796,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "prismarine_bricks"
-          }
+          },
+          "about": "Sea green bricks. Sunken ruins are built of them."
         },
         "instance_state": {}
       }
@@ -1644,7 +1815,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sea_lantern"
-          }
+          },
+          "about": "A block that glows by itself."
         },
         "instance_state": {}
       }
@@ -1662,7 +1834,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dead_coral_block"
-          }
+          },
+          "about": "Coral that has died and gone grey."
         },
         "instance_state": {}
       }
@@ -1683,7 +1856,9 @@
             "namespace": "base",
             "id_name": "cherry_log"
           },
-          "fuel_time": 15
+          "fuel_time": 15,
+          "about": "Pink wood. It does what oak does.",
+          "found": "Cherry trees, in cherry groves"
         },
         "instance_state": {}
       }
@@ -1704,7 +1879,8 @@
             "namespace": "base",
             "id_name": "cherry_planks"
           },
-          "fuel_time": 7.5
+          "fuel_time": 7.5,
+          "about": "Sawn wood: for building, tools, furniture and the workbench. It burns in a furnace."
         },
         "instance_state": {}
       }
@@ -1725,7 +1901,9 @@
             "namespace": "base",
             "id_name": "palm_log"
           },
-          "fuel_time": 15
+          "fuel_time": 15,
+          "about": "Pale wood of warm shores. It does what oak does.",
+          "found": "Palms, on tropical beaches and in oases"
         },
         "instance_state": {}
       }
@@ -1746,7 +1924,8 @@
             "namespace": "base",
             "id_name": "palm_planks"
           },
-          "fuel_time": 7.5
+          "fuel_time": 7.5,
+          "about": "Sawn wood: for building, tools, furniture and the workbench. It burns in a furnace."
         },
         "instance_state": {}
       }
@@ -1766,7 +1945,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cherry_leaves"
-          }
+          },
+          "about": "Pink cherry blossom.",
+          "found": "On cherry trees"
         },
         "instance_state": {}
       }
@@ -1786,7 +1967,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "flowering_azalea_leaves"
-          }
+          },
+          "about": "Azalea leaves with flowers.",
+          "found": "On azalea trees in lush forests"
         },
         "instance_state": {}
       }
@@ -1806,7 +1989,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "azalea_leaves"
-          }
+          },
+          "about": "Azalea leaves.",
+          "found": "On azalea trees in lush forests"
         },
         "instance_state": {}
       }
@@ -1826,7 +2011,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "palm_leaves"
-          }
+          },
+          "about": "Palm fronds.",
+          "found": "On palms"
         },
         "instance_state": {}
       }
@@ -1846,7 +2033,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "snowy_spruce_leaves"
-          }
+          },
+          "about": "Spruce needles under snow.",
+          "found": "On spruces in snowy forests"
         },
         "instance_state": {}
       }
@@ -1864,7 +2053,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tube_coral_block"
-          }
+          },
+          "about": "Blue coral. A crusher makes limestone of it.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -1882,7 +2073,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brain_coral_block"
-          }
+          },
+          "about": "Pink coral. A crusher makes limestone of it.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -1900,7 +2093,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bubble_coral_block"
-          }
+          },
+          "about": "Violet coral. A crusher makes limestone of it.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -1918,7 +2113,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "fire_coral_block"
-          }
+          },
+          "about": "Red coral. A crusher makes limestone of it.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -1936,7 +2133,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "horn_coral_block"
-          }
+          },
+          "about": "Yellow coral. A crusher makes limestone of it.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -1954,7 +2153,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pink_petals"
-          }
+          },
+          "about": "Fallen cherry petals.",
+          "found": "In cherry groves"
         },
         "instance_state": {}
       }
@@ -1972,7 +2173,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pink_tulip"
-          }
+          },
+          "about": "A pink tulip.",
+          "found": "On flower meadows"
         },
         "instance_state": {}
       }
@@ -1990,7 +2193,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bluebell"
-          }
+          },
+          "about": "A blue forest flower.",
+          "found": "In lush forests"
         },
         "instance_state": {}
       }
@@ -2008,7 +2213,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lavender"
-          }
+          },
+          "about": "A violet flower that smells good.",
+          "found": "On flower meadows"
         },
         "instance_state": {}
       }
@@ -2026,7 +2233,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bamboo"
-          }
+          },
+          "about": "A tall thin plant.",
+          "found": "In bamboo jungles"
         },
         "instance_state": {}
       }
@@ -2044,7 +2253,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sweet_berry_bush"
-          }
+          },
+          "about": "A bush with red berries.",
+          "found": "In old cold forests"
         },
         "instance_state": {}
       }
@@ -2062,7 +2273,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "seagrass"
-          }
+          },
+          "about": "Grass that grows under water. Animals in the sea eat it.",
+          "found": "On the bottom of shallow seas"
         },
         "instance_state": {}
       }
@@ -2080,7 +2293,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "kelp"
-          }
+          },
+          "about": "A tall sea plant.",
+          "found": "In cold seas"
         },
         "instance_state": {}
       }
@@ -2098,7 +2313,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sea_pickle"
-          }
+          },
+          "about": "A small sea animal.",
+          "found": "On coral reefs"
         },
         "instance_state": {}
       }
@@ -2116,7 +2333,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tube_coral_fan"
-          }
+          },
+          "about": "A blue coral fan.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -2134,7 +2353,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brain_coral_fan"
-          }
+          },
+          "about": "A pink coral fan.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -2152,7 +2373,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bubble_coral_fan"
-          }
+          },
+          "about": "A violet coral fan.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -2170,7 +2393,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "fire_coral_fan"
-          }
+          },
+          "about": "A red coral fan.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -2188,7 +2413,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "horn_coral_fan"
-          }
+          },
+          "about": "A yellow coral fan.",
+          "found": "On coral reefs in warm seas"
         },
         "instance_state": {}
       }
@@ -2206,7 +2433,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "oak_slab"
-          }
+          },
+          "about": "Half a block high: for floors, roofs and low steps."
         },
         "instance_state": {}
       }
@@ -2224,7 +2452,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "stone_slab"
-          }
+          },
+          "about": "Half a block high: for floors, roofs and low steps."
         },
         "instance_state": {}
       }
@@ -2242,7 +2471,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cobblestone_slab"
-          }
+          },
+          "about": "Half a block high: for floors, roofs and low steps."
         },
         "instance_state": {}
       }
@@ -2260,7 +2490,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "oak_stairs"
-          }
+          },
+          "about": "Steps to walk up, and good for sloping roofs."
         },
         "instance_state": {}
       }
@@ -2278,7 +2509,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "stone_brick_stairs"
-          }
+          },
+          "about": "Steps to walk up, and good for sloping roofs."
         },
         "instance_state": {}
       }
@@ -2300,7 +2532,8 @@
           "icon_state": {
             "east": true,
             "west": true
-          }
+          },
+          "about": "Keeps animals in. Posts join by themselves."
         },
         "instance_state": {}
       }
@@ -2319,7 +2552,8 @@
             "namespace": "base",
             "id_name": "oak_door"
           },
-          "icon": "texture"
+          "icon": "texture",
+          "about": "A right click opens and shuts it."
         },
         "instance_state": {}
       }
@@ -2337,7 +2571,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "red_bed"
-          }
+          },
+          "about": "Sleep through the night in it."
         },
         "instance_state": {}
       }
@@ -2355,7 +2590,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "chest"
-          }
+          },
+          "about": "Holds things. Extractors and belts fill and empty it."
         },
         "instance_state": {}
       }
@@ -2373,7 +2609,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "furnace"
-          }
+          },
+          "about": "Melts ore, sand and clay. Put coal or wood under it. It needs oxygen from the air or a tank beside it."
         },
         "instance_state": {}
       }
@@ -2389,7 +2626,8 @@
         "definition": {
           "stack_size": 64,
           "fuel_time": 40,
-          "mass": 25
+          "mass": 25,
+          "about": "Fuel for furnaces and generators, and it takes the oxygen out of ore. Rocket fuel can be made of it too."
         },
         "instance_state": {}
       }
@@ -2404,7 +2642,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 120.3125
+          "mass": 120.3125,
+          "about": "The first metal: for the anvil, iron tools and a bucket. With coal it becomes steel."
         },
         "instance_state": {}
       }
@@ -2419,7 +2658,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 1
+          "mass": 1,
+          "about": "For circuit boards and good cables."
         },
         "instance_state": {}
       }
@@ -2434,7 +2674,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 140.0
+          "mass": 140.0,
+          "about": "Carries power well: for cables, coils and motors."
         },
         "instance_state": {}
       }
@@ -2453,7 +2694,8 @@
             "namespace": "base",
             "id_name": "oak_vertical_slab"
           },
-          "fuel_time": 3.75
+          "fuel_time": 3.75,
+          "about": "Half a block, standing upright: for thinner walls."
         },
         "instance_state": {}
       }
@@ -2471,7 +2713,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "stone_vertical_slab"
-          }
+          },
+          "about": "Half a block, standing upright: for thinner walls."
         },
         "instance_state": {}
       }
@@ -2489,7 +2732,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cobblestone_vertical_slab"
-          }
+          },
+          "about": "Half a block, standing upright: for thinner walls."
         },
         "instance_state": {}
       }
@@ -2511,7 +2755,8 @@
           "icon_state": {
             "east": true,
             "west": true
-          }
+          },
+          "about": "Joins machines into one power network. For short ways at low voltage."
         },
         "instance_state": {}
       }
@@ -2533,7 +2778,8 @@
           "icon_state": {
             "east": true,
             "west": true
-          }
+          },
+          "about": "Carries a liquid, a gas or steam. It turns into the right kind by itself when it touches a tank or a machine. A right click with an empty hand changes it."
         },
         "instance_state": {}
       }
@@ -2551,7 +2797,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_turbine"
-          }
+          },
+          "about": "Makes power out of falling water. The higher the water stands over it, the more."
         },
         "instance_state": {}
       }
@@ -2569,7 +2816,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_pump"
-          }
+          },
+          "about": "Pushes a liquid from its back to its front and up through pipes. Put it low, near the water. It takes power or a shaft."
         },
         "instance_state": {}
       }
@@ -2587,7 +2835,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "battery"
-          }
+          },
+          "about": "Keeps power for when there is none. Put it anywhere on the cables."
         },
         "instance_state": {}
       }
@@ -2605,7 +2854,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "spring"
-          }
+          },
+          "about": "Water flows out of its front. A right click sets how much."
         },
         "instance_state": {}
       }
@@ -2623,7 +2873,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "drain"
-          }
+          },
+          "about": "Swallows the water before it."
         },
         "instance_state": {}
       }
@@ -2642,7 +2893,8 @@
             "namespace": "base",
             "id_name": "wheat"
           },
-          "icon": "texture"
+          "icon": "texture",
+          "about": "Plant them on wet farmland. Wheat needs air, warmth, light and water."
         },
         "instance_state": {}
       }
@@ -2657,7 +2909,13 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 0.5
+          "mass": 0.5,
+          "about": "Ripe wheat. Hay bales are made of it.",
+          "found": "From wheat plants that are ripe",
+          "with": [
+            "wooden_hoe",
+            "wheat_seeds"
+          ]
         },
         "instance_state": {}
       }
@@ -2676,7 +2934,8 @@
             "namespace": "base",
             "id_name": "carrots"
           },
-          "icon": "texture"
+          "icon": "texture",
+          "about": "Plant it on wet farmland and it grows into more."
         },
         "instance_state": {}
       }
@@ -2695,7 +2954,8 @@
             "namespace": "base",
             "id_name": "potatoes"
           },
-          "icon": "texture"
+          "icon": "texture",
+          "about": "Plant it on wet farmland and it grows into more."
         },
         "instance_state": {}
       }
@@ -2710,7 +2970,13 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 0.2
+          "mass": 0.2,
+          "about": "A red beet.",
+          "found": "From beetroot plants that are ripe",
+          "with": [
+            "wooden_hoe",
+            "beetroot_seeds"
+          ]
         },
         "instance_state": {}
       }
@@ -2729,7 +2995,8 @@
             "namespace": "base",
             "id_name": "beetroots"
           },
-          "icon": "texture"
+          "icon": "texture",
+          "about": "Plant them on wet farmland."
         },
         "instance_state": {}
       }
@@ -2745,7 +3012,8 @@
         "definition": {
           "stack_size": 1,
           "behavior": "hoe",
-          "mass": 1.2
+          "mass": 1.2,
+          "about": "Right click dirt or grass to make farmland of it."
         },
         "instance_state": {}
       }
@@ -2763,7 +3031,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wind_turbine"
-          }
+          },
+          "about": "Turns in the wind, best with its face to it and high up. A shaft at its back takes the turning to a generator."
         },
         "instance_state": {}
       }
@@ -2781,7 +3050,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "shaft"
-          }
+          },
+          "about": "Carries turning from one machine to the next in a line."
         },
         "instance_state": {}
       }
@@ -2799,7 +3069,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "generator"
-          }
+          },
+          "about": "Makes power out of a turning shaft."
         },
         "instance_state": {}
       }
@@ -2817,7 +3088,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "coal_generator"
-          }
+          },
+          "about": "Burns coal or wood and makes power, only as much as is needed. It needs oxygen."
         },
         "instance_state": {}
       }
@@ -2835,7 +3107,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wind_turbine_medium"
-          }
+          },
+          "about": "A bigger wind turbine, 7 m across. A shaft at its back takes the turning to a generator."
         },
         "instance_state": {}
       }
@@ -2853,7 +3126,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wind_turbine_large"
-          }
+          },
+          "about": "A wind turbine 11 m across. It needs two generators to use it all."
         },
         "instance_state": {}
       }
@@ -2871,7 +3145,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "gold_cable"
-          }
+          },
+          "about": "Carries more than copper, at low voltage."
         },
         "instance_state": {}
       }
@@ -2889,7 +3164,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "diamond_cable"
-          }
+          },
+          "about": "Carries much, at low and medium voltage."
         },
         "instance_state": {}
       }
@@ -2907,7 +3183,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "superconductor_cable"
-          }
+          },
+          "about": "Carries the most and loses nothing on the way, but takes a little power to stay cold."
         },
         "instance_state": {}
       }
@@ -2925,7 +3202,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "transformer_lv_mv"
-          }
+          },
+          "about": "Turns low voltage into medium voltage and back, so that less is lost on the way. Machines need low voltage."
         },
         "instance_state": {}
       }
@@ -2943,7 +3221,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "transformer_mv_hv"
-          }
+          },
+          "about": "Turns medium voltage into high voltage and back, for very long power lines."
         },
         "instance_state": {}
       }
@@ -2961,7 +3240,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wire_connector"
-          }
+          },
+          "about": "Joins a cable to a hanging wire. Hang the wire with a wire spool."
         },
         "instance_state": {}
       }
@@ -2979,7 +3259,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pylon"
-          }
+          },
+          "about": "A mast that holds a wire up high, for power lines over long ways."
         },
         "instance_state": {}
       }
@@ -3002,7 +3283,8 @@
             "texture": "power_line",
             "max_voltage": "HV"
           },
-          "mass": 50
+          "mass": 50,
+          "about": "Click two pylons or wire connectors one after the other to hang a wire between them, up to 48 m. The same again takes it down."
         },
         "instance_state": {}
       }
@@ -3020,7 +3302,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "electric_lamp"
-          }
+          },
+          "about": "A lamp that needs power. A right click: only at night, always on, or off."
         },
         "instance_state": {}
       }
@@ -3038,7 +3321,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "electric_furnace"
-          }
+          },
+          "about": "Melts what the furnace does, twice as fast, with power in place of coal. It works without air."
         },
         "instance_state": {}
       }
@@ -3056,7 +3340,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "electric_motor"
-          }
+          },
+          "about": "Turns a shaft with power."
         },
         "instance_state": {}
       }
@@ -3074,7 +3359,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "solar_panel_small"
-          }
+          },
+          "about": "Makes power in sunlight. A right click lets it follow the sun."
         },
         "instance_state": {}
       }
@@ -3092,7 +3378,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "solar_panel_medium"
-          }
+          },
+          "about": "A solar panel 2 x 2 m. A right click lets it follow the sun."
         },
         "instance_state": {}
       }
@@ -3110,7 +3397,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "solar_panel_large"
-          }
+          },
+          "about": "A solar panel 3 x 3 m. A right click lets it follow the sun."
         },
         "instance_state": {}
       }
@@ -3125,7 +3413,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Iron ore broken small. Melt it, or wash it in the concentrator first for more iron."
         },
         "instance_state": {}
       }
@@ -3140,7 +3429,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Gold ore broken small. Melt it, or wash it in the concentrator first."
         },
         "instance_state": {}
       }
@@ -3155,7 +3445,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Copper ore broken small. Melt it, or wash it in the concentrator first for more copper."
         },
         "instance_state": {}
       }
@@ -3171,7 +3462,8 @@
         "definition": {
           "stack_size": 1,
           "behavior": "multimeter",
-          "mass": 0.4
+          "mass": 0.4,
+          "about": "Hold it and look at a cable or a machine: it says what the whole network makes, uses and lacks."
         },
         "instance_state": {}
       }
@@ -3189,7 +3481,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "gearbox"
-          }
+          },
+          "about": "Joins shafts on all six sides, so that a line can turn a corner or split."
         },
         "instance_state": {}
       }
@@ -3207,7 +3500,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "millstone"
-          }
+          },
+          "about": "Breaks an ore into crushed ore, so that more metal comes out. Turn it by hand, by a shaft or by power."
         },
         "instance_state": {}
       }
@@ -3225,7 +3519,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sawmill"
-          }
+          },
+          "about": "Cuts logs into planks and wood chips. Turn it by hand, by a shaft or by power."
         },
         "instance_state": {}
       }
@@ -3243,7 +3538,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tank_wall"
-          }
+          },
+          "about": "A strong wall for tanks. Close a room with it and put a valve in the wall: that is a tank of any size."
         },
         "instance_state": {}
       }
@@ -3261,7 +3557,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tank_window"
-          }
+          },
+          "about": "A strong window for tanks, to see how full they are."
         },
         "instance_state": {}
       }
@@ -3279,7 +3576,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "high_pressure_pump"
-          }
+          },
+          "about": "Pushes a little liquid very high or into a tank under pressure. It takes power or a shaft."
         },
         "instance_state": {}
       }
@@ -3297,7 +3595,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_pipe_valve"
-          }
+          },
+          "about": "Lets a liquid through one way without power, or shuts the pipe. A right click opens and shuts it."
         },
         "instance_state": {}
       }
@@ -3318,7 +3617,8 @@
             "kind": "pickaxe",
             "grade": "steel",
             "speed": 14
-          }
+          },
+          "about": "Digs 3 x 3 blocks at once. Fill it with power in a charger."
         },
         "instance_state": {
           "charge": {
@@ -3346,7 +3646,8 @@
             "kind": "axe",
             "grade": "steel",
             "speed": 14
-          }
+          },
+          "about": "Fells a whole tree at once. Fill it with power in a charger."
         },
         "instance_state": {
           "charge": {
@@ -3371,7 +3672,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "miner"
-          }
+          },
+          "about": "A rig on the ground with a drill bit under it and drill pipes in it digs a shaft and brings up all it cuts. It needs power."
         },
         "instance_state": {}
       }
@@ -3389,7 +3691,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "electrolyzer"
-          }
+          },
+          "about": "Splits water into hydrogen and oxygen with power. Water goes in at its back."
         },
         "instance_state": {}
       }
@@ -3407,7 +3710,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tank"
-          }
+          },
+          "about": "Holds a gas at up to 30 bar. A right click says which gas it takes."
         },
         "instance_state": {}
       }
@@ -3425,7 +3729,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "fuel_cell"
-          }
+          },
+          "about": "Makes power out of hydrogen from a tank and oxygen from the air or a tank."
         },
         "instance_state": {}
       }
@@ -3443,7 +3748,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "charger"
-          }
+          },
+          "about": "Fills the electric drill and the chainsaw with power."
         },
         "instance_state": {}
       }
@@ -3461,7 +3767,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "grow_light"
-          }
+          },
+          "about": "A lamp under which crops grow twice as fast, and grow where there is no sun."
         },
         "instance_state": {}
       }
@@ -3479,7 +3786,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sprinkler"
-          }
+          },
+          "about": "Waters the farmland within 4 blocks. It needs water under pressure from a pipe at its back."
         },
         "instance_state": {}
       }
@@ -3497,7 +3805,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "elevator"
-          }
+          },
+          "about": "The motor of a lift. Put it on top of a line of guide rails."
         },
         "instance_state": {}
       }
@@ -3515,7 +3824,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "guide_rail"
-          }
+          },
+          "about": "A lift's rail. Build a straight line of them up one side of the shaft."
         },
         "instance_state": {}
       }
@@ -3533,7 +3843,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "elevator_car"
-          }
+          },
+          "about": "A lift for one. Put it against the guide rails. Inside, jump goes up a floor and sneak goes down."
         },
         "instance_state": {}
       }
@@ -3551,7 +3862,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "elevator_car_3x3"
-          }
+          },
+          "about": "A lift 3 x 3 m. Put it against the guide rails. Inside, jump goes up a floor and sneak goes down."
         },
         "instance_state": {}
       }
@@ -3569,7 +3881,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "elevator_car_5x5"
-          }
+          },
+          "about": "A lift 5 x 5 m. Put it against the guide rails. Inside, jump goes up a floor and sneak goes down."
         },
         "instance_state": {}
       }
@@ -3587,7 +3900,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "elevator_stop"
-          }
+          },
+          "about": "Put one beside the shaft on each floor. A right click calls the lift."
         },
         "instance_state": {}
       }
@@ -3605,7 +3919,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "extractor"
-          }
+          },
+          "about": "Takes things out of the chest or machine behind it and puts them on the belt or into the chest before it. Click it with a thing to move only that."
         },
         "instance_state": {}
       }
@@ -3623,7 +3938,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "conveyor_belt"
-          }
+          },
+          "about": "Carries things, round corners and up steps. It fills the chest or machine at its end by itself."
         },
         "instance_state": {}
       }
@@ -3641,7 +3957,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "status_lamp"
-          }
+          },
+          "about": "Shows how full the batteries of the network are: green, yellow or red."
         },
         "instance_state": {}
       }
@@ -3658,7 +3975,8 @@
           "stack_size": 1,
           "capacity": 8,
           "behavior": "bucket",
-          "mass": 1.5
+          "mass": 1.5,
+          "about": "Left click a liquid to fill it, right click to pour it out again."
         },
         "instance_state": {
           "fill": {
@@ -3696,7 +4014,12 @@
           "places_block": {
             "namespace": "base",
             "id_name": "oil"
-          }
+          },
+          "about": "Thick black liquid that floats on water. Pumps and pipes move it.",
+          "found": "In pockets 35 to 90 m below the ground, under oil shale. Take it with a bucket or a pump",
+          "with": [
+            "bucket"
+          ]
         },
         "instance_state": {}
       }
@@ -3714,7 +4037,13 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_oxygen"
-          }
+          },
+          "about": "Oxygen so cold that it is a liquid. Rocket engines burn their fuel with it. In the open it boils away.",
+          "found": "A liquefier makes it out of oxygen gas",
+          "with": [
+            "air_separator",
+            "liquefier"
+          ]
         },
         "instance_state": {}
       }
@@ -3732,7 +4061,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "oil_shale"
-          }
+          },
+          "about": "The dark rock over a pocket of oil. Find it and you have found oil.",
+          "found": "35 to 90 m below the ground"
         },
         "instance_state": {}
       }
@@ -3747,7 +4078,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Added in the smelter it gives more iron. Of ground coral."
         },
         "instance_state": {}
       }
@@ -3762,7 +4094,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Iron ore without its stone. The smelter makes the most iron of it."
         },
         "instance_state": {}
       }
@@ -3777,7 +4110,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Copper ore without its stone."
         },
         "instance_state": {}
       }
@@ -3792,7 +4126,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 20
+          "mass": 20,
+          "about": "Gold ore without its stone. The furnace melts it into a gold bar."
         },
         "instance_state": {}
       }
@@ -3807,7 +4142,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 112.5
+          "mass": 112.5,
+          "about": "Raw iron with too much carbon in it. The refiner makes steel of it."
         },
         "instance_state": {}
       }
@@ -3822,7 +4158,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 122.65625
+          "mass": 122.65625,
+          "about": "Stronger than iron. Most machines and ships are made of it."
         },
         "instance_state": {}
       }
@@ -3837,7 +4174,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 139.0625
+          "mass": 139.0625,
+          "about": "Copper that is not pure yet. The refiner cleans it."
         },
         "instance_state": {}
       }
@@ -3852,7 +4190,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 1
+          "mass": 1,
+          "about": "What is left when copper is cleaned. There is gold in it: melt it."
         },
         "instance_state": {}
       }
@@ -3868,7 +4207,8 @@
         "definition": {
           "stack_size": 64,
           "fuel_time": 2,
-          "mass": 50
+          "mass": 50,
+          "about": "What a saw leaves. They burn for a short while."
         },
         "instance_state": {}
       }
@@ -3886,7 +4226,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "steel_plate"
-          }
+          },
+          "about": "A strong thin wall or floor that holds air. It lies on the side you point at."
         },
         "instance_state": {}
       }
@@ -3904,7 +4245,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "copper_plate"
-          }
+          },
+          "about": "A thin plate of copper. It lies on the side you point at."
         },
         "instance_state": {}
       }
@@ -3922,7 +4264,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "steel_rod"
-          }
+          },
+          "about": "A quarter of a steel ingot, for frames and machines. It points the way you look."
         },
         "instance_state": {}
       }
@@ -3940,7 +4283,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "copper_rod"
-          }
+          },
+          "about": "A quarter of a copper ingot, for coils and cables."
         },
         "instance_state": {}
       }
@@ -3958,7 +4302,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "jaw_crusher"
-          }
+          },
+          "about": "Breaks ore into crushed ore, coal ore into coal, coral into limestone. The first machine of a metal works."
         },
         "instance_state": {}
       }
@@ -3976,7 +4321,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ore_concentrator"
-          }
+          },
+          "about": "Washes the stone out of crushed ore, so that the smelter gets the most metal. It needs power, and water from a pipe at its back."
         },
         "instance_state": {}
       }
@@ -3994,7 +4340,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "smelter"
-          }
+          },
+          "about": "Melts ore with coal into raw metal, and mixes metals: bronze, brass, nickel steel."
         },
         "instance_state": {}
       }
@@ -4012,7 +4359,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "refiner"
-          }
+          },
+          "about": "Makes steel of pig iron, and pure copper, lead, nickel, zinc and titanium. With oxygen from a tank it makes steel three times as fast."
         },
         "instance_state": {}
       }
@@ -4030,7 +4378,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "plate_mill"
-          }
+          },
+          "about": "Rolls 4 ingots into a plate, or 1 ingot into 4 rods. The button on its screen says which."
         },
         "instance_state": {}
       }
@@ -4048,7 +4397,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "air_separator"
-          }
+          },
+          "about": "Takes oxygen, nitrogen and a little argon out of the air. Set a tank to each gas you want to keep."
         },
         "instance_state": {}
       }
@@ -4063,7 +4413,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Stone dust that is left over from ore. The concentrator washes sand out of it."
         },
         "instance_state": {}
       }
@@ -4078,7 +4429,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Tin ore broken small. Melt it, or wash it in the concentrator first."
         },
         "instance_state": {}
       }
@@ -4093,7 +4445,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Lead ore broken small. Melt it, or wash it in the concentrator first."
         },
         "instance_state": {}
       }
@@ -4108,7 +4461,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Zinc ore broken small. The smelter or the concentrator takes it."
         },
         "instance_state": {}
       }
@@ -4123,7 +4477,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Nickel ore broken small. The smelter or the concentrator takes it."
         },
         "instance_state": {}
       }
@@ -4138,7 +4493,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Titanium ore broken small. The concentrator takes it."
         },
         "instance_state": {}
       }
@@ -4153,7 +4509,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Aluminium ore broken small. The concentrator makes alumina of it."
         },
         "instance_state": {}
       }
@@ -4168,7 +4525,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Tin ore without its stone."
         },
         "instance_state": {}
       }
@@ -4183,7 +4541,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Lead ore without its stone."
         },
         "instance_state": {}
       }
@@ -4198,7 +4557,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Zinc ore without its stone. The refiner makes zinc of it."
         },
         "instance_state": {}
       }
@@ -4213,7 +4573,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Nickel ore without its stone."
         },
         "instance_state": {}
       }
@@ -4228,7 +4589,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Titanium ore without its stone. The refiner makes titanium of it."
         },
         "instance_state": {}
       }
@@ -4243,7 +4605,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "White powder with aluminium in it. The electrolysis cell makes metal of it."
         },
         "instance_state": {}
       }
@@ -4258,7 +4621,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 176.5625
+          "mass": 176.5625,
+          "about": "Lead with silver in it. The refiner parts them, or melt it once more in a furnace."
         },
         "instance_state": {}
       }
@@ -4273,7 +4637,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Nickel that is not pure yet. The refiner cleans it."
         },
         "instance_state": {}
       }
@@ -4288,7 +4653,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 113.90625
+          "mass": 113.90625,
+          "about": "With copper it makes bronze."
         },
         "instance_state": {}
       }
@@ -4303,7 +4669,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 177.1875
+          "mass": 177.1875,
+          "about": "Heavy and soft: for batteries, and it stops radiation."
         },
         "instance_state": {}
       }
@@ -4318,7 +4685,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 1
+          "mass": 1,
+          "about": "For circuit boards. It comes out of lead ore."
         },
         "instance_state": {}
       }
@@ -4333,7 +4701,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 111.5625
+          "mass": 111.5625,
+          "about": "With copper it makes brass."
         },
         "instance_state": {}
       }
@@ -4348,7 +4717,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 139.0625
+          "mass": 139.0625,
+          "about": "Added to steel it makes nickel steel. Also for electrolyzers."
         },
         "instance_state": {}
       }
@@ -4363,7 +4733,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 42.1875
+          "mass": 42.1875,
+          "about": "A third of the weight of steel: for tanks, wings and solar panels."
         },
         "instance_state": {}
       }
@@ -4378,7 +4749,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 70.40625
+          "mass": 70.40625,
+          "about": "As strong as steel, much lighter, and it stands heat: for engines and crew walls."
         },
         "instance_state": {}
       }
@@ -4393,7 +4765,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 137.5
+          "mass": 137.5,
+          "about": "Hard and slides well: for bearings."
         },
         "instance_state": {}
       }
@@ -4408,7 +4781,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 132.8125
+          "mass": 132.8125,
+          "about": "For valves and fittings."
         },
         "instance_state": {}
       }
@@ -4423,7 +4797,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 123.4375
+          "mass": 123.4375,
+          "about": "Steel that stays tough in the cold: for rocket engines and cold tanks."
         },
         "instance_state": {}
       }
@@ -4441,7 +4816,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tin_ore"
-          }
+          },
+          "about": "Rock with tin in it. Tin and copper make bronze.",
+          "found": "10 to 150 m below the ground"
         },
         "instance_state": {}
       }
@@ -4459,7 +4836,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lead_ore"
-          }
+          },
+          "about": "Rock with lead and a little silver in it.",
+          "found": "15 to 200 m below the ground"
         },
         "instance_state": {}
       }
@@ -4477,7 +4856,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "zinc_ore"
-          }
+          },
+          "about": "Rock with zinc in it. Zinc and copper make brass.",
+          "found": "15 to 200 m below the ground"
         },
         "instance_state": {}
       }
@@ -4495,7 +4876,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "nickel_ore"
-          }
+          },
+          "about": "Rock with nickel in it. Nickel makes steel tough in the cold.",
+          "found": "60 to 400 m below the ground"
         },
         "instance_state": {}
       }
@@ -4513,7 +4896,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ilmenite_ore"
-          }
+          },
+          "about": "Black ore with titanium in it, the metal for hot and light parts.",
+          "found": "20 to 300 m below the ground"
         },
         "instance_state": {}
       }
@@ -4531,7 +4916,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bauxite"
-          }
+          },
+          "about": "Red earth full of aluminium.",
+          "found": "In big patches 1 to 14 m below the ground, where it is warm and wet"
         },
         "instance_state": {}
       }
@@ -4549,7 +4936,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "aluminium_plate"
-          }
+          },
+          "about": "A light thin wall or floor that holds air: the hull of most small ships."
         },
         "instance_state": {}
       }
@@ -4567,7 +4955,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "titanium_plate"
-          }
+          },
+          "about": "A thin wall that holds 100 bar: for bases and ships on Venus."
         },
         "instance_state": {}
       }
@@ -4585,7 +4974,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "nickel_steel_plate"
-          }
+          },
+          "about": "A thin plate that stays tough in the cold."
         },
         "instance_state": {}
       }
@@ -4603,7 +4993,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bronze_plate"
-          }
+          },
+          "about": "A thin plate of bronze."
         },
         "instance_state": {}
       }
@@ -4621,7 +5012,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brass_plate"
-          }
+          },
+          "about": "A thin plate of brass."
         },
         "instance_state": {}
       }
@@ -4639,7 +5031,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lead_plate"
-          }
+          },
+          "about": "A thin heavy plate. It stops radiation better than other metals."
         },
         "instance_state": {}
       }
@@ -4657,7 +5050,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "aluminium_rod"
-          }
+          },
+          "about": "A light rod for frames."
         },
         "instance_state": {}
       }
@@ -4675,7 +5069,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "titanium_rod"
-          }
+          },
+          "about": "A strong light rod."
         },
         "instance_state": {}
       }
@@ -4693,7 +5088,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bronze_rod"
-          }
+          },
+          "about": "For bearings."
         },
         "instance_state": {}
       }
@@ -4711,7 +5107,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brass_rod"
-          }
+          },
+          "about": "A thin rod of brass."
         },
         "instance_state": {}
       }
@@ -4729,7 +5126,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "aluminium_cable"
-          }
+          },
+          "about": "A lighter cable that carries a little less than copper."
         },
         "instance_state": {}
       }
@@ -4747,7 +5145,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "electrolysis_cell"
-          }
+          },
+          "about": "Makes aluminium of alumina and coal. It takes a great deal of power."
         },
         "instance_state": {}
       }
@@ -4765,7 +5164,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "gas_compressor"
-          }
+          },
+          "about": "Presses gas from its back into the tank or room at its front. The other way round it pumps a room empty."
         },
         "instance_state": {}
       }
@@ -4783,7 +5183,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "valve"
-          }
+          },
+          "about": "Put it in the wall of a closed room: gas and liquid go in and out through it. A right click says which gas."
         },
         "instance_state": {}
       }
@@ -4801,7 +5202,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "high_pressure_tank"
-          }
+          },
+          "about": "Holds a gas at up to 200 bar. A gas compressor fills it."
         },
         "instance_state": {}
       }
@@ -4816,7 +5218,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 210.0
+          "mass": 210.0,
+          "about": "Wound copper: in every motor and generator."
         },
         "instance_state": {}
       }
@@ -4831,7 +5234,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 37.0
+          "mass": 37.0,
+          "about": "The brain of electric machines."
         },
         "instance_state": {}
       }
@@ -4846,7 +5250,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 68.75
+          "mass": 68.75,
+          "about": "Lets things turn: in motors, wheels and turbines."
         },
         "instance_state": {}
       }
@@ -4864,7 +5269,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "assembler"
-          }
+          },
+          "about": "Builds machines, vehicles and rocket parts out of plates, rods and parts. It needs no power. Pick a thing on its screen and put in what it takes."
         },
         "instance_state": {}
       }
@@ -4883,7 +5289,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:deer",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a deer out."
         },
         "instance_state": {}
       }
@@ -4903,7 +5310,8 @@
           "ammo": "base:arrow",
           "draw_time": 1.0,
           "max_speed": 50,
-          "mass": 0.8
+          "mass": 0.8,
+          "about": "Hold the right button to draw it, let go to shoot. It needs arrows."
         },
         "instance_state": {}
       }
@@ -4918,7 +5326,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 0.025
+          "mass": 0.025,
+          "about": "For the bow."
         },
         "instance_state": {}
       }
@@ -4935,7 +5344,9 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 0.5
+          "mass": 0.5,
+          "about": "Meat of an animal. There is no hunger in the game, so nobody has to eat it.",
+          "found": "From most animals"
         },
         "instance_state": {}
       }
@@ -4950,7 +5361,9 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 1.0
+          "mass": 1.0,
+          "about": "The skin of an animal. Beds, carpets and sofas are made of it.",
+          "found": "From deer, sheep, bison, horses and other animals"
         },
         "instance_state": {}
       }
@@ -4965,7 +5378,9 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 0.002
+          "mass": 0.002,
+          "about": "For arrows.",
+          "found": "From ducks, pheasants, ostriches, penguins and parrots"
         },
         "instance_state": {}
       }
@@ -4984,7 +5399,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:rabbit",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a rabbit out."
         },
         "instance_state": {}
       }
@@ -5003,7 +5419,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:boar",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a boar out."
         },
         "instance_state": {}
       }
@@ -5022,7 +5439,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:goat",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a goat out."
         },
         "instance_state": {}
       }
@@ -5041,7 +5459,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:duck",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a duck out."
         },
         "instance_state": {}
       }
@@ -5058,7 +5477,9 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 0.3
+          "mass": 0.3,
+          "about": "A fish. There is no hunger in the game, so nobody has to eat it.",
+          "found": "From fish"
         },
         "instance_state": {}
       }
@@ -5077,7 +5498,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:bison",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a bison out."
         },
         "instance_state": {}
       }
@@ -5096,7 +5518,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:horse",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a horse out."
         },
         "instance_state": {}
       }
@@ -5115,7 +5538,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:sheep",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a sheep out."
         },
         "instance_state": {}
       }
@@ -5134,7 +5558,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:pheasant",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a pheasant out."
         },
         "instance_state": {}
       }
@@ -5153,7 +5578,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:fox",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a fox out."
         },
         "instance_state": {}
       }
@@ -5172,7 +5598,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:squirrel",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a squirrel out."
         },
         "instance_state": {}
       }
@@ -5191,7 +5618,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:wolf",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a wolf out."
         },
         "instance_state": {}
       }
@@ -5210,7 +5638,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:moose",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a moose out."
         },
         "instance_state": {}
       }
@@ -5229,7 +5658,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:arctic_hare",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let an arctic hare out."
         },
         "instance_state": {}
       }
@@ -5248,7 +5678,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:arctic_fox",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let an arctic fox out."
         },
         "instance_state": {}
       }
@@ -5267,7 +5698,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:polar_bear",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a polar bear out."
         },
         "instance_state": {}
       }
@@ -5286,7 +5718,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:seal",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a seal out."
         },
         "instance_state": {}
       }
@@ -5305,7 +5738,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:penguin",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a penguin out."
         },
         "instance_state": {}
       }
@@ -5324,7 +5758,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:camel",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a camel out."
         },
         "instance_state": {}
       }
@@ -5343,7 +5778,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:fennec_fox",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a fennec fox out."
         },
         "instance_state": {}
       }
@@ -5362,7 +5798,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:lizard",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a lizard out."
         },
         "instance_state": {}
       }
@@ -5381,7 +5818,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:zebra",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a zebra out."
         },
         "instance_state": {}
       }
@@ -5400,7 +5838,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:elephant",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let an elephant out."
         },
         "instance_state": {}
       }
@@ -5419,7 +5858,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:giraffe",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a giraffe out."
         },
         "instance_state": {}
       }
@@ -5438,7 +5878,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:ostrich",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let an ostrich out."
         },
         "instance_state": {}
       }
@@ -5457,7 +5898,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:parrot",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a parrot out."
         },
         "instance_state": {}
       }
@@ -5476,7 +5918,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:tapir",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a tapir out."
         },
         "instance_state": {}
       }
@@ -5495,7 +5938,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:frog",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a frog out."
         },
         "instance_state": {}
       }
@@ -5514,7 +5958,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:turtle",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click to let a turtle out."
         },
         "instance_state": {}
       }
@@ -5533,7 +5978,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:fish",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click water to let fish out."
         },
         "instance_state": {}
       }
@@ -5552,7 +5998,8 @@
           "stack_size": 64,
           "behavior": "spawn_entity",
           "entity": "base:tropical_fish",
-          "mass": 0.1
+          "mass": 0.1,
+          "about": "Right click water to let tropical fish out."
         },
         "instance_state": {}
       }
@@ -5570,7 +6017,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "command_pod"
-          }
+          },
+          "about": "Steers a ship from outside a cabin: for probes, cars and small rockets. A right click sits you down."
         },
         "instance_state": {}
       }
@@ -5588,7 +6036,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_oxygen_tank"
-          }
+          },
+          "about": "Holds 1 m3 of rocket propellant. A right click with an empty hand says which: hydrogen, oxygen, methane or argon."
         },
         "instance_state": {}
       }
@@ -5606,7 +6055,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "rocket_engine"
-          }
+          },
+          "about": "A rocket engine for hydrogen and oxygen. It pushes well on the ground and better in space."
         },
         "instance_state": {}
       }
@@ -5624,7 +6074,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "vacuum_engine"
-          }
+          },
+          "about": "A hydrogen engine for space only. It gets more out of its fuel there and is weak in thick air."
         },
         "instance_state": {}
       }
@@ -5642,7 +6093,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "decoupler"
-          }
+          },
+          "about": "Lets the stage under it go. Space fires the next one."
         },
         "instance_state": {}
       }
@@ -5660,7 +6112,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "nose_cone"
-          }
+          },
+          "about": "A pointed top. The air holds the rocket back less."
         },
         "instance_state": {}
       }
@@ -5678,7 +6131,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "fin"
-          }
+          },
+          "about": "A small fixed wing at the tail that keeps a rocket or a boat straight."
         },
         "instance_state": {}
       }
@@ -5696,7 +6150,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "launch_pad"
-          }
+          },
+          "about": "The floor a rocket is built on. Build on it, and the rocket becomes a ship of its own."
         },
         "instance_state": {}
       }
@@ -5714,7 +6169,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "launch_clamp"
-          }
+          },
+          "about": "Holds a rocket upright at the pad until it starts."
         },
         "instance_state": {}
       }
@@ -5732,7 +6188,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "reaction_wheel"
-          }
+          },
+          "about": "Turns a ship with power alone, without propellant."
         },
         "instance_state": {}
       }
@@ -5750,7 +6207,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "rcs_thruster"
-          }
+          },
+          "about": "Small jets that turn a ship and move it sideways, for docking. They take hydrogen and oxygen."
         },
         "instance_state": {}
       }
@@ -5768,7 +6226,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pressure_hatch_2"
-          }
+          },
+          "about": "A hatch 2 x 2 m that holds air. It stays shut while the pressure behind it is different."
         },
         "instance_state": {}
       }
@@ -5786,7 +6245,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pressure_hatch_3"
-          }
+          },
+          "about": "A hatch 3 x 3 m that holds air. It stays shut while the pressure behind it is different."
         },
         "instance_state": {}
       }
@@ -5804,7 +6264,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "docking_hatch_2"
-          }
+          },
+          "about": "Docks with another one of the same size. Open both and walk through. 2 x 2 m."
         },
         "instance_state": {}
       }
@@ -5822,7 +6283,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "docking_hatch_3"
-          }
+          },
+          "about": "Docks with another one of the same size. Open both and walk through. 3 x 3 m."
         },
         "instance_state": {}
       }
@@ -5840,7 +6302,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "airlock_panel"
-          }
+          },
+          "about": "Put it in the wall of a small room between two hatches. A right click pumps the air out or in and opens the right hatch."
         },
         "instance_state": {}
       }
@@ -5858,7 +6321,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ring_frame"
-          }
+          },
+          "about": "Builds a space station's ring that turns, so that people inside have weight. Set its size on its screen."
         },
         "instance_state": {}
       }
@@ -5876,7 +6340,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ring_bearing"
-          }
+          },
+          "about": "Joins the ring that turns to the part that stands still."
         },
         "instance_state": {}
       }
@@ -5894,7 +6359,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "slip_ring"
-          }
+          },
+          "about": "Takes power from the still part of a station to the ring that turns."
         },
         "instance_state": {}
       }
@@ -5912,7 +6378,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ladder"
-          }
+          },
+          "about": "Climb up and down inside ships and stations."
         },
         "instance_state": {}
       }
@@ -5930,7 +6397,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tank_port"
-          }
+          },
+          "about": "Makes a big tank out of a closed room in a ship. Put it in the wall and say which propellant."
         },
         "instance_state": {}
       }
@@ -5948,7 +6416,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "methane_engine"
-          }
+          },
+          "about": "A very strong engine for methane and oxygen, for the first stage of big rockets."
         },
         "instance_state": {}
       }
@@ -5966,7 +6435,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "hull_skin"
-          }
+          },
+          "about": "The thin outside of a round hull. A hull frame puts it up."
         },
         "instance_state": {}
       }
@@ -5984,7 +6454,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "hull_window"
-          }
+          },
+          "about": "A window in a round hull."
         },
         "instance_state": {}
       }
@@ -6002,7 +6473,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "hull_frame"
-          }
+          },
+          "about": "Builds the round hull of a big rocket by itself: skin, tanks, decks and nose. Set its size on its screen."
         },
         "instance_state": {}
       }
@@ -6020,7 +6492,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "heater"
-          }
+          },
+          "about": "Warms the room it stands in, with power."
         },
         "instance_state": {}
       }
@@ -6038,7 +6511,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "propellant_pump"
-          }
+          },
+          "about": "Moves propellant between the tanks of a ship, or into a ship that is docked."
         },
         "instance_state": {}
       }
@@ -6056,7 +6530,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "concrete_white"
-          }
+          },
+          "about": "Hard white concrete for walls and landing pads. Thick, it stops radiation."
         },
         "instance_state": {}
       }
@@ -6074,7 +6549,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "concrete_grey"
-          }
+          },
+          "about": "Hard grey concrete for walls and landing pads. Thick, it stops radiation."
         },
         "instance_state": {}
       }
@@ -6092,7 +6568,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "concrete_dark"
-          }
+          },
+          "about": "Hard dark grey concrete for walls and landing pads. Thick, it stops radiation."
         },
         "instance_state": {}
       }
@@ -6110,7 +6587,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "plaster_white"
-          }
+          },
+          "about": "A smooth white wall for inside houses."
         },
         "instance_state": {}
       }
@@ -6128,7 +6606,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "plaster_cream"
-          }
+          },
+          "about": "A smooth cream wall for inside houses."
         },
         "instance_state": {}
       }
@@ -6146,7 +6625,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "plaster_sky"
-          }
+          },
+          "about": "A smooth sky blue wall for inside houses."
         },
         "instance_state": {}
       }
@@ -6164,7 +6644,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "plaster_sage"
-          }
+          },
+          "about": "A smooth green wall for inside houses."
         },
         "instance_state": {}
       }
@@ -6182,7 +6663,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "plaster_salmon"
-          }
+          },
+          "about": "A smooth salmon pink wall for inside houses."
         },
         "instance_state": {}
       }
@@ -6200,7 +6682,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brick_red"
-          }
+          },
+          "about": "A wall of red bricks."
         },
         "instance_state": {}
       }
@@ -6218,7 +6701,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "brick_yellow"
-          }
+          },
+          "about": "A wall of yellow bricks."
         },
         "instance_state": {}
       }
@@ -6236,7 +6720,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tiles_white"
-          }
+          },
+          "about": "White tiles for kitchens and bathrooms."
         },
         "instance_state": {}
       }
@@ -6254,7 +6739,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tiles_checker"
-          }
+          },
+          "about": "Black and white tiles for kitchens and bathrooms."
         },
         "instance_state": {}
       }
@@ -6272,7 +6758,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tiles_dark"
-          }
+          },
+          "about": "Dark grey tiles for kitchens and bathrooms."
         },
         "instance_state": {}
       }
@@ -6290,7 +6777,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "parquet"
-          }
+          },
+          "about": "A fine wooden floor."
         },
         "instance_state": {}
       }
@@ -6308,7 +6796,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "roof_red"
-          }
+          },
+          "about": "Red tiles for a roof."
         },
         "instance_state": {}
       }
@@ -6326,7 +6815,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "roof_grey"
-          }
+          },
+          "about": "Grey tiles for a roof."
         },
         "instance_state": {}
       }
@@ -6344,7 +6834,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "asphalt"
-          }
+          },
+          "about": "A road for cars."
         },
         "instance_state": {}
       }
@@ -6362,7 +6853,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "asphalt_line"
-          }
+          },
+          "about": "A road with a white line."
         },
         "instance_state": {}
       }
@@ -6380,7 +6872,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "asphalt_crossing"
-          }
+          },
+          "about": "A road with a crossing for people on foot."
         },
         "instance_state": {}
       }
@@ -6398,7 +6891,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pavement"
-          }
+          },
+          "about": "A path beside a road."
         },
         "instance_state": {}
       }
@@ -6416,7 +6910,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wall_panel"
-          }
+          },
+          "about": "A plain light wall for stations and bases."
         },
         "instance_state": {}
       }
@@ -6434,7 +6929,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "carpet_red"
-          }
+          },
+          "about": "A soft red carpet to lay on a floor."
         },
         "instance_state": {}
       }
@@ -6452,7 +6948,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "carpet_blue"
-          }
+          },
+          "about": "A soft blue carpet to lay on a floor."
         },
         "instance_state": {}
       }
@@ -6470,7 +6967,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "carpet_grey"
-          }
+          },
+          "about": "A soft grey carpet to lay on a floor."
         },
         "instance_state": {}
       }
@@ -6488,7 +6986,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "carpet_green"
-          }
+          },
+          "about": "A soft green carpet to lay on a floor."
         },
         "instance_state": {}
       }
@@ -6506,7 +7005,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "concrete_slab"
-          }
+          },
+          "about": "Half a block high: for floors, roofs and low steps."
         },
         "instance_state": {}
       }
@@ -6524,7 +7024,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pavement_slab"
-          }
+          },
+          "about": "Half a block high: for floors, roofs and low steps."
         },
         "instance_state": {}
       }
@@ -6542,7 +7043,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "concrete_stairs"
-          }
+          },
+          "about": "Steps to walk up, and good for sloping roofs."
         },
         "instance_state": {}
       }
@@ -6560,7 +7062,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "roof_red_stairs"
-          }
+          },
+          "about": "Steps to walk up, and good for sloping roofs."
         },
         "instance_state": {}
       }
@@ -6578,7 +7081,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "roof_grey_stairs"
-          }
+          },
+          "about": "Steps to walk up, and good for sloping roofs."
         },
         "instance_state": {}
       }
@@ -6596,7 +7100,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "turf_slab"
-          }
+          },
+          "about": "Half a block of soil with grass."
         },
         "instance_state": {}
       }
@@ -6614,7 +7119,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sky_panel"
-          }
+          },
+          "about": "A ceiling that shows a sky, for ring stations."
         },
         "instance_state": {}
       }
@@ -6632,7 +7138,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sun_strip"
-          }
+          },
+          "about": "A strip that shines like the sun, for ring stations."
         },
         "instance_state": {}
       }
@@ -6650,7 +7157,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ceiling_light"
-          }
+          },
+          "about": "A bright lamp for ceilings. It needs no power."
         },
         "instance_state": {}
       }
@@ -6668,7 +7176,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lamp_post"
-          }
+          },
+          "about": "A lamp for gardens and paths. It needs no power."
         },
         "instance_state": {}
       }
@@ -6686,7 +7195,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "street_light"
-          }
+          },
+          "about": "A tall lamp for streets. It needs no power."
         },
         "instance_state": {}
       }
@@ -6704,7 +7214,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "table"
-          }
+          },
+          "about": "A table."
         },
         "instance_state": {}
       }
@@ -6722,7 +7233,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "chair"
-          }
+          },
+          "about": "A chair."
         },
         "instance_state": {}
       }
@@ -6740,7 +7252,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sofa_blue"
-          }
+          },
+          "about": "A blue sofa for the living room."
         },
         "instance_state": {}
       }
@@ -6758,7 +7271,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sofa_grey"
-          }
+          },
+          "about": "A grey sofa for the living room."
         },
         "instance_state": {}
       }
@@ -6776,7 +7290,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sofa_red"
-          }
+          },
+          "about": "A red sofa for the living room."
         },
         "instance_state": {}
       }
@@ -6794,7 +7309,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sofa_green"
-          }
+          },
+          "about": "A green sofa for the living room."
         },
         "instance_state": {}
       }
@@ -6812,7 +7328,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "kitchen_counter"
-          }
+          },
+          "about": "A piece of a kitchen."
         },
         "instance_state": {}
       }
@@ -6830,7 +7347,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "kitchen_sink"
-          }
+          },
+          "about": "A sink for a kitchen."
         },
         "instance_state": {}
       }
@@ -6848,7 +7366,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "stove"
-          }
+          },
+          "about": "A stove for a kitchen, to look at."
         },
         "instance_state": {}
       }
@@ -6866,7 +7385,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "fridge"
-          }
+          },
+          "about": "A fridge for a kitchen, to look at."
         },
         "instance_state": {}
       }
@@ -6884,7 +7404,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wardrobe"
-          }
+          },
+          "about": "A tall wardrobe."
         },
         "instance_state": {}
       }
@@ -6902,7 +7423,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bookshelf"
-          }
+          },
+          "about": "A shelf full of books."
         },
         "instance_state": {}
       }
@@ -6920,7 +7442,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "desk"
-          }
+          },
+          "about": "A desk to work at."
         },
         "instance_state": {}
       }
@@ -6938,7 +7461,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tv"
-          }
+          },
+          "about": "A television, to look at."
         },
         "instance_state": {}
       }
@@ -6956,7 +7480,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "toilet"
-          }
+          },
+          "about": "A toilet."
         },
         "instance_state": {}
       }
@@ -6974,7 +7499,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bathtub"
-          }
+          },
+          "about": "A bathtub."
         },
         "instance_state": {}
       }
@@ -6992,7 +7518,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bathroom_sink"
-          }
+          },
+          "about": "A sink for a bathroom."
         },
         "instance_state": {}
       }
@@ -7010,7 +7537,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "potted_plant"
-          }
+          },
+          "about": "A plant in a pot."
         },
         "instance_state": {}
       }
@@ -7028,7 +7556,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "bench"
-          }
+          },
+          "about": "A bench for a park."
         },
         "instance_state": {}
       }
@@ -7046,7 +7575,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "trash_bin"
-          }
+          },
+          "about": "A bin for a street or a kitchen."
         },
         "instance_state": {}
       }
@@ -7064,7 +7594,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "shop_shelf"
-          }
+          },
+          "about": "A shelf for a shop."
         },
         "instance_state": {}
       }
@@ -7082,7 +7613,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "shop_counter"
-          }
+          },
+          "about": "A counter for a shop."
         },
         "instance_state": {}
       }
@@ -7100,7 +7632,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "vending_machine"
-          }
+          },
+          "about": "A vending machine, to look at."
         },
         "instance_state": {}
       }
@@ -7118,7 +7651,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "railing"
-          }
+          },
+          "about": "Keeps people from falling off balconies and stairs."
         },
         "instance_state": {}
       }
@@ -7136,7 +7670,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sign"
-          }
+          },
+          "about": "Hangs on a wall. A right click to write on it."
         },
         "instance_state": {}
       }
@@ -7154,7 +7689,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sign_post"
-          }
+          },
+          "about": "Stands on the ground. A right click to write on it."
         },
         "instance_state": {}
       }
@@ -7172,7 +7708,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "nuclear_engine"
-          }
+          },
+          "about": "Heats hydrogen in a reactor and gets twice as far with it as other engines. Heavy. It also makes power."
         },
         "instance_state": {}
       }
@@ -7190,7 +7727,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ion_engine"
-          }
+          },
+          "about": "A tiny push that lasts for ever, for argon and a lot of power. Only for space."
         },
         "instance_state": {}
       }
@@ -7208,7 +7746,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "shadow_shield"
-          }
+          },
+          "about": "A thick block to stand between a nuclear engine and the crew."
         },
         "instance_state": {}
       }
@@ -7226,7 +7765,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lawn"
-          }
+          },
+          "about": "Light growing soil with grass, for gardens on stations and ships."
         },
         "instance_state": {}
       }
@@ -7244,7 +7784,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "window_glass"
-          }
+          },
+          "about": "A window pane for houses. It does not hold much pressure."
         },
         "instance_state": {}
       }
@@ -7262,7 +7803,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "methane_vacuum_engine"
-          }
+          },
+          "about": "The strongest methane engine in space. For upper stages, weak in thick air."
         },
         "instance_state": {}
       }
@@ -7280,7 +7822,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "thermostat"
-          }
+          },
+          "about": "Keeps a room at the warmth you type in. It runs the heaters and radiators on its cables."
         },
         "instance_state": {}
       }
@@ -7298,7 +7841,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "radiator"
-          }
+          },
+          "about": "Cools a room: it takes the heat out through the wall. A thermostat runs it."
         },
         "instance_state": {}
       }
@@ -7316,7 +7860,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pipe_feedthrough"
-          }
+          },
+          "about": "Takes a pipe and a cable through an airtight wall."
         },
         "instance_state": {}
       }
@@ -7334,7 +7879,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "landing_leg"
-          }
+          },
+          "about": "A strong leg for big ships. It folds out before they land."
         },
         "instance_state": {}
       }
@@ -7352,7 +7898,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "envelope_fabric"
-          }
+          },
+          "about": "Thin cloth for balloons, laid on like a plate."
         },
         "instance_state": {}
       }
@@ -7370,7 +7917,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "propeller"
-          }
+          },
+          "about": "Pushes boats and airships with power. Far stronger in water than in air."
         },
         "instance_state": {}
       }
@@ -7388,7 +7936,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "rudder"
-          }
+          },
+          "about": "Turns a boat or a plane. It works best behind a propeller."
         },
         "instance_state": {}
       }
@@ -7406,7 +7955,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "helm"
-          }
+          },
+          "about": "A seat with a wheel for boats, cars, planes and trains. Its front is where they go."
         },
         "instance_state": {}
       }
@@ -7424,7 +7974,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "jet_engine"
-          }
+          },
+          "about": "An engine for planes. It burns methane with the oxygen of the air."
         },
         "instance_state": {}
       }
@@ -7442,7 +7993,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wing"
-          }
+          },
+          "about": "Lifts a plane. Put many side by side: long wings carry the most."
         },
         "instance_state": {}
       }
@@ -7460,7 +8012,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "control_surface"
-          }
+          },
+          "about": "The flap of a wing. It steers a plane up, down and round."
         },
         "instance_state": {}
       }
@@ -7478,7 +8031,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wheel"
-          }
+          },
+          "about": "A wheel that steers and rolls. It needs a drive wheel or an engine to move."
         },
         "instance_state": {}
       }
@@ -7496,7 +8050,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "drive_wheel"
-          }
+          },
+          "about": "A wheel with a motor. It needs power from a battery."
         },
         "instance_state": {}
       }
@@ -7514,7 +8069,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "main_rotor"
-          }
+          },
+          "about": "The big rotor of a helicopter, 10 m across. It takes a lot of power: a gas turbine makes enough."
         },
         "instance_state": {}
       }
@@ -7532,7 +8088,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tail_rotor"
-          }
+          },
+          "about": "Keeps a helicopter from spinning. Put it at the tail."
         },
         "instance_state": {}
       }
@@ -7550,7 +8107,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "gas_turbine"
-          }
+          },
+          "about": "Burns liquid methane and makes power for the network, only as much as is used. It needs oxygen."
         },
         "instance_state": {}
       }
@@ -7568,7 +8126,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "rail"
-          }
+          },
+          "about": "Track for trains."
         },
         "instance_state": {}
       }
@@ -7586,7 +8145,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "rail_wheel"
-          }
+          },
+          "about": "A wheel for rails."
         },
         "instance_state": {}
       }
@@ -7604,7 +8164,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "rail_drive_wheel"
-          }
+          },
+          "about": "A wheel for rails with a motor. It needs power."
         },
         "instance_state": {}
       }
@@ -7622,7 +8183,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "coupler"
-          }
+          },
+          "about": "Hooks two wagons together as soon as they meet. A right click lets go."
         },
         "instance_state": {}
       }
@@ -7640,7 +8202,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pivot"
-          }
+          },
+          "about": "A joint that turns: under a wagon it lets the wheels follow the curve."
         },
         "instance_state": {}
       }
@@ -7658,7 +8221,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "ballast_tank"
-          }
+          },
+          "about": "Lets water in to dive and pumps it out to rise: for submarines."
         },
         "instance_state": {}
       }
@@ -7676,7 +8240,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "pressure_hull"
-          }
+          },
+          "about": "A wall for submarines that stands deep water."
         },
         "instance_state": {}
       }
@@ -7694,7 +8259,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "catapult"
-          }
+          },
+          "about": "Throws planes off the deck of a carrier. It needs power."
         },
         "instance_state": {}
       }
@@ -7712,7 +8278,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "arresting_wire"
-          }
+          },
+          "about": "Stops planes that land on a carrier with a tail hook."
         },
         "instance_state": {}
       }
@@ -7730,7 +8297,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tail_hook"
-          }
+          },
+          "about": "Catches the wire on a carrier's deck. Press R in the seat to let it down."
         },
         "instance_state": {}
       }
@@ -7748,7 +8316,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dynamite"
-          }
+          },
+          "about": "A small charge, 5 kg. A right click lights its fuse of 4 seconds."
         },
         "instance_state": {}
       }
@@ -7766,7 +8335,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "demolition_charge"
-          }
+          },
+          "about": "100 kg of explosive, for walls and rock. A right click lights its fuse of 8 seconds."
         },
         "instance_state": {}
       }
@@ -7784,7 +8354,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tnt"
-          }
+          },
+          "about": "1,600 kg of TNT. A right click lights its fuse of 12 seconds. Run far."
         },
         "instance_state": {}
       }
@@ -7800,7 +8371,8 @@
         "definition": {
           "stack_size": 1,
           "behavior": "detonator",
-          "mass": 0.6
+          "mass": 0.6,
+          "about": "Right click charges to link them, then right click away from them: all linked ones within 5 km go off."
         },
         "instance_state": {}
       }
@@ -7818,7 +8390,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tnt_25"
-          }
+          },
+          "about": "25 kg of TNT. A right click lights its fuse of 6 seconds."
         },
         "instance_state": {}
       }
@@ -7836,7 +8409,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tnt_250"
-          }
+          },
+          "about": "250 kg of TNT. A right click lights its fuse of 10 seconds."
         },
         "instance_state": {}
       }
@@ -7854,7 +8428,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tnt_800"
-          }
+          },
+          "about": "800 kg of TNT. A right click lights its fuse of 12 seconds."
         },
         "instance_state": {}
       }
@@ -7872,7 +8447,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tnt_stack_2"
-          }
+          },
+          "about": "13,000 kg of TNT. A right click lights its fuse of 30 seconds."
         },
         "instance_state": {}
       }
@@ -7890,7 +8466,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tnt_stack_3"
-          }
+          },
+          "about": "44,000 kg of TNT. A right click lights its fuse of a minute, and you need it."
         },
         "instance_state": {}
       }
@@ -7908,7 +8485,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "regolith"
-          }
+          },
+          "about": "Grey dust that covers worlds without air. A regolith cell gets oxygen and metals out of it.",
+          "away": true,
+          "found": "The Moon and other worlds without air"
         },
         "instance_state": {}
       }
@@ -7926,7 +8506,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dark_regolith"
-          }
+          },
+          "about": "Dark dust with more iron in it. A regolith cell gets oxygen and metals out of it.",
+          "away": true,
+          "found": "The dark plains of the Moon and of worlds like it"
         },
         "instance_state": {}
       }
@@ -7944,7 +8527,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "iron_regolith"
-          }
+          },
+          "about": "Red rusty dust. A regolith cell gets oxygen and metals out of it.",
+          "away": true,
+          "found": "Mars and worlds like it"
         },
         "instance_state": {}
       }
@@ -7962,7 +8548,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "anorthosite"
-          }
+          },
+          "about": "Bright rock with a lot of aluminium in it.",
+          "away": true,
+          "found": "The highlands of the Moon"
         },
         "instance_state": {}
       }
@@ -7980,7 +8569,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "chondrite"
-          }
+          },
+          "about": "Raw stone that never melted.",
+          "away": true,
+          "found": "Asteroids and very small moons"
         },
         "instance_state": {}
       }
@@ -7998,7 +8590,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "carbon_stone"
-          }
+          },
+          "about": "Dark stone with coal and water in it. A volatile oven gets both out.",
+          "away": true,
+          "found": "Comets, icy moons and dark asteroids"
         },
         "instance_state": {}
       }
@@ -8016,7 +8611,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sulphur"
-          }
+          },
+          "about": "Yellow sulphur. With regolith it makes a concrete that needs no water.",
+          "found": "3 to 120 m below the ground where there are volcanoes, and all over Io"
         },
         "instance_state": {}
       }
@@ -8034,7 +8631,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sulphur_frost"
-          }
+          },
+          "about": "Frozen sulphur dioxide from volcanoes.",
+          "away": true,
+          "found": "Io and moons like it"
         },
         "instance_state": {}
       }
@@ -8052,7 +8652,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "dry_ice"
-          }
+          },
+          "about": "Frozen carbon dioxide. A volatile oven makes gas of it.",
+          "away": true,
+          "found": "The poles of Mars and other cold worlds"
         },
         "instance_state": {}
       }
@@ -8070,7 +8673,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "nitrogen_ice"
-          }
+          },
+          "about": "Frozen nitrogen. A volatile oven makes gas of it.",
+          "away": true,
+          "found": "Pluto, Triton and other worlds as cold"
         },
         "instance_state": {}
       }
@@ -8088,7 +8694,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "methane_ice"
-          }
+          },
+          "about": "Frozen methane. A volatile oven makes rocket fuel of it.",
+          "away": true,
+          "found": "Pluto and other worlds as cold"
         },
         "instance_state": {}
       }
@@ -8106,7 +8715,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tholin"
-          }
+          },
+          "about": "Brown sand of tar and soot. A volatile oven gets coal and nitrogen out.",
+          "away": true,
+          "found": "Titan, Pluto and worlds like them"
         },
         "instance_state": {}
       }
@@ -8124,7 +8736,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "meteoric_iron"
-          }
+          },
+          "about": "Iron and nickel that fell from the sky. A refiner makes nickel steel of it.",
+          "away": true,
+          "found": "Worlds without air, and asteroids"
         },
         "instance_state": {}
       }
@@ -8142,7 +8757,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "regolith_bricks"
-          }
+          },
+          "about": "Grey bricks of moon dust, melted. They hold air."
         },
         "instance_state": {}
       }
@@ -8160,7 +8776,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "red_regolith_bricks"
-          }
+          },
+          "about": "Red bricks of Mars dust, melted. They hold air."
         },
         "instance_state": {}
       }
@@ -8178,7 +8795,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sulphur_concrete"
-          }
+          },
+          "about": "Concrete of dust and sulphur. It takes no water, so it can be made on the Moon. It holds air."
         },
         "instance_state": {}
       }
@@ -8196,7 +8814,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "regolith_cell"
-          }
+          },
+          "about": "Melts moon dust with power and gets oxygen, aluminium, iron and silicon out. No coal and no water needed."
         },
         "instance_state": {}
       }
@@ -8214,7 +8833,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "hydrogen_furnace"
-          }
+          },
+          "about": "Makes iron with hydrogen in place of coal, for worlds without coal. Water comes out too."
         },
         "instance_state": {}
       }
@@ -8232,7 +8852,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "volatile_oven"
-          }
+          },
+          "about": "Heats ice, coal and frozen gases, and gets water, gas or liquid methane out of them."
         },
         "instance_state": {}
       }
@@ -8247,7 +8868,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 50
+          "mass": 50,
+          "about": "For solar panels and heat shields, made of the dust of other worlds."
         },
         "instance_state": {}
       }
@@ -8262,7 +8884,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 112
+          "mass": 112,
+          "about": "White powder with titanium in it. A regolith cell makes metal of it."
         },
         "instance_state": {}
       }
@@ -8280,7 +8903,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "graphite"
-          }
+          },
+          "about": "Pure carbon in a block. The smelter makes coal of it.",
+          "away": true,
+          "found": "Carbon planets"
         },
         "instance_state": {}
       }
@@ -8298,7 +8924,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "silicon_carbide"
-          }
+          },
+          "about": "A very hard dark crystal. A regolith cell makes silicon and coal of it.",
+          "away": true,
+          "found": "Carbon planets"
         },
         "instance_state": {}
       }
@@ -8316,7 +8945,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "tar"
-          }
+          },
+          "about": "Thick black tar. A volatile oven makes coal and liquid methane of it.",
+          "away": true,
+          "found": "Carbon planets"
         },
         "instance_state": {}
       }
@@ -8334,7 +8966,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "nickel_iron"
-          }
+          },
+          "about": "The bare core of a broken world. A refiner makes nickel steel of it.",
+          "away": true,
+          "found": "Iron planets and Psyche"
         },
         "instance_state": {}
       }
@@ -8352,7 +8987,10 @@
           "places_block": {
             "namespace": "base",
             "id_name": "geyser_vent"
-          }
+          },
+          "about": "The mouth of a geyser. It blows, rests, and throws whoever steps in high up. A block over it stops it.",
+          "away": true,
+          "found": "Enceladus, Europa, Triton, Io and comets"
         },
         "instance_state": {}
       }
@@ -8370,7 +9008,12 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_methane"
-          }
+          },
+          "about": "Rocket fuel for methane engines, jets and gas turbines. In the open it boils away.",
+          "found": "A volatile oven makes it of coal and water, a Sabatier reactor of air and hydrogen",
+          "with": [
+            "volatile_oven"
+          ]
         },
         "instance_state": {}
       }
@@ -8388,7 +9031,13 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_hydrogen"
-          }
+          },
+          "about": "The lightest rocket fuel, very cold. It needs big tanks. In the open it boils away.",
+          "found": "A liquefier makes it out of hydrogen gas",
+          "with": [
+            "electrolyzer",
+            "liquefier"
+          ]
         },
         "instance_state": {}
       }
@@ -8406,7 +9055,13 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquid_argon"
-          }
+          },
+          "about": "What an ion engine throws out. In the open it boils away.",
+          "found": "A liquefier makes it out of argon gas",
+          "with": [
+            "air_separator",
+            "liquefier"
+          ]
         },
         "instance_state": {}
       }
@@ -8424,7 +9079,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "liquefier"
-          }
+          },
+          "about": "Cools oxygen, hydrogen or argon until it is liquid, and fills rocket tanks with it."
         },
         "instance_state": {}
       }
@@ -8442,7 +9098,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "sabatier_reactor"
-          }
+          },
+          "about": "Makes liquid methane and water out of carbon dioxide and hydrogen: rocket fuel out of the air of Mars."
         },
         "instance_state": {}
       }
@@ -8460,7 +9117,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "uranium_ore"
-          }
+          },
+          "about": "Rock with a little uranium in it. It gives off some radiation.",
+          "found": "18 to 260 m below the ground"
         },
         "instance_state": {}
       }
@@ -8478,7 +9137,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "reactor_fuel"
-          }
+          },
+          "about": "Uranium for a reactor. One block gives 100 MW of heat for four years. Keep it away from people."
         },
         "instance_state": {}
       }
@@ -8496,7 +9156,13 @@
           "places_block": {
             "namespace": "base",
             "id_name": "spent_fuel"
-          }
+          },
+          "about": "Fuel that has given all it had. It stays hot and shines hard for years: keep away.",
+          "found": "What reactor fuel turns into after years in a reactor",
+          "with": [
+            "reactor_controller",
+            "reactor_fuel"
+          ]
         },
         "instance_state": {}
       }
@@ -8514,7 +9180,13 @@
           "places_block": {
             "namespace": "base",
             "id_name": "melted_core"
-          }
+          },
+          "about": "Fuel that got too hot and melted. It shines for ever.",
+          "found": "What is left when a reactor runs without cooling",
+          "with": [
+            "reactor_controller",
+            "reactor_fuel"
+          ]
         },
         "instance_state": {}
       }
@@ -8532,7 +9204,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "control_rod"
-          }
+          },
+          "about": "Slows a reactor down. One in the wall for every 8 blocks of fuel."
         },
         "instance_state": {}
       }
@@ -8550,7 +9223,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "reactor_wall"
-          }
+          },
+          "about": "The wall of a reactor. Fuel and water stand inside a closed room of it."
         },
         "instance_state": {}
       }
@@ -8568,7 +9242,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "reactor_controller"
-          }
+          },
+          "about": "Starts a reactor, holds it at the power you ask for and shuts it down when something is wrong. Its front looks out."
         },
         "instance_state": {}
       }
@@ -8586,7 +9261,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "reactor_pump"
-          }
+          },
+          "about": "Drives the water round in a reactor. It sits in the wall and needs power."
         },
         "instance_state": {}
       }
@@ -8604,7 +9280,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "steam_generator"
-          }
+          },
+          "about": "Sits in a reactor's wall and makes steam. A pipe takes it to the steam turbines."
         },
         "instance_state": {}
       }
@@ -8622,7 +9299,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "steam_turbine"
-          }
+          },
+          "about": "Makes 10 MW of power out of steam. It has to be cooled by a river, cooling towers or radiators."
         },
         "instance_state": {}
       }
@@ -8640,7 +9318,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cooling_intake"
-          }
+          },
+          "about": "Takes water out of a river, a lake or the sea to cool turbines and reactors."
         },
         "instance_state": {}
       }
@@ -8658,7 +9337,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "cooling_tower"
-          }
+          },
+          "about": "Cools turbines and reactors with air and a little water."
         },
         "instance_state": {}
       }
@@ -8676,7 +9356,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "radiator_panel"
-          }
+          },
+          "about": "Gives heat off into space or air, 3 x 3 m. The only cooling where there is neither air nor water."
         },
         "instance_state": {}
       }
@@ -8694,7 +9375,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "small_reactor"
-          }
+          },
+          "about": "One block that makes 1 MW of power for ten years. It has to be cooled: by air, water or radiators."
         },
         "instance_state": {}
       }
@@ -8712,7 +9394,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "rtg"
-          }
+          },
+          "about": "A little power, day and night, for decades, and warmth for a cabin. It needs nothing."
         },
         "instance_state": {}
       }
@@ -8730,7 +9413,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "isotope_target"
-          }
+          },
+          "about": "Put it among the fuel of a running reactor and it slowly turns into plutonium-238."
         },
         "instance_state": {}
       }
@@ -8748,7 +9432,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "centrifuge"
-          }
+          },
+          "about": "Makes uranium strong enough for a reactor. It takes a lot of power and time."
         },
         "instance_state": {}
       }
@@ -8763,7 +9448,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Uranium ore broken small. The concentrator takes it."
         },
         "instance_state": {}
       }
@@ -8778,7 +9464,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Yellow uranium powder. The centrifuges take it."
         },
         "instance_state": {}
       }
@@ -8793,7 +9480,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "Uranium that a reactor can use."
         },
         "instance_state": {}
       }
@@ -8808,7 +9496,8 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 250
+          "mass": 250,
+          "about": "What is left of uranium after the centrifuges. Very heavy."
         },
         "instance_state": {}
       }
@@ -8823,7 +9512,14 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 8
+          "mass": 8,
+          "about": "Warm by itself for decades. It feeds a radioisotope generator.",
+          "found": "Isotope targets turn into it in a running reactor",
+          "with": [
+            "reactor_controller",
+            "reactor_fuel",
+            "isotope_target"
+          ]
         },
         "instance_state": {}
       }
@@ -8841,7 +9537,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "insulation"
-          }
+          },
+          "about": "A wall that keeps the warmth in, far better than any other."
         },
         "instance_state": {}
       }
@@ -8859,7 +9556,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "drogue_parachute"
-          }
+          },
+          "about": "A small strong parachute that opens at high speed and slows a ship down until the big ones can open."
         },
         "instance_state": {}
       }
@@ -8877,7 +9575,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "parachute"
-          }
+          },
+          "about": "A big parachute, 31 m across. It opens once the ship is slow enough, and lets it down softly where there is air."
         },
         "instance_state": {}
       }
@@ -8895,7 +9594,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "crew_capsule"
-          }
+          },
+          "about": "A real cabin for three, with air, seats, a battery and a heat shield under it. Go in by the hatch, sit down and fly."
         },
         "instance_state": {}
       }
@@ -8913,7 +9613,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "docking_hatch_1"
-          }
+          },
+          "about": "A small docking ring with a way through, for the nose of a capsule. It docks with one of the same size."
         },
         "instance_state": {}
       }
@@ -8931,7 +9632,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "lander_cabin"
-          }
+          },
+          "about": "A cabin for two, light enough to land on a moon with. It has air, seats and a battery."
         },
         "instance_state": {}
       }
@@ -8949,7 +9651,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "landing_leg_light"
-          }
+          },
+          "about": "A light leg for landers. It folds out to the side and down."
         },
         "instance_state": {}
       }
@@ -8967,7 +9670,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "heat_shield"
-          }
+          },
+          "about": "Goes under a capsule that comes back from space. It burns away slowly in place of the ship."
         },
         "instance_state": {}
       }
@@ -8985,7 +9689,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "heat_tiles"
-          }
+          },
+          "about": "Cover the side of a ship that meets the air first. They don't wear out."
         },
         "instance_state": {}
       }
@@ -9003,7 +9708,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "hull_skin_tiled"
-          }
+          },
+          "about": "Hull skin with heat tiles on it, for round hulls that come back from space."
         },
         "instance_state": {}
       }
@@ -9021,7 +9727,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "side_decoupler"
-          }
+          },
+          "about": "Holds a booster at the side of a rocket, feeds the rocket from it, and pushes it off when it is empty."
         },
         "instance_state": {}
       }
@@ -9039,7 +9746,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "drill_pipe"
-          }
+          },
+          "about": "One for each metre a drill rig goes down. They come back when the string is raised."
         },
         "instance_state": {}
       }
@@ -9057,7 +9765,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "drill_bit_3"
-          }
+          },
+          "about": "Cuts a shaft 3 m wide. Put it under a drill rig."
         },
         "instance_state": {}
       }
@@ -9075,7 +9784,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "drill_bit_5"
-          }
+          },
+          "about": "Cuts a shaft 5 m wide. Put it under a drill rig."
         },
         "instance_state": {}
       }
@@ -9093,7 +9803,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "drill_bit_9"
-          }
+          },
+          "about": "Cuts a shaft 9 m wide. Put it under a heavy drill rig."
         },
         "instance_state": {}
       }
@@ -9111,7 +9822,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "heavy_drill_rig"
-          }
+          },
+          "about": "A far stronger rig for 9 m bits and very deep shafts, through the ice of Europa too. It can turn the shaft into a lift."
         },
         "instance_state": {}
       }
@@ -9129,7 +9841,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "large_electrolyzer"
-          }
+          },
+          "about": "Does the work of 20 electrolyzers."
         },
         "instance_state": {}
       }
@@ -9147,7 +9860,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "large_liquefier"
-          }
+          },
+          "about": "Does the work of 10 liquefiers."
         },
         "instance_state": {}
       }
@@ -9165,7 +9879,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "large_air_separator"
-          }
+          },
+          "about": "Does the work of 10 air separation units."
         },
         "instance_state": {}
       }
@@ -9183,7 +9898,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "fuelling_arm"
-          }
+          },
+          "about": "Stands by a launch pad at the end of a pipe and fills the ship there."
         },
         "instance_state": {}
       }
@@ -9201,7 +9917,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "hull_skin_thick"
-          }
+          },
+          "about": "Hull skin that holds 100 bar, for crews on Venus."
         },
         "instance_state": {}
       }
@@ -9219,7 +9936,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "balloon_regulator"
-          }
+          },
+          "about": "Put it in the wall of a balloon's envelope. It fills it with hydrogen or hot air, and holds the height."
         },
         "instance_state": {}
       }
@@ -9237,7 +9955,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "envelope_white"
-          }
+          },
+          "about": "White cloth for the envelope of a balloon."
         },
         "instance_state": {}
       }
@@ -9255,7 +9974,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "envelope_red"
-          }
+          },
+          "about": "Red cloth for the envelope of a balloon."
         },
         "instance_state": {}
       }
@@ -9273,7 +9993,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "envelope_yellow"
-          }
+          },
+          "about": "Yellow cloth for the envelope of a balloon."
         },
         "instance_state": {}
       }
@@ -9291,7 +10012,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "envelope_blue"
-          }
+          },
+          "about": "Blue cloth for the envelope of a balloon."
         },
         "instance_state": {}
       }
@@ -9309,7 +10031,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "envelope_silver"
-          }
+          },
+          "about": "Silver cloth for the envelope of a balloon."
         },
         "instance_state": {}
       }
@@ -9327,7 +10050,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "light_panel"
-          }
+          },
+          "about": "A very light floor or wall for balloons and airships."
         },
         "instance_state": {}
       }
@@ -9345,7 +10069,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "wicker"
-          }
+          },
+          "about": "Light woven wood for the basket of a balloon."
         },
         "instance_state": {}
       }
@@ -9363,7 +10088,9 @@
           "places_block": {
             "namespace": "base",
             "id_name": "snow_layer"
-          }
+          },
+          "about": "Fallen snow. It piles up layer by layer while it snows and melts when it gets warm.",
+          "found": "On the ground after it has snowed"
         },
         "instance_state": {}
       }
@@ -9381,7 +10108,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "methane_thruster"
-          }
+          },
+          "about": "Strong thrusters that turn and move big ships. They take methane and oxygen from the main tanks."
         },
         "instance_state": {}
       }
@@ -9397,7 +10125,8 @@
         "definition": {
           "stack_size": 1,
           "behavior": "lighter",
-          "mass": 0.05
+          "mass": 0.05,
+          "about": "Right click a block that burns to set fire to it. It also lights explosives."
         },
         "instance_state": {}
       }
@@ -9413,7 +10142,8 @@
         "definition": {
           "stack_size": 64,
           "fuel_time": 1,
-          "mass": 1
+          "mass": 1,
+          "about": "For tool handles, torches and fences."
         },
         "instance_state": {}
       }
@@ -9433,7 +10163,8 @@
             "kind": "pickaxe",
             "grade": "stone",
             "speed": 4
-          }
+          },
+          "about": "Breaks rock four times as fast as a hand, and coal, iron, copper, tin, lead and zinc ore, which a hand can't."
         },
         "instance_state": {}
       }
@@ -9453,7 +10184,8 @@
             "kind": "axe",
             "grade": "stone",
             "speed": 4
-          }
+          },
+          "about": "Breaks wood four times as fast as a hand."
         },
         "instance_state": {}
       }
@@ -9473,7 +10205,8 @@
             "kind": "shovel",
             "grade": "stone",
             "speed": 4
-          }
+          },
+          "about": "Digs soil, sand and snow four times as fast as a hand."
         },
         "instance_state": {}
       }
@@ -9493,7 +10226,8 @@
             "kind": "pickaxe",
             "grade": "iron",
             "speed": 6
-          }
+          },
+          "about": "Six times as fast as a hand. It also breaks gold, nickel, titanium and diamond ore."
         },
         "instance_state": {}
       }
@@ -9513,7 +10247,8 @@
             "kind": "axe",
             "grade": "iron",
             "speed": 6
-          }
+          },
+          "about": "Breaks wood six times as fast as a hand."
         },
         "instance_state": {}
       }
@@ -9533,7 +10268,8 @@
             "kind": "shovel",
             "grade": "iron",
             "speed": 6
-          }
+          },
+          "about": "Digs soil, sand and snow six times as fast as a hand."
         },
         "instance_state": {}
       }
@@ -9553,7 +10289,8 @@
             "kind": "pickaxe",
             "grade": "steel",
             "speed": 9
-          }
+          },
+          "about": "Nine times as fast as a hand. It breaks everything: obsidian and uranium ore too."
         },
         "instance_state": {}
       }
@@ -9573,7 +10310,8 @@
             "kind": "axe",
             "grade": "steel",
             "speed": 9
-          }
+          },
+          "about": "Breaks wood nine times as fast as a hand."
         },
         "instance_state": {}
       }
@@ -9593,7 +10331,8 @@
             "kind": "shovel",
             "grade": "steel",
             "speed": 9
-          }
+          },
+          "about": "Digs soil, sand and snow nine times as fast as a hand."
         },
         "instance_state": {}
       }
@@ -9611,7 +10350,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "torch"
-          }
+          },
+          "about": "A small light. It only burns where the air has oxygen."
         },
         "instance_state": {}
       }
@@ -9629,7 +10369,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "workbench"
-          }
+          },
+          "about": "Right click it, or stand within 4 blocks of it, to make more than by hand: tools, a furnace, furniture, walls."
         },
         "instance_state": {}
       }
@@ -9647,7 +10388,8 @@
           "places_block": {
             "namespace": "base",
             "id_name": "anvil"
-          }
+          },
+          "about": "Right click it, or stand within 4 blocks of it, to beat metal into tools, plates, rods and machine parts."
         },
         "instance_state": {}
       }

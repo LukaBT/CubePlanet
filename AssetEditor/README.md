@@ -45,6 +45,8 @@ is wrong (unknown model, texture, sound, UI, too many state bits, two parts with
 * **Sounds** (the list, its files in `Assets/sounds/`, a Play button; recordings, and what `make_sounds.py` makes, see SOUNDS.md), **Recipes** (a furnace's; and what is made by hand, at the workbench or the anvil, typed as `1 #planks, 4 stick`), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
 * **Breaking** - every block in one table with its hardness, tool, least grade and the seconds it takes by hand and with each tool: pick one or many, set a value for all of them; under it the tools (any item can be one). The
   same three fields of a single block are in Block 3D.
+* **Guide** - what the game's guide says: a table of all items with what each is for, where nature has it, whether only on other worlds, and what one needs first to get it; under it the steps of the tech tree and what opens each. Letters
+  the game cannot write and items that do not exist are refused.
 * **Sound uses** - which sound is heard for what, in three tables: *what blocks are made of* (a material's step, break, place, hit), *single blocks* (their material, sounds of their own), *the game itself* (docking, wind, picking up,
   explosions ...). Only sounds that fit are offered; Play plays the picked one.
 * **Project Settings** - default namespace, texture sizes, atlas grid.

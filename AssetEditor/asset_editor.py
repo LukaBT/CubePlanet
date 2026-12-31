@@ -40,7 +40,7 @@ TEXTURE_KINDS = ("block", "item", "entity")
 def tex_folder(k): return k + "_textures"
 
 # files beyond the original 7 (Cube Planet phase 4): optional when loading, always written by Save / Export
-EXTRA_FILES = {"recipe": ("recipe_definitions.txt", "recipes"), "sound": ("sound_definitions.txt", "sounds"), "material": ("sound_definitions.txt", "materials"), "event": ("sound_definitions.txt", "events"),
+EXTRA_FILES = {"recipe": ("recipe_definitions.txt", "recipes"), "step": ("recipe_definitions.txt", "steps"), "sound": ("sound_definitions.txt", "sounds"), "material": ("sound_definitions.txt", "materials"), "event": ("sound_definitions.txt", "events"),
                "entity": ("entity_definitions.txt", "entities")}
 GAME_ASSETS = os.path.normpath(os.path.join(ROOT, "..", "Assets"))  # the game's Assets folder when the editor sits in the CubePlanet repo
 
@@ -407,7 +407,7 @@ class Project:
         self.s = copy.deepcopy(DEFAULT_SETTINGS)
         self.tex = {"item": {}, "block": {}, "entity": {}}  # id -> {"name", "img"} (ids are the editor's handles; files use names)
         self.defs = {"item": {}, "block": {}, "ui": {}}  # id -> definition dict
-        self.extra = {"recipe": [], "sound": [], "material": [], "event": [], "entity": []}  # lists of definition dicts (recipe / sound / entity files)
+        self.extra = {"recipe": [], "step": [], "sound": [], "material": [], "event": [], "entity": []}  # lists of definition dicts (recipe / sound / entity files)
         self.stale = {"item": set(), "block": set(), "entity": set()}  # (old project format) texture IDs whose PNG file must be deleted
 
     # --- geometry of atlases
@@ -1731,10 +1731,10 @@ class App(tk.Tk):
         self.tabs = [TextureEditor(self.nb, self, "item"), TextureEditor(self.nb, self, "block"), TextureEditor(self.nb, self, "entity"),
                      DefEditor(self.nb, self, "item"), DefEditor(self.nb, self, "block"),
                      editor3d_tabs.BlockDesigner(self.nb, self), DefEditor(self.nb, self, "ui"),
-                     game_tabs.BreakingTab(self.nb, self), editor3d_tabs.sounds_tab(self.nb, self), game_tabs.SoundUsesTab(self.nb, self), editor3d_tabs.recipes_tab(self.nb, self),
+                     game_tabs.BreakingTab(self.nb, self), editor3d_tabs.sounds_tab(self.nb, self), game_tabs.SoundUsesTab(self.nb, self), editor3d_tabs.recipes_tab(self.nb, self), game_tabs.GuideTab(self.nb, self),
                      editor3d_tabs.EntitiesTab(self.nb, self), SettingsTab(self.nb, self)]
         for title, w in zip(("Item Textures", "Block Textures", "Entity Textures", "Item Definitions", "Block Definitions", "Block 3D",
-                             "UI Definitions", "Breaking", "Sounds", "Sound uses", "Recipes", "Entities", "Project Settings"), self.tabs):
+                             "UI Definitions", "Breaking", "Sounds", "Sound uses", "Recipes", "Guide", "Entities", "Project Settings"), self.tabs):
             self.nb.add(w, text=title)
         self.nb.bind("<<NotebookTabChanged>>", self.on_tab)
         if select is not None:

@@ -34,6 +34,8 @@ code = re.sub(r"///.*", "", code); played = {n for m in re.finditer(r"\b(?:Play|
 events = {e["id_name"] for e in p.extra["event"]}
 check(played == events and len(events) > 30, f"the {len(events)} things the game makes a sound for are all in the list of sound uses (not in it: {sorted(played - events)}, never played: {sorted(events - played)})")
 import game_tabs as gt  # noqa: E402
+said = [b3.defn(d) for d in p.defs["item"].values()]; known = {d["id_name"] for d in p.defs["item"].values()}
+check(all(d.get("about") and not set((d["about"] + d.get("found", "")).upper()) - gt.FONT and set(d.get("with", [])) <= known for d in said) and all(set(s["opens"]) <= known for s in p.extra["step"]) and len(p.extra["step"]) > 5, f"the guide says something of all {len(said)} items, in letters the game has")
 game = lambda f, w: re.findall(r'"([a-z]*)"', re.search(w + r" = \{(.*?)\}", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Items", f), encoding="utf-8").read()).group(1))
 check(game("Digging.cs", "Kinds") == gt.TOOLS and game("Digging.cs", "Grades") == gt.GRADES and game("Crafting.cs", "Stations") == editor3d_tabs.STATIONS, "tools, grades and stations are the game's")
 check(gt.seconds(blocks["iron_ore"]) is None and gt.seconds(blocks["iron_ore"], "pickaxe", "stone", 4) < 2 and gt.seconds(blocks["stone"]) == 4, "the Breaking table's seconds: iron ore not by hand, stone in 4")

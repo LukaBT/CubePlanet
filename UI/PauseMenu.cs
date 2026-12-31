@@ -11,7 +11,7 @@ public static partial class UI
     {
         Rect(0, 0, W, H, .02f, .03f, .06f, .62f); string name = (WorldSave.CurrentName ?? "A WORLD THAT IS NOT SAVED").ToUpperInvariant(); MText(name, 64, 64, cWhite, MWide(name, 2) <= 1152 ? 2 : 1, -1, 1152); MText($"{World.Planet.Name}, {GameMode.Name}", 66, 130, mnGrey);
         double y = 182, x = 64, w = 480; bool kept = WorldSave.Current != null; void Gap(double h) => y += h + 10;
-        if (MBig("BACK TO THE GAME", null, x, y, w, 70, true)) { settingsOpen = false; return; } Gap(70); if (MBig("OPTIONS", "video, sound, mouse, keys, game", x, y, w, 64)) { OpenOptions(); return; } Gap(64);
+        if (MBig("BACK TO THE GAME", null, x, y, w, 70, true)) { settingsOpen = false; return; } Gap(70); if (MBig("OPTIONS", "video, sound, mouse, keys, game", x, y, w, 64)) { OpenOptions(); return; } Gap(64); if (MBig("TECH TREE AND GUIDE", "how to get to everything there is", x, y, w, 64)) { settingsOpen = false; OpenGuide(); return; } Gap(64);
         if (kept) { if (MBig("SAVE NOW", $"it also does so by itself, every {(Settings.SET.save == 1 ? "minute" : $"{Settings.SET.save:0} minutes")}", x, y, w, 64)) try { WorldSave.Save(); MenuSay("The world is saved", 3); } catch (Exception e) { MenuSay("It could not be saved: " + e.Message); } Gap(64); }
         if (OnLeave != null && MBig("LEAVE THIS WORLD", kept ? "saves it, then the start screen" : "it is not saved", x, y, w, 64)) { OnLeave(); return; }
         DrawThisWorld(604, 182);

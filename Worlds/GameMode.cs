@@ -7,9 +7,13 @@ namespace CubePlanet;
 public static class GameMode
 {
     public static bool Survival;
+    /// <summary>In survival: every kind of thing one has had in one's pockets in this world (the tech tree shows how far one is). Saved with it.</summary>
+    public static readonly HashSet<int> Had = new(); static double looked;
+    /// <summary>A look into the pockets, twice a second.</summary>
+    public static void Look(double now) { if (!Survival || now - looked is >= 0 and < 500) return; looked = now; foreach (var l in new[] { PlayerInventory.Hotbar, PlayerInventory.Main }) foreach (var s in l) if (s is { IsEmpty: false }) Had.Add(s.Item); if (UI.cursor is { IsEmpty: false } c) Had.Add(c.Item); }
     public static string Name => Survival ? "SURVIVAL" : "CREATIVE";
     /// <summary>A new world, or leaving one.</summary>
-    public static void Begin(bool survival) { Survival = survival; if (!survival) return; PlayerInventory.Clear(); P.fly = false; if (Program.Bench <= 0) P.on = true; } // (on one's feet, whatever one did in the world before)
+    public static void Begin(bool survival) { Survival = survival; Had.Clear(); if (!survival) return; PlayerInventory.Clear(); P.fly = false; if (Program.Bench <= 0) P.on = true; } // (on one's feet, whatever one did in the world before)
     /// <summary>The other mode, in the middle of a world: the pockets stay as they are; what only creative has (flying, the free camera) ends.</summary>
     public static void Set(bool survival)
     {

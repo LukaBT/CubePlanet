@@ -2437,5 +2437,87 @@
       },
       "time": 6
     }
+  ],
+  "steps": [
+    {
+      "name": "Bare hands",
+      "about": "Break trees and pick up stone, and make what needs no tools.",
+      "opens": []
+    },
+    {
+      "name": "Workbench",
+      "about": "Put it down and stand beside it: stone tools, a furnace, furniture.",
+      "opens": [
+        "workbench"
+      ]
+    },
+    {
+      "name": "Stone, fire",
+      "about": "A stone pickaxe gets the first ores, the furnace melts them.",
+      "opens": [
+        "stone_pickaxe",
+        "furnace",
+        "millstone"
+      ]
+    },
+    {
+      "name": "Anvil",
+      "about": "Iron and bronze become tools, steel, plates and parts.",
+      "opens": [
+        "anvil"
+      ]
+    },
+    {
+      "name": "Iron tools",
+      "about": "Better pickaxes reach gold and titanium. With gold come circuit boards.",
+      "opens": [
+        "iron_pickaxe",
+        "steel_pickaxe"
+      ]
+    },
+    {
+      "name": "Assembler",
+      "about": "It builds the machines: generators, cables, pipes, the metal works.",
+      "opens": [
+        "assembler"
+      ]
+    },
+    {
+      "name": "Metal works",
+      "about": "Power and big machines: every metal, a lot of it.",
+      "opens": [
+        "jaw_crusher",
+        "ore_concentrator",
+        "smelter",
+        "refiner",
+        "plate_mill",
+        "sawmill",
+        "volatile_oven",
+        "hydrogen_furnace",
+        "electric_furnace"
+      ]
+    },
+    {
+      "name": "Light metal",
+      "about": "Aluminium makes tanks, wings, solar panels, rockets.",
+      "opens": [
+        "electrolysis_cell"
+      ]
+    },
+    {
+      "name": "Atomic power",
+      "about": "Uranium for reactors and engines that go far.",
+      "opens": [
+        "centrifuge"
+      ]
+    },
+    {
+      "name": "Other worlds",
+      "about": "What only other planets and moons have, and what is made of it.",
+      "opens": [
+        "crew_capsule",
+        "regolith_cell"
+      ]
+    }
   ]
 }

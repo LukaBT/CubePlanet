@@ -202,7 +202,7 @@ public static partial class UI
     {
         var s = screen; if (s == null) return;
         if (s.Entity != null && (s.Alive != null ? !s.Alive() : s.Pos.Id != s.BlockId)) { CloseScreen(); return; } // the block was removed
-        Rect(0, 0, W, H, 0, 0, 0, .45f);
+        Rect(0, 0, W, H, 0, 0, 0, .45f); hotItem = 0;
         double k = Math.Max(1, Math.Min(2 * S, Math.Min(W * .9 / (s.W + (s.Palette ? 230 : 0)), H * .9 / s.H)));
         double pw = s.Palette ? 220 * k : 0, wx = (W - s.W * k - pw) / 2 + pw, wy = (H - s.H * k) / 2;
         Rect(wx - 2, wy - 2, s.W * k + 4, s.H * k + 4, .55f, .55f, .6f, 1); Rect(wx, wy, s.W * k, s.H * k, .16f, .16f, .19f, .97f);
@@ -295,7 +295,7 @@ public static partial class UI
                             Rect(cx + k * 1.5, cy + k * 1.5, cs - 3 * k, cs - 3 * k, hv ? .34f : i == sel ? .22f : .14f, hv ? .34f : i == sel ? .2f : .14f, hv ? .38f : i == sel ? .14f : .16f, 1);
                             ItemIcon(new ItemStack(r.Out[0].item, Math.Max(1, (int)Math.Round(r.Out[0].count))), cx + k * 1.5, cy + k * 1.5, cs - 3 * k);
                             if (!can) Rect(cx + k * 1.5, cy + k * 1.5, cs - 3 * k, cs - 3 * k, 0, 0, 0, .55f);
-                            if (hv) { recipeHover = (s, r); if (clicked && s.Entity != null) { ChooseRecipe(s, w, i, shift); clicked = false; } }
+                            if (hv) { recipeHover = (s, r); hotItem = r.Out[0].item; if (clicked && s.Entity != null) { ChooseRecipe(s, w, i, shift); clicked = false; } }
                         }
                         if (maxRow > 0) { double th = w.H * k / (maxRow + 1); Rect(x + w.W * k + k, y + w.Scroll * th, k, th, .7f, .7f, .75f, 1); }
                         break;
@@ -315,7 +315,8 @@ public static partial class UI
         if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); if (GameMode.Survival) DrawCraft(wx - pw, (H - ph) / 2, 210 * k, ph, k); else DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); DrawCarried(wx, wy + s.H * k + 5 * k, s.W * k, k); }
         if (hover != null && (clicked || rclicked)) { SlotClick(s, hover, clicked); clicked = rclicked = false; }
         // tooltip and the stack on the mouse
-        var hs = hover != null && hover.Index >= 0 ? hover.Store[hover.Index] : null;
+        var hs = hover != null && hover.Index >= 0 ? hover.Store[hover.Index] : null; if (hs is { IsEmpty: false }) hotItem = hs.Item;
+        if (s.Palette && PalButton($"GUIDE ({Keybinds.Name("guide")})", wx + s.W * k - 50 * k, wy - 12.5 * k, 50 * k, 10.5 * k, k, false, cBlue)) { OpenGuide(); return; }
         if (cursor != null && !cursor.IsEmpty) ItemIcon(cursor, mx - 8 * k, my - 8 * k, 16 * k);
         else if (hs != null && !hs.IsEmpty) Text(StackName(hs), mx + 12, my - 12 * S, S, 1, 1, 1);
         else if (recipeHover is var (rsScreen, rh) && rsScreen == s) RecipeTip(s, rh);
@@ -464,7 +465,7 @@ public static partial class UI
             if (y < top - 1 || y + cs > top + view + 1) continue;
             bool hv = In(x, y, cs, cs); if (hv) Rect(x, y, cs, cs, 1, 1, 1, .25f);
             ItemIcon(new ItemStack(items[i].Id, 1), x + 1, y + 1, cs - 2, false);
-            if (hv) { Text(items[i].Name, mx + 12, my - 12 * S, S, 1, 1, 1); if (clicked || rclicked) { cursor = new ItemStack(items[i].Id, clicked ? items[i].StackSize : 1); clicked = rclicked = false; } }
+            if (hv) { hotItem = items[i].Id; Text(items[i].Name, mx + 12, my - 12 * S, S, 1, 1, 1); if (clicked || rclicked) { cursor = new ItemStack(items[i].Id, clicked ? items[i].StackSize : 1); clicked = rclicked = false; } }
         }
     }
 
