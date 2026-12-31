@@ -26,7 +26,7 @@ A rocket and a footstep are some 130 dB apart, more than loudspeakers do: 10 dB 
 | Rocket engines | half a percent of the jet's power is sound; a far smaller share shakes the hull. A bigger engine is deeper |
 | Jets, rotors, propellers, ship's screws, thrusters | by their thrust or shaft power |
 | Wheels, rails, skidding tyres | by speed and how many touch the ground |
-| The air over a hull, the wind in one's ears | by the pressure of the flow, so it roars at re-entry; walls and caves keep the wind off |
+| The air over a hull, the wind in one's ears | by the pressure of the flow, so it roars at re-entry; a light breeze is next to nothing, a fresh wind is under one's steps, a storm is loud (`WindDb`); walls and caves keep the wind off |
 | Rain | by how hard it falls: on the ground, or on the roof over one, dull under a thick one; snow is silent |
 | The sea | by the wind and how near it is, loudest on a shore |
 | Fires, geysers, fuses | by size |

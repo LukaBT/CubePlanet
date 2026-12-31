@@ -84,6 +84,10 @@ public static partial class SelfTest
             int plate = GameAssets.BlockReg.Id("steel_plate"), oak = GameAssets.BlockReg.Id("oak_planks"), door = GameAssets.BlockReg.Id("pressure_hatch_2"), cut = GameAssets.BlockReg.Id("decoupler"); Does("wood_place", () => VesselEditing.Place(hut, 1, 1, 1, oak, side, out _)); Does("wood_break", () => VesselEditing.Break(hut, 1, 1, 1)); Does("metal_hit", () => VesselContacts.Struck(hut, (0, 2, 2), 6));
             PutPart(hut, 2, 5, 2, cut, "up"); PutPart(hut, 2, 6, 2, plate); hut.RefreshContents(); int before = Vessels.All.Count; Does("decouple", () => VesselSplit.Drop(hut)); Check(heard.Count == 0 && Vessels.All.Count > before, $"wood put down and broken, a knock on the hull, a decoupler fired: all heard aboard; not: {string.Join(", ", heard)}"); P.ride = null;
             Into("earth"); Ears(up * High(up)); Run(.1); here = up * High(up); Sounds.Log.Clear(); Check(Hearing.Gain(130) < 2.9 && Hearing.Gain(50) > .1 && Hearing.Gain(5) == 0, $"a rocket close by {Hearing.Gain(130):0.0}, a step {Hearing.Gain(50):0.000}: both within what loudspeakers do");
+            {   // the wind goes on all the time: it must not cover what one does
+                double At(double s) => Sounds.WindDb(.5 * 1.225 * s * s); double Vol(double s) => Hearing.Gain(At(s)); double step = Hearing.Gain(50); bool up1 = true; for (double s = 1; s < 400; s += 1) up1 &= At(s + 1) > At(s);
+                Check(up1 && Vol(4) < step * .15 && Vol(9) < step && Vol(14) < step * 1.5 && Vol(28) > step * 2 && Vol(60) > Vol(28), $"the wind beside a step ({step:0.000}): 4 m/s {Vol(4):0.000}, 9 m/s {Vol(9):0.000}, 14 m/s {Vol(14):0.000}, a storm of 28 m/s {Vol(28):0.000}, 60 m/s {Vol(60):0.000}");
+            }
             Sounds.Play("dock", here); for (int i = 0; i < 50; i++) Sounds.Play("dock", here); Check(Sounds.Under is > 0 and < 6, $"fifty of a kind at once are {Sounds.Under}"); Sounds.Frame(.02, false); Check(Sounds.Under == 0 && Sounds.Going == 0, "leaving the world, all of it stops");
             Sounds.End(); Sounds.Play("dock", here); Check(!Sounds.On && Sounds.Under == 0, "switched off, nothing is done");
         }

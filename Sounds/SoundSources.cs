@@ -73,12 +73,15 @@ public static partial class Sounds
     static void Weather_()
     {
         var ears = Hearing.At; bool aboard = Hearing.Ship != null; V3 air = WeatherWork.Blow(ears), vel = Hearing.Vel; double rho = VesselPhysics.DensityAt(ears), s = (air - vel).Len, q = .5 * rho * s * s; if (Hearing.Wet) { Air(1, "underwater", 60, 20000); return; }
-        // the wind in one's ears, or over the hull one is in
-        if (q > .02) { double db = 20 * Math.Log10(.003 * q / 2e-5); if (Hearing.Indoors) { if (aboard && vel.Len > 15) Air(2, "rush", db - 30, 520, Math.Clamp(.6 + s / 400, .6, 1.5)); else if (!aboard || rho > .01) Air(3, "wind", db - 40, 420); } else { double shut = (1 - Hearing.Open) * 17; Air(3, "wind", db - shut - M.Sm(35, 90, s) * 12, 700 + 70 * s, Math.Clamp(.8 + s / 60, .8, 1.5)); if (s > 30) Air(2, "rush", db - shut - (1 - M.Sm(30, 90, s)) * 20, 900 + 40 * s, Math.Clamp(.6 + s / 300, .6, 1.6)); } }
+        // the wind in one's ears, or over the hull one is in (WindDb)
+        if (q > .02) { double db = WindDb(q); if (Hearing.Indoors) { if (aboard && vel.Len > 15) Air(2, "rush", db - 34, 520, Math.Clamp(.6 + s / 400, .6, 1.5)); else if (!aboard || rho > .01) Air(3, "wind", db - 40, 420); } else { double shut = (1 - Hearing.Open) * 17; Air(3, "wind", db - shut - M.Sm(35, 90, s) * 12, 700 + 70 * s, Math.Clamp(.8 + s / 60, .8, 1.5)); if (s > 30) Air(2, "rush", db - shut - (1 - M.Sm(30, 90, s)) * 20, 900 + 40 * s, Math.Clamp(.6 + s / 300, .6, 1.6)); } }
         // rain on the ground, or on what is over one
         double rain = WeatherLook.Rain, roof = Hearing.Roof; if (rain > .02 && WeatherLook.Here.Falls is Weather.Fall.Rain or Weather.Fall.Methane && roof < 4e4) { bool tar = WeatherLook.Here.Falls == Weather.Fall.Methane; double db = 67 + 13 * Math.Log10(rain) - (tar ? 6 : 0); if (roof > 2) Air(4, "rain_roof", db - 3 - 9 * Math.Log10(1 + roof / 60), Math.Clamp(5200 / Math.Sqrt(1 + roof / 40), 260, 5200), tar ? .7 : 1); if (!Hearing.Indoors) Air(5, "rain", db - (roof > 2 ? 9 : 0), roof > 2 ? 3500 : 14000, tar ? .7 : 1); }
         if (WeatherLook.Dust > .12 && !Hearing.Indoors) Air(6, "sand_blowing", 40 + 24 * WeatherLook.Dust + 10 * Math.Log10(1 + s / 5), 9000);
     }
+    /// <summary>How loud air streaming by with that pressure (Pa) is meant to be. Its true strength is some 60 dB in a light breeze already, all the time, over the steps and all else one wants to hear; but ears leave out a wind that only goes on.
+    /// So a light one is next to nothing, a fresh one is under the steps, a storm is loud, and what tears at a hull (115 dB and more) is as strong as it is.</summary>
+    public static double WindDb(double q) { double db = 20 * Math.Log10(Math.Max(1e-9, .003 * q / 2e-5)); return db >= 115 ? db : 115 - (115 - db) * 1.9; }
     /// <summary>Lightning at a place, in so many seconds.</summary>
     public static void Thunder(V3 foot, V3 top, double after) { if (!Mine) return; double r = (foot - Hearing.At).Len; V3 at = foot + (top - foot) * .15; Play("thunder", at, 172, after: after); if (r < 1500) Play("thunder_crack", at, 170, after: after); }
 
