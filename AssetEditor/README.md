@@ -24,7 +24,7 @@ saving writes them in the new form.
 | (old format, still read) `block_texture_atlas.png`, `item_texture_atlas.png` | Texture grids (RGBA). Block textures 16x16 (square, power of two), item pictures 32x32 (only items with `icon` "texture": block items get their icon from the game, see below) |
 | (old format, still read) `block_texture_definitions.txt`, `item_texture_definitions.txt` | `texture_size: W H`, `textures_per_row: N`, `texture_rows: N`, then `id name x y` |
 | `block_definitions.txt`, `item_definitions.txt`, `ui_definitions.txt` | `{"blocks": [...]}`, `{"items": [...]}`, `{"uis": [...]}` |
-| `recipe_definitions.txt`, `sound_definitions.txt`, `entity_definitions.txt` | `{"recipes": [...]}`, `{"sounds": [...]}`, `{"entities": []}` (optional when loading) |
+| `recipe_definitions.txt`, `sound_definitions.txt`, `entity_definitions.txt` | `{"recipes": [...]}`, `{"sounds": [...], "materials": [...], "events": [...]}`, `{"entities": []}` (optional when loading) |
 
 Loading accepts a bare list or a single object, `//` and `/* */` comments and trailing commas. IDs are 1..65535 (0 = air / empty); block IDs and
 item IDs are separate spaces. Definitions name textures (block `textures` slots, a model's skin); inside the editor each texture has a
@@ -42,7 +42,11 @@ is wrong (unknown model, texture, sound, UI, too many state bits, two parts with
   plant, no hitbox); sound slots; the **instance-state field editor** with
   a live packed-bit counter (red above 16); the **multiblock part editor**; a **3D preview** with a picker per state field (facing, open,
   half...); **Animate moving parts** (turns `moving_parts` in the preview); **Refresh item icon preview** (block items are not painted into the item atlas: the game draws their icon itself, see `icon`).
-* **Sounds** (the list, its files in `Assets/sounds/`, a Play button; recordings, and what `make_sounds.py` makes, see SOUNDS.md), **Recipes** (smelting), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
+* **Sounds** (the list, its files in `Assets/sounds/`, a Play button; recordings, and what `make_sounds.py` makes, see SOUNDS.md), **Recipes** (a furnace's; and what is made by hand, at the workbench or the anvil, typed as `1 #planks, 4 stick`), **Entities** (form, model / needs / spawn JSON, a front and side preview drawn from the skin, the game's rules).
+* **Breaking** - every block in one table with its hardness, tool, least grade and the seconds it takes by hand and with each tool: pick one or many, set a value for all of them; under it the tools (any item can be one). The
+  same three fields of a single block are in Block 3D.
+* **Sound uses** - which sound is heard for what, in three tables: *what blocks are made of* (a material's step, break, place, hit), *single blocks* (their material, sounds of their own), *the game itself* (docking, wind, picking up,
+  explosions ...). Only sounds that fit are offered; Play plays the picked one.
 * **Project Settings** - default namespace, texture sizes, atlas grid.
 
 ## Block keys
@@ -70,6 +74,8 @@ Top level: `type` "block", `namespace`, `id_name`, `id`, `name`, `stateless`, `g
 | `connect_solid` | `true` (default, fences) / `false` (cables, pipes): whether connecting blocks join any full solid cube |
 | `geometry.collision`, `geometry.selection` = `"boxes"` | collide / select with the visible boxes of the current state (cables, pipes) |
 | group tags `energy`, `energy_cable`, `water_pipe` | `energy`: cables connect to it; `energy_cable`: carries energy between machines; `water_pipe`: pipes connect to it and carry water for turbines / pumps |
+| `hardness`, `tool`, `needs` | how long it takes to break in a Progress world (1: stone, 4 s by hand), the quick tool (`pickaxe`, `axe`, `shovel`), the least grade that breaks it (`stone`, `iron`, `steel`) |
+| `station` | `workbench` / `anvil`, with behavior `station`: what can be made standing at it |
 | `render.layer` | `opaque` (hides neighbour faces) / `cutout` / `translucent` / `liquid` |
 | `render.connect_group` | faces between equal groups are hidden (`leaves`, `glass`, `ice`, any name) |
 | `render.sway` | `none` / `leaves` / `plant` / `underwater` |

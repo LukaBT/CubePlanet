@@ -23,7 +23,8 @@
             61
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -114,6 +115,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -173,7 +175,8 @@
             58
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.8,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -232,7 +235,8 @@
             58
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.35,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -307,7 +311,8 @@
             51
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -377,7 +382,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -439,7 +445,8 @@
             240
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -499,7 +506,8 @@
             142
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.35,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -570,7 +578,8 @@
             248
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.15,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -829,7 +838,8 @@
             122
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.45,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -900,7 +910,8 @@
             134
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -960,7 +971,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.35,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -1021,6 +1033,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -1081,6 +1094,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -1141,6 +1155,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -1201,6 +1216,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -1261,6 +1277,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -1321,6 +1338,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -1380,7 +1398,8 @@
             38
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -1458,7 +1477,8 @@
             72
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -1532,7 +1552,8 @@
             96
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -1614,7 +1635,8 @@
             58
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -1696,7 +1718,8 @@
             52
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -1761,7 +1784,8 @@
             28
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -1826,7 +1850,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -1891,7 +1916,8 @@
             64
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -1956,7 +1982,8 @@
             204
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2026,7 +2053,8 @@
             24
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2096,7 +2124,8 @@
             34
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2166,7 +2195,8 @@
             92
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2232,7 +2262,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2294,7 +2325,8 @@
             48
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2356,7 +2388,8 @@
             52
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2418,7 +2451,8 @@
             80
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2481,6 +2515,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -2542,6 +2577,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -2603,6 +2639,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -2664,7 +2701,8 @@
             235
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.25,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -2727,6 +2765,7 @@
           ],
           "default_state": "normal",
           "hardness": 3,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -2788,7 +2827,8 @@
             156
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -2848,7 +2888,8 @@
             42
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.25,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2908,7 +2949,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.25,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -2969,7 +3011,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -3031,7 +3074,8 @@
             55
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3087,7 +3131,8 @@
             85
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3143,7 +3188,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3199,7 +3245,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3255,7 +3302,8 @@
             28
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3311,7 +3359,8 @@
             225
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3367,7 +3416,8 @@
             205
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3423,7 +3473,8 @@
             48
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3480,7 +3531,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3536,7 +3588,8 @@
             42
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3590,7 +3643,8 @@
             35
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3644,7 +3698,8 @@
             70
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3700,7 +3755,8 @@
             90
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -3754,7 +3810,8 @@
             25
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.3,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -3814,7 +3871,8 @@
             45
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.3,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -3874,7 +3932,9 @@
             42
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.1,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -3934,7 +3994,9 @@
             147
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -3994,7 +4056,9 @@
             75
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4054,7 +4118,9 @@
             213
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.8,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4114,7 +4180,9 @@
             24
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4174,7 +4242,9 @@
             176
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4234,7 +4304,9 @@
             86
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -4294,7 +4366,9 @@
             98
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4354,7 +4428,9 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.6,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -4414,7 +4490,9 @@
             42
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4474,7 +4552,9 @@
             147
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4534,7 +4614,9 @@
             75
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4594,7 +4676,9 @@
             213
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4654,7 +4738,9 @@
             24
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4714,7 +4800,9 @@
             176
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4774,7 +4862,9 @@
             86
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4834,7 +4924,9 @@
             98
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.9,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -4945,7 +5037,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -5035,7 +5128,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -5095,7 +5189,8 @@
             38
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -5155,7 +5250,8 @@
             240
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -5215,7 +5311,8 @@
             240
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.8,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -5275,7 +5372,8 @@
             184
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.45,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -5346,7 +5444,8 @@
             200
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.35,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -5406,7 +5505,9 @@
             64
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -5466,7 +5567,8 @@
             98
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.3,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -5529,6 +5631,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -5587,7 +5690,9 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 5,
+          "tool": "pickaxe",
+          "needs": "steel",
           "geometry": {
             "collision": [
               {
@@ -5648,6 +5753,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -5709,7 +5815,8 @@
             228
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -5769,6 +5876,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -5832,7 +5940,8 @@
             58
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -5898,7 +6007,8 @@
             172
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -5964,7 +6074,8 @@
             74
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.7,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -6030,7 +6141,8 @@
             104
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -6096,7 +6208,8 @@
             196
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -6161,7 +6274,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -6226,7 +6340,8 @@
             52
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -6291,7 +6406,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -6356,7 +6472,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.12,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -6418,6 +6535,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -6478,6 +6596,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -6538,6 +6657,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -6598,6 +6718,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -6658,6 +6779,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -6719,7 +6841,8 @@
             190
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -6775,7 +6898,8 @@
             175
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -6831,7 +6955,8 @@
             230
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -6887,7 +7012,8 @@
             220
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -6944,7 +7070,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7000,7 +7127,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7058,7 +7186,8 @@
             70
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7115,7 +7244,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7171,7 +7301,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7227,7 +7358,8 @@
             230
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7283,7 +7415,8 @@
             170
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7339,7 +7472,8 @@
             210
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7395,7 +7529,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7451,7 +7586,8 @@
             70
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.03,
+          "tool": "axe",
           "geometry": {
             "collision": [],
             "selection": [
@@ -7515,7 +7651,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -7637,7 +7774,8 @@
             125
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -7757,7 +7895,8 @@
             118
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -7886,7 +8025,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -8646,7 +8786,8 @@
             130
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -9399,7 +9540,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -11336,7 +11478,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "boxes": [
             {
               "x": 0,
@@ -11498,7 +11641,7 @@
             34
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "boxes": [
             {
               "x": 0,
@@ -11679,7 +11822,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.5,
+          "tool": "axe",
           "boxes": [
             {
               "x": 0.0625,
@@ -11768,7 +11912,8 @@
             125
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "rotation": "horizontal",
           "behavior": "smelting",
           "geometry": {
@@ -11888,7 +12033,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "geometry": {
             "collision": [
               {
@@ -11966,7 +12112,8 @@
             125
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -12042,7 +12189,8 @@
             118
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -12222,7 +12370,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -12408,7 +12557,8 @@
             122
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -12591,7 +12741,8 @@
             170
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -12669,7 +12820,8 @@
             180
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -12739,7 +12891,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -12811,7 +12964,8 @@
             70
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -12866,7 +13020,8 @@
             90
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -12920,7 +13075,8 @@
             122
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -13054,7 +13210,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 0.6,
+          "hardness": 0.35,
+          "tool": "shovel",
           "lod_color": [
             110,
             90,
@@ -13188,7 +13345,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 0.6,
+          "hardness": 0.03,
+          "tool": "axe",
           "lod_color": [
             110,
             90,
@@ -13319,7 +13477,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 0.6,
+          "hardness": 0.03,
+          "tool": "axe",
           "lod_color": [
             110,
             90,
@@ -13450,7 +13609,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 0.6,
+          "hardness": 0.03,
+          "tool": "axe",
           "lod_color": [
             110,
             90,
@@ -13554,7 +13714,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 0.6,
+          "hardness": 0.03,
+          "tool": "axe",
           "lod_color": [
             110,
             90,
@@ -13684,7 +13845,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -13791,7 +13953,8 @@
             }
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -13883,7 +14046,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -13963,7 +14127,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -14099,7 +14264,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -14235,7 +14401,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -14411,7 +14578,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -14597,7 +14765,8 @@
             215
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -14784,7 +14953,8 @@
             200
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -14870,7 +15040,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -14933,7 +15104,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -15064,7 +15236,8 @@
             "z": 0.5
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -16068,7 +16241,8 @@
             }
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -16138,7 +16312,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -16218,7 +16393,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -16316,7 +16492,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -16463,7 +16640,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -16758,7 +16936,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -17263,7 +17442,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -17345,7 +17525,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -17797,7 +17978,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18048,7 +18230,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18121,6 +18304,7 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18163,6 +18347,7 @@
           ],
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18212,7 +18397,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18284,7 +18470,8 @@
             122
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18345,7 +18532,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18468,7 +18656,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18528,7 +18717,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18589,7 +18779,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18641,7 +18832,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18722,7 +18914,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18822,7 +19015,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18884,7 +19078,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18929,7 +19124,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -18996,7 +19192,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -19083,7 +19280,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -19170,7 +19368,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -19261,7 +19460,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -19306,7 +19506,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -19712,7 +19913,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -19800,7 +20002,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -19867,7 +20070,8 @@
             164
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 490.625,
           "airtight": true,
           "drag_cd": 1.05,
@@ -19944,7 +20148,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 560.0,
           "airtight": true,
           "drag_cd": 1.05,
@@ -20021,7 +20226,8 @@
             164
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 30.6640625,
           "airtight": true,
           "drag_cd": 1.05,
@@ -20098,7 +20304,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 35.0,
           "airtight": true,
           "drag_cd": 1.05,
@@ -20171,7 +20378,8 @@
             70
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 5000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -20618,7 +20826,8 @@
             150
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 3000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -20943,7 +21152,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 6000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -21794,7 +22004,8 @@
             100
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 4000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -22116,7 +22327,8 @@
             110
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 6000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -22436,7 +22648,8 @@
             200
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 2500,
           "airtight": false,
           "drag_cd": 1.05,
@@ -22489,7 +22702,9 @@
             122
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -22549,7 +22764,9 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -22609,7 +22826,9 @@
             110
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -22669,7 +22888,9 @@
             120
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -22729,7 +22950,9 @@
             86
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.3,
+          "tool": "pickaxe",
+          "needs": "iron",
           "geometry": {
             "collision": [
               {
@@ -22789,7 +23012,9 @@
             58
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.6,
+          "tool": "pickaxe",
+          "needs": "stone",
           "geometry": {
             "collision": [
               {
@@ -22864,7 +23089,8 @@
             210
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 168.75,
           "heat": {"limit": 750},
           "airtight": true,
@@ -22942,7 +23168,8 @@
             162
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 281.625,
           "heat": {"limit": 900},
           "airtight": true,
@@ -23021,7 +23248,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 493.75,
           "heat": {"limit": 1250},
           "airtight": true,
@@ -23099,7 +23327,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 550.0,
           "airtight": true,
           "drag_cd": 1.05,
@@ -23176,7 +23405,8 @@
             80
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 531.25,
           "airtight": true,
           "drag_cd": 1.05,
@@ -23253,7 +23483,8 @@
             116
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 708.75,
           "airtight": true,
           "drag_cd": 1.05,
@@ -23330,7 +23561,8 @@
             210
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 10.546875,
           "heat": {"limit": 750},
           "airtight": true,
@@ -23408,7 +23640,8 @@
             162
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 17.6015625,
           "heat": {"limit": 900},
           "airtight": true,
@@ -23486,7 +23719,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 34.375,
           "airtight": true,
           "drag_cd": 1.05,
@@ -23563,7 +23797,8 @@
             80
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 33.203125,
           "airtight": true,
           "drag_cd": 1.05,
@@ -23740,7 +23975,8 @@
             206
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -23822,7 +24058,8 @@
             104
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 5000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -23927,6 +24164,7 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -23988,6 +24226,7 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -24036,7 +24275,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -24102,7 +24342,8 @@
             170
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 4000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -27215,7 +27456,8 @@
             236
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -27263,7 +27505,8 @@
             236
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -27320,7 +27563,8 @@
             236
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -27408,7 +27652,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -27515,7 +27760,8 @@
             48
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -27592,7 +27838,8 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -27671,7 +27918,8 @@
             244
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -27795,7 +28043,8 @@
             210
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -27867,7 +28116,8 @@
             126
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -27930,7 +28180,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -28011,7 +28262,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -28087,7 +28339,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -28173,7 +28426,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "behavior": "hatch",
           "multiblock": {
             "parts": [
@@ -28672,7 +28926,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "behavior": "hatch",
           "multiblock": {
             "parts": [
@@ -29445,7 +29700,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "behavior": "hatch",
           "multiblock": {
             "parts": [
@@ -30395,7 +30651,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "behavior": "hatch",
           "multiblock": {
             "parts": [
@@ -31882,6 +32139,7 @@
           ],
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -31966,7 +32224,8 @@
             215
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32068,7 +32327,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 3.0,
+          "hardness": 3,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32134,7 +32394,8 @@
             51
           ],
           "default_state": "normal",
-          "hardness": 3.0,
+          "hardness": 3,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32235,7 +32496,8 @@
             156
           ],
           "default_state": "normal",
-          "hardness": 0.5,
+          "hardness": 0.2,
+          "tool": "axe",
           "burns": {"seconds": 30, "catches": 0.4},
           "mass": 8,
           "airtight": false,
@@ -32297,7 +32559,8 @@
             180
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32402,7 +32665,8 @@
             236
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32490,7 +32754,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -32565,6 +32830,7 @@
           ],
           "default_state": "normal",
           "hardness": 2,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -32629,6 +32895,7 @@
           ],
           "default_state": "normal",
           "hardness": 2,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -32693,7 +32960,8 @@
             204
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32777,6 +33045,7 @@
           ],
           "default_state": "normal",
           "hardness": 2,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -32840,7 +33109,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32899,7 +33169,8 @@
             140
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -32970,7 +33241,8 @@
             199
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33011,7 +33283,8 @@
             145
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33052,7 +33325,8 @@
             87
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33093,7 +33367,8 @@
             217
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33134,7 +33409,8 @@
             167
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33175,7 +33451,8 @@
             213
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33216,7 +33493,8 @@
             149
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33257,7 +33535,8 @@
             127
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33298,7 +33577,8 @@
             96
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33340,7 +33620,8 @@
             125
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33382,7 +33663,8 @@
             205
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33424,7 +33706,8 @@
             138
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33466,7 +33749,8 @@
             71
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33508,7 +33792,8 @@
             66
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -33549,7 +33834,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33590,7 +33876,8 @@
             100
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33631,7 +33918,8 @@
             63
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33672,7 +33960,8 @@
             76
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33713,7 +34002,8 @@
             141
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33754,7 +34044,8 @@
             150
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33795,7 +34086,8 @@
             220
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -33836,7 +34128,7 @@
             43
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -33913,7 +34205,7 @@
             149
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -33990,7 +34282,7 @@
             127
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -34067,7 +34359,7 @@
             71
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -34144,7 +34436,8 @@
             199
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -34264,7 +34557,8 @@
             150
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -34384,7 +34678,8 @@
             199
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -35142,7 +35437,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -35901,7 +36197,8 @@
             100
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -36662,7 +36959,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.4,
+          "tool": "shovel",
           "drops": [
             {
               "namespace": "base",
@@ -36783,7 +37081,8 @@
             238
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -36826,7 +37125,8 @@
             223
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -36868,7 +37168,8 @@
             223
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -36943,7 +37244,8 @@
             59
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -37020,7 +37322,8 @@
             170
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -37152,7 +37455,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -37306,7 +37610,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -37479,7 +37784,7 @@
             164
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -37641,7 +37946,7 @@
             139
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -37803,7 +38108,7 @@
             47
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -37965,7 +38270,7 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -38127,7 +38432,8 @@
             202
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -38235,7 +38541,8 @@
             202
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -38346,7 +38653,8 @@
             154
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -38457,7 +38765,8 @@
             218
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -38541,7 +38850,8 @@
             53
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -38585,7 +38895,8 @@
             62
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -38627,7 +38938,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -38762,7 +39074,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -38871,7 +39184,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -38987,7 +39301,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -39141,7 +39456,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -39249,7 +39565,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.2,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -39346,7 +39663,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -39481,7 +39799,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -39590,7 +39909,8 @@
             121
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -39634,7 +39954,8 @@
             62
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -39675,7 +39996,8 @@
             104
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -39756,7 +40078,8 @@
             128
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -39872,7 +40195,8 @@
             190
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.2,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -39955,7 +40279,8 @@
             190
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.2,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -40109,7 +40434,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40232,7 +40558,8 @@
             230
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40353,7 +40680,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40395,7 +40723,8 @@
             61
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.4,
+          "tool": "shovel",
           "drops": [
             {
               "namespace": "base",
@@ -40437,7 +40766,8 @@
             223
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40533,7 +40863,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -40613,7 +40944,8 @@
             196
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40675,7 +41007,8 @@
             230
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40733,6 +41066,7 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40775,7 +41109,8 @@
             120
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -40851,7 +41186,8 @@
             120
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [],
           "mass": 1,
           "heat": {"limit": 1500},
@@ -40920,7 +41256,8 @@
             120
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [],
           "mass": 1,
           "heat": {"limit": 1500},
@@ -41087,7 +41424,8 @@
             130
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -41238,7 +41576,8 @@
             200
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -41352,7 +41691,8 @@
             70
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -41591,7 +41931,8 @@
             180
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -41675,7 +42016,8 @@
             210
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -41742,7 +42084,8 @@
             200
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -41858,7 +42201,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -41996,7 +42340,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -42134,7 +42479,8 @@
             100
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -42299,7 +42645,8 @@
             100
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -42502,7 +42849,8 @@
             180
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -42663,6 +43011,7 @@
           ],
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -42702,7 +43051,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -42850,7 +43200,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -43001,7 +43352,8 @@
             96
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -43089,7 +43441,8 @@
             96
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -43178,7 +43531,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -43244,6 +43598,7 @@
           },
           "default_state": "normal",
           "hardness": 1.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -43285,7 +43640,8 @@
             130
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -43400,7 +43756,8 @@
             130
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -43500,7 +43857,8 @@
             130
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -44774,7 +45132,8 @@
             106
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -44834,7 +45193,8 @@
             66
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -44894,7 +45254,8 @@
             64
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.45,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -44955,6 +45316,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45015,6 +45377,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45075,6 +45438,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45134,7 +45498,8 @@
             66
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -45194,7 +45559,8 @@
             208
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -45254,7 +45620,8 @@
             245
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45314,7 +45681,8 @@
             218
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45374,7 +45742,8 @@
             212
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45434,7 +45803,8 @@
             30
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -45494,7 +45864,9 @@
             134
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 2.5,
+          "tool": "pickaxe",
+          "needs": "steel",
           "geometry": {
             "collision": [
               {
@@ -45554,6 +45926,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45615,6 +45988,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45676,6 +46050,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -45748,7 +46123,8 @@
             104
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 5000,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
@@ -46037,7 +46413,8 @@
             100
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 4000,
           "heat": {"limit": 1500, "skin": 25},
           "airtight": false,
@@ -46270,7 +46647,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 6000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -46569,6 +46947,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -46629,6 +47008,8 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
+          "needs": "steel",
           "geometry": {
             "collision": [
               {
@@ -46688,7 +47069,8 @@
             22
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 0.4,
+          "tool": "shovel",
           "geometry": {
             "collision": [
               {
@@ -46747,7 +47129,9 @@
             146
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 2.5,
+          "tool": "pickaxe",
+          "needs": "steel",
           "geometry": {
             "collision": [
               {
@@ -46809,6 +47193,7 @@
           ],
           "default_state": "normal",
           "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -46875,7 +47260,8 @@
             215
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 3700,
           "airtight": false,
           "drag_cd": 1.05,
@@ -46965,7 +47351,8 @@
             104
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 3500,
           "airtight": false,
           "drag_cd": 1.05,
@@ -47043,7 +47430,9 @@
             84
           ],
           "default_state": "normal",
-          "hardness": 1,
+          "hardness": 1.8,
+          "tool": "pickaxe",
+          "needs": "steel",
           "geometry": {
             "collision": [
               {
@@ -47108,7 +47497,8 @@
             120
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47156,7 +47546,8 @@
             110
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47202,7 +47593,8 @@
             40
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [],
           "mass": 4300,
           "airtight": true,
@@ -47246,7 +47638,8 @@
             140
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47289,6 +47682,7 @@
           },
           "default_state": "normal",
           "hardness": 3,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47336,7 +47730,8 @@
             110
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 4430,
           "airtight": false,
           "drag_cd": 1.05,
@@ -47463,7 +47858,8 @@
             140
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47516,7 +47912,8 @@
             130
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47670,7 +48067,8 @@
             96
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47746,7 +48144,8 @@
             154
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47811,7 +48210,8 @@
             130
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -47890,7 +48290,8 @@
             180
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -48095,7 +48496,8 @@
             ]
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -48171,7 +48573,8 @@
             104
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 7500,
           "airtight": false,
           "drag_cd": 1.05,
@@ -48254,7 +48657,8 @@
             78
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -48308,7 +48712,8 @@
             150
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -48364,7 +48769,8 @@
             164
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 5980,
           "airtight": false,
           "drag_cd": 1.05,
@@ -48533,7 +48939,7 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -48689,7 +49095,7 @@
             50
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.3,
           "drops": [
             {
               "namespace": "base",
@@ -48848,7 +49254,8 @@
             232
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -49157,7 +49564,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "behavior": "hatch",
           "geometry": {
             "collision": [
@@ -49521,7 +49929,8 @@
             84
           ],
           "default_state": "normal",
-          "hardness": 2.0,
+          "hardness": 2,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -49772,7 +50181,8 @@
             120
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -49851,7 +50261,8 @@
             44
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -49923,7 +50334,8 @@
             38
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -49989,6 +50401,7 @@
           ],
           "default_state": "normal",
           "hardness": 2,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -50057,7 +50470,8 @@
             60
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50103,7 +50517,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50169,7 +50584,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50246,7 +50662,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50323,7 +50740,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50408,7 +50826,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50531,7 +50950,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50599,7 +51019,8 @@
             215
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 5500,
           "airtight": false,
           "drag_cd": 1.05,
@@ -50690,7 +51111,8 @@
             200
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "mass": 5000,
           "airtight": false,
           "drag_cd": 1.05,
@@ -50752,7 +51174,8 @@
             140
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -50809,6 +51232,7 @@
           ],
           "default_state": "normal",
           "hardness": 2,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -50875,6 +51299,7 @@
           ],
           "default_state": "normal",
           "hardness": 2,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -50947,6 +51372,7 @@
           },
           "default_state": "normal",
           "hardness": 0.5,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -51297,7 +51723,8 @@
             "layer": "opaque"
           },
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 0.4,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -51342,6 +51769,7 @@
           },
           "default_state": "normal",
           "hardness": 0.6,
+          "tool": "axe",
           "drops": [
             {
               "namespace": "base",
@@ -51502,7 +51930,8 @@
             122
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -51575,7 +52004,8 @@
             236
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "drops": [
             {
               "namespace": "base",
@@ -51745,7 +52175,8 @@
             "layer": "cutout"
           },
           "default_state": "normal",
-          "hardness": 0.2,
+          "hardness": 0.08,
+          "tool": "shovel",
           "lod_color": [
             240,
             244,
@@ -51861,7 +52292,8 @@
             160
           ],
           "default_state": "normal",
-          "hardness": 1.0,
+          "hardness": 1,
+          "tool": "pickaxe",
           "geometry": {
             "collision": [
               {
@@ -51983,6 +52415,234 @@
             "default": 0
           }
         }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "torch",
+      "id": 541,
+      "name": "Torch",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "torch_stick"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "behavior": "torch",
+          "light_level": 13,
+          "random_offset": false,
+          "boxes": [
+            {
+              "x": 0.4375,
+              "y": 0,
+              "z": 0.4375,
+              "w": 0.125,
+              "h": 0.5,
+              "d": 0.125
+            },
+            {
+              "x": 0.40625,
+              "y": 0.5,
+              "z": 0.40625,
+              "w": 0.1875,
+              "h": 0.1875,
+              "d": 0.1875,
+              "textures": {
+                "all": "torch_flame"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [],
+            "selection": [
+              {
+                "x": 0.375,
+                "y": 0,
+                "z": 0.375,
+                "w": 0.25,
+                "h": 0.7,
+                "d": 0.25
+              }
+            ]
+          },
+          "render": {
+            "layer": "cutout",
+            "emissive": 1,
+            "casts_shadow": false
+          },
+          "lod_color": [
+            250,
+            170,
+            70
+          ],
+          "default_state": "normal",
+          "hardness": 0.03,
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "torch",
+              "count": 1
+            }
+          ],
+          "mass": 1,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 5,
+          "sounds": {
+            "material": "wood"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "workbench",
+      "id": 542,
+      "name": "Workbench",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "top": "workbench_top",
+        "side": "workbench_side",
+        "bottom": "oak_planks"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "behavior": "station",
+          "station": "workbench",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            160,
+            120,
+            72
+          ],
+          "default_state": "normal",
+          "hardness": 0.6,
+          "tool": "axe",
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "workbench",
+              "count": 1
+            }
+          ],
+          "mass": 200,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 10,
+          "sounds": {
+            "material": "wood",
+            "use": "chest_open"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "anvil",
+      "id": 543,
+      "name": "Anvil",
+      "stateless": true,
+      "group_tags": [],
+      "textures": {
+        "all": "steel_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "boxes",
+          "behavior": "station",
+          "station": "anvil",
+          "random_offset": false,
+          "boxes": [
+            {
+              "x": 0.125,
+              "y": 0,
+              "z": 0.25,
+              "w": 0.75,
+              "h": 0.2,
+              "d": 0.5
+            },
+            {
+              "x": 0.3125,
+              "y": 0.2,
+              "z": 0.34375,
+              "w": 0.375,
+              "h": 0.3,
+              "d": 0.3125
+            },
+            {
+              "x": 0.0625,
+              "y": 0.5,
+              "z": 0.25,
+              "w": 0.875,
+              "h": 0.3125,
+              "d": 0.5,
+              "textures": {
+                "all": "steel"
+              }
+            }
+          ],
+          "geometry": {
+            "collision": [
+              {
+                "x": 0.0625,
+                "y": 0,
+                "z": 0.25,
+                "w": 0.875,
+                "h": 0.8125,
+                "d": 0.5
+              }
+            ],
+            "selection": [
+              {
+                "x": 0.0625,
+                "y": 0,
+                "z": 0.25,
+                "w": 0.875,
+                "h": 0.8125,
+                "d": 0.5
+              }
+            ]
+          },
+          "rotation": "horizontal",
+          "render": {
+            "layer": "cutout"
+          },
+          "lod_color": [
+            80,
+            84,
+            90
+          ],
+          "default_state": "normal",
+          "hardness": 1.2,
+          "tool": "pickaxe",
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "anvil",
+              "count": 1
+            }
+          ],
+          "mass": 360,
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 25,
+          "sounds": {
+            "material": "metal",
+            "use": "metal_place"
+          }
+        },
+        "instance_state": {}
       }
     }
   ]

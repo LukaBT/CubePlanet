@@ -54,6 +54,7 @@ public static partial class UI
         DrawNav(); if (!settingsOpen) DrawAir();
         // crosshair
         { double cx = W / 2.0, cy = H / 2.0, L = 8 * S; Rect(cx - L - 1, cy - 1.5, 2 * L + 2, 3, 0, 0, 0, .5f); Rect(cx - 1.5, cy - L - 1, 3, 2 * L + 2, 0, 0, 0, .5f); Rect(cx - L, cy - 1, 2 * L, 2, 1, 1, 1, 1); Rect(cx - 1, cy - L, 2, 2 * L, 1, 1, 1, 1); }
+        DrawDigging();
         // the text at the top left: as wide as the compass leaves room for
         double hs = S > 1 ? S * .875 : S; int fit = Math.Max(24, (int)((W / 2.0 - 58 * Math.Min(4, W * .42 / 80) * S * .6 - 34) / (GW * hs))); var lines = hud.Split('\n').SelectMany(l => l.Length > fit ? Wrap(l, fit).Select((q, i) => i > 0 ? "  " + q : q) : new[] { l }.AsEnumerable()).Where(l => l.Length > 0).ToList();
         if (lines.Count > 0) { Rect(6, 6, lines.Max(l => l.Length) * GW * hs + 12, lines.Count * (GH + 1.5) * hs + 8, .02f, .035f, .055f, .45f); for (int i = 0; i < lines.Count; i++) Text(lines[i], 12, 10 + i * (GH + 1.5) * hs, hs); }

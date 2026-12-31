@@ -64,7 +64,7 @@ public static class BlockEditing
                 return;
             }
             if ((brk || plc) && held is { IsEmpty: false } && held.Def?.Behavior == "bucket") { WaterSim.VesselBucketUse(held, vh, brk, plc); return; } // water aboard
-            if (brk) { VesselEditing.Break(v, vh.X, vh.Y, vh.Z); return; }
+            if (brk) { if (Digging.Through(v.At(vh.X, vh.Y, vh.Z))) { PlayerInventory.Taking = true; try { VesselEditing.Break(v, vh.X, vh.Y, vh.Z); } finally { PlayerInventory.Taking = false; } } return; }
             if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (useClick && !Farming.Till(v.At(vh.X, vh.Y, vh.Z))) UI.Note("A hoe tills dirt or grass with air above it", 1.5); return; } // farming aboard
             if (!plc) return;
             if (held is { IsEmpty: false } && held.Def?.Behavior == "spawn_entity") { if (useClick && !Entities.SpawnOnVessel(held, v, vh.X, vh.Y, vh.Z, vh.Point)) UI.Note("Nothing can appear there", 1.5); return; } // an animal aboard
@@ -74,24 +74,24 @@ public static class BlockEditing
             {   // into the planet's grid, at the cell in front of the vessel face
                 if (!BlockPos.TryAt(before.X, before.Y, before.Z, out var wat) || !BlockActions.Replaceable(wat.Id)) return;
                 if (Vessels.SolidAt(wat.Center.X, wat.Center.Y, wat.Center.Z)) { UI.Note("A vessel is in the way", 1.5); return; }
-                if (!BlockActions.Place(wat, put, C.f, out why)) UI.Note(why, 1.5); else if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(wat);
+                if (!BlockActions.Place(wat, put, C.f, out why)) UI.Note(why, 1.5); else if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(wat); else Progress.Placed(wat);
                 return;
             }
             if (Sheets.Is(put) && Sheets.Find(vh, C.f, sneaking, out var sp))
             {   // a plate: where one points
-                if (sp.At.Vessel is not { } pv) return; if (!VesselEditing.Place(pv, sp.At.X, sp.At.Y, sp.At.Z, put, Sheets.Way(sp.At, sp.Side), out why)) UI.Note(why, 1.5); return;
+                if (sp.At.Vessel is not { } pv) return; if (!VesselEditing.Place(pv, sp.At.X, sp.At.Y, sp.At.Z, put, Sheets.Way(sp.At, sp.Side), out why)) UI.Note(why, 1.5); else Progress.Placed(sp.At); return;
             }
             // the cell the ray came from, in the hit cell's grid (a ring cell's: the ring's)
             if (!VesselEditing.Target(v, vh.X, vh.Y, vh.Z, vh.Point, C.f, out int tx, out int ty, out int tz, out bool upperV, out var step)) return;
             int vo = BlockOrient.ForPlacing(put, step.x, step.y, step.z, VesselEditing.Upright(v, tx, ty, tz), BEH[put] is CropBehavior); // any way up
-            if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV, vo, (-step.x, -step.y, -step.z))) UI.Note(why, 1.5); else if (BEH[put] is BatteryBehavior && v.Entity(tx, ty, tz) is { } full) full.SetNum("energy", BatteryBehavior.Capacity);
+            if (!VesselEditing.Place(v, tx, ty, tz, put, C.f, out why, upperV, vo, (-step.x, -step.y, -step.z))) UI.Note(why, 1.5); else { if (!Progress.On && BEH[put] is BatteryBehavior && v.Entity(tx, ty, tz) is { } full) full.SetNum("energy", BatteryBehavior.Capacity); Progress.Placed(v.At(tx, ty, tz)); }
             return;
         }
         if (plc && sneaking && T != null && BlockKinds.CanTurn(T.id)) { if (useClick) BlockKinds.Next(BlockPos.Of(T), true); return; }
         if (plc && !sneaking && T != null && BlockActions.CanUse(T.id)) { if (useClick) BlockActions.Use(BlockPos.Of(T)); return; }
         if (plc && T != null && VesselEditing.Grid == 2 && PlayerInventory.HeldBlock is int vb && vb != 0 && !LIQ[vb])
         {   // G: into a vessel's grid, against the planet block aimed at
-            if (!VesselEditing.PlaceNear(new V3(T.px, T.py, T.pz), vb, C.f, out string vwhy)) UI.Note(vwhy, 1.5);
+            if (!VesselEditing.PlaceNear(new V3(T.px, T.py, T.pz), vb, C.f, out string vwhy)) UI.Note(vwhy, 1.5); else PlayerInventory.UseOne();
             return;
         }
         if (held is { IsEmpty: false } && held.Def?.Behavior == "bucket") { BucketUse(held, brk, plc); return; }
@@ -104,8 +104,8 @@ public static class BlockEditing
         if (T == null) return;
         if (brk)
         {
-            int old0 = T.id;
-            BlockActions.Break(BlockPos.Of(T));
+            int old0 = T.id; if (!Digging.Through(BlockPos.Of(T))) return;
+            PlayerInventory.Taking = true; try { BlockActions.Break(BlockPos.Of(T)); } finally { PlayerInventory.Taking = false; }
             if (UWP[old0]) PlaceWater(T.x, T.y, T.z); // underwater plants leave water behind, not an air pocket
             V3 g = M.Nrm(new V3(T.x, T.y, T.z));
             for (int k = 1; k < 6; k++)
@@ -122,7 +122,7 @@ public static class BlockEditing
             if (Sheets.Is(sel) && Sheets.Find(T, C.f, sneaking, out var sp))
             {   // a plate: where one points
                 if (Vessels.All.Count > 0 && Vessels.SolidAt(sp.At.Center.X, sp.At.Center.Y, sp.At.Center.Z)) { UI.Note("A vessel is in the way", 1.5); return; }
-                if (!BlockActions.Place(sp.At, sel, Sheets.Way(sp.At, sp.Side), out string cant)) UI.Note(cant, 1.5); else if (P.on && Pcol(P.p, HW)) { ItemsUtil.Remove(sp.At); UI.Note("You are in the way", 1.5); }
+                if (!BlockActions.Place(sp.At, sel, Sheets.Way(sp.At, sp.Side), out string cant)) UI.Note(cant, 1.5); else if (P.on && Pcol(P.p, HW)) { ItemsUtil.Remove(sp.At); UI.Note("You are in the way", 1.5); } else Progress.Placed(sp.At);
                 return;
             }
             if ((X - C.x) * (X - C.x) + (Y - C.y) * (Y - C.y) + (Z - C.z) * (Z - C.z) > 1 && BlockPos.TryAt(X, Y, Z, out var at))
@@ -138,8 +138,8 @@ public static class BlockEditing
                 int po = 0; (int x, int y, int z)? on = null;
                 if (!rp) { var (ax, ay, az) = at.Axes(); V3 dd = at.Center - hitPos.Center; po = BlockOrient.ForPlacing(sel, Math.Sign(Math.Round(M.Dot(dd, ax))), Math.Sign(Math.Round(M.Dot(dd, ay))), Math.Sign(Math.Round(M.Dot(dd, az))), 0, BEH[sel] is CropBehavior); on = (-Math.Sign(Math.Round(M.Dot(dd, ax))), -Math.Sign(Math.Round(M.Dot(dd, ay))), -Math.Sign(Math.Round(M.Dot(dd, az)))); }
                 if (!BlockActions.Place(at, sel, C.f, out string why, upper, po, on)) { UI.Note(why, 1.5); return; }
-                if (BEH[sel] is BatteryBehavior && BlockStates.EntityOrNew(at, sel) is { } full) full.SetNum("energy", BatteryBehavior.Capacity); // (a new battery comes charged, as a new tank comes full)
-                if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(at); // would trap the player: undo (no drops)
+                if (!Progress.On && BEH[sel] is BatteryBehavior && BlockStates.EntityOrNew(at, sel) is { } full) full.SetNum("energy", BatteryBehavior.Capacity); // (a new battery comes charged, as a new tank comes full)
+                if (P.on && Pcol(P.p, HW)) ItemsUtil.Remove(at); /* would trap the player: undo (no drops) */ else Progress.Placed(at);
             }
         }
     }

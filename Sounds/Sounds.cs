@@ -36,15 +36,16 @@ public static partial class Sounds
 
     // ---------- once
     /// <summary>A sound at a world point (with ship: it goes along with it, and through its hull). air, solid: dB a metre away (nothing given: its own, and 14 less through the hull). after: seconds from now.</summary>
-    public static void Play(string name, V3 at, double air = double.NaN, Vessel ship = null, double solid = double.NaN, double speed = 1, double after = 0)
+    public static void Play(string name, V3 at, double air = double.NaN, Vessel ship = null, double solid = double.NaN, double speed = 1, double after = 0) { if (Mine) Start(GameAssets.SoundReg.Event(name), at, air, ship, solid, speed, after); }
+    static void Start(Sound d, V3 at, double air = double.NaN, Vessel ship = null, double solid = double.NaN, double speed = 1, double after = 0)
     {
-        if (!Mine || quiet || GameAssets.SoundReg.Find(name) is not { } d) return; if (double.IsNaN(air)) air = d.Level; if (double.IsNaN(solid)) solid = ship != null ? air - 14 : 0; if (TimeWarp.Level > 1 && ship != Hearing.Ship) return;
+        if (!Mine || quiet || d == null) return; string name = d.IdName; if (double.IsNaN(air)) air = d.Level; if (double.IsNaN(solid)) solid = ship != null ? air - 14 : 0; if (TimeWarp.Level > 1 && ship != Hearing.Ship) return;
         // (a hundred blocks breaking at once are not a hundred sounds: four of a kind in a tenth of a second)
         if (after <= 0) { var (t, n) = lately.GetValueOrDefault(name); if (clock - t > .1) (t, n) = (clock, 0); if (++n > 4) return; lately[name] = (t, n); }
         if (waiting.Count > 300) return; d.Take(0); waiting.Add(new Waiting { D = d, P = ship != null ? ship.ToLocal(at) : at, Ship = ship, Air = air, Solid = solid, Speed = speed * (1 + d.Vary * (rnd.NextDouble() * 2 - 1)), Since = clock, After = after });
     }
     /// <summary>One of the screen: a click.</summary>
-    public static void Ui(string name) { if (!Mine || GameAssets.SoundReg.Find(name) is not { } d || d.Any(rnd) is not { } s) return; float v = Heard(SoundGroup.Screen) * .5f; Mixer.Start(s, false, v, v, 1, 20000); }
+    public static void Ui(string name) { if (!Mine || GameAssets.SoundReg.Event(name) is not { } d || d.Any(rnd) is not { } s) return; float v = Heard(SoundGroup.Screen) * .5f; Mixer.Start(s, false, v, v, 1, 20000); }
     /// <summary>To try one out: as it is, right here (the options).</summary>
     static Mixer.Voice tried; public static void Try(Sound d) { tried?.End(); if (!Mine) return; float v = Heard(d.Group) * (float)Hearing.Gain(Math.Clamp(d.Level, 70, 105)); tried = Mixer.Start(d.Any(rnd, true), d.Loop, v, v, 1, 20000); if (tried != null && d.Loop) tryTill = Environment.TickCount64 + 4000; } static long tryTill;
 
@@ -52,14 +53,14 @@ public static partial class Sounds
     public static (string name, double more, double speed) Named(int id, string what)
     {
         if (id <= 0 || id >= DEFS.Length || DEFS[id] is not { } d) return (null, 0, 1); if (d.Sounds.TryGetValue(what, out var own)) return (own, 0, 1); if (what is "use" or "run") return (null, 0, 1); if (what == "shut") return d.Sounds.TryGetValue("use", out own) ? (own, 0, .93) : (null, 0, 1);
-        if (!d.Sounds.TryGetValue("material", out var m)) return (null, 0, 1); if (GameAssets.SoundReg.Has($"{m}_{what}")) return ($"{m}_{what}", 0, 1); return what switch { "place" => ($"{m}_break", -5, 1.12), "hit" => ($"{m}_break", 8, .85), _ => ($"{m}_step", 0, 1) };
+        if (!d.Sounds.TryGetValue("material", out var m)) return (null, 0, 1); var R = GameAssets.SoundReg; if (R.Material(m, what) is { } its) return (its, 0, 1); return what switch { "place" => (R.Material(m, "break"), -5, 1.12), "hit" => (R.Material(m, "break"), 8, .85), _ => (R.Material(m, "step"), 0, 1) };
     }
-    public static void Of(int id, string what, V3 at, Vessel ship = null, double more = 0, double speed = 1) { if (!Mine) return; var (n, m, s) = Named(id, what); if (n != null) Play(n, at, GameAssets.SoundReg.Find(n).Level + m + more, ship, speed: s * speed); }
+    public static void Of(int id, string what, V3 at, Vessel ship = null, double more = 0, double speed = 1) { if (!Mine) return; var (n, m, s) = Named(id, what); if (n != null && GameAssets.SoundReg.Find(n) is { } d) Start(d, at, d.Level + m + more, ship, speed: s * speed); }
     /// <summary>The same at a cell.</summary>
     public static void Of(int id, string what, BlockPos p, double more = 0) { if (Mine && p.Loaded) Of(id, what, p.Center, p.Vessel, more); }
 
     /// <summary>Something struck: J of energy (a kilogram falling a metre is 10).</summary>
-    public static void Knock(int id, V3 at, double J, Vessel ship) { if (!Mine || J < .5) return; var (n, _, _) = Named(id, "hit"); if (n != null) { double l = Math.Min(150, 79 + 10 * Math.Log10(J)); Play(n, at, l, ship, l - 12, Math.Clamp(1.25 - .06 * Math.Log10(J), .55, 1.2)); } }
+    public static void Knock(int id, V3 at, double J, Vessel ship) { if (!Mine || J < .5) return; var (n, _, _) = Named(id, "hit"); if (n != null) { double l = Math.Min(150, 79 + 10 * Math.Log10(J)); Start(GameAssets.SoundReg.Find(n), at, l, ship, l - 12, Math.Clamp(1.25 - .06 * Math.Log10(J), .55, 1.2)); } }
 
     // ---------- as long as it is asked for
     static readonly Dictionary<long, (string n, V3 p, Vessel ship, double air, double solid, double speed, double till)> held = new();
@@ -71,16 +72,17 @@ public static partial class Sounds
         double x = M.Dot(from, C.rt) * side, a = (1 + .82 * x) * Math.PI / 4; return ((float)(gain * Math.Cos(a) * 1.414), (float)(gain * Math.Sin(a) * 1.414));
     }
     /// <summary>One that lasts, this frame: from there, so strong. shift: its pitch by how it moves (0: worked out here from how fast it comes nearer).</summary>
-    static void Hum(long key, string name, V3 at, Vessel ship, double air, double solid = 0, double speed = 1, double shift = 0)
+    static void Hum(long key, string name, V3 at, Vessel ship, double air, double solid = 0, double speed = 1, double shift = 0) => Hum(key, GameAssets.SoundReg.Event(name), at, ship, air, solid, speed, shift);
+    static void Hum(long key, Sound d, V3 at, Vessel ship, double air, double solid = 0, double speed = 1, double shift = 0)
     {
-        if (GameAssets.SoundReg.Find(name) is not { } d || !d.Loop) return; lasting.TryGetValue(key, out var l); if (l != null && l.D != d) { l.V?.End(); l = null; } double far = (at - Hearing.At).Len;
+        if (d is not { Loop: true }) return; lasting.TryGetValue(key, out var l); if (l != null && l.D != d) { l.V?.End(); l = null; } double far = (at - Hearing.At).Len;
         if (l == null) { if (air - 20 * Math.Log10(Math.Max(1, far)) < 5 && !(solid > 15 && ship == Hearing.Ship && ship != null)) return; lasting[key] = l = new Lasting { D = d }; } l.Seen = frame; var h = Hearing.Hear(at, ship, air, solid, ref l.Way, clock);
         if (shift <= 0) { shift = 1; if (!double.IsNaN(l.Far) && step > 1e-4 && ship != Hearing.Ship && TimeWarp.Level == 0) { double v = (far - l.Far) / step, c = Math.Max(100, Hearing.Speed); if (Math.Abs(v) < c) shift = Math.Clamp(1 - v / c, .5, 1.9); } } l.Far = far; l.Speed += (shift * speed - l.Speed) * (l.V == null ? 1 : Math.Min(1, step * 8)); Put(l, h);
     }
     /// <summary>One heard all round (the wind, the rain): how loud it is at the ears.</summary>
     static void Air(long key, string name, double db, double cut, double speed = 1, V3 from = default, double side = 0)
     {
-        if (GameAssets.SoundReg.Find(name) is not { } d || !d.Loop) return; if (!lasting.TryGetValue(key, out var l)) { if (db < 12) return; lasting[key] = l = new Lasting { D = d }; } l.Seen = frame; l.Speed = speed; Put(l, new(db, cut, from, side));
+        if (GameAssets.SoundReg.Event(name) is not { Loop: true } d) return; if (!lasting.TryGetValue(key, out var l)) { if (db < 12) return; lasting[key] = l = new Lasting { D = d }; } l.Seen = frame; l.Speed = speed; Put(l, new(db, cut, from, side));
     }
     static void Put(Lasting l, Hearing.Heard h)
     {

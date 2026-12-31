@@ -12,6 +12,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asset_editor as ae  # noqa: E402
 import block3d as b3  # noqa: E402
+import editor3d_tabs  # noqa: E402
 
 fails = 0
 def check(ok, what):
@@ -26,6 +27,16 @@ check(len(blocks) >= 128 and len(items) >= 133 and len(p.tex["entity"]) >= 30, f
       f"{len(p.extra['recipe'])} recipes, {len(p.extra['sound'])} sounds ({len(warnings)} notes)")
 snd = [f for s in p.extra["sound"] for f in s["files"]]
 check(len(snd) > 200 and all(os.path.exists(os.path.join(ae.GAME_ASSETS, *f.split("/"))) for f in snd) and not any("sound_definitions" in w for w in warnings), f"all {len(snd)} sound files are in Assets")
+# ---- which sound goes with what: every sound the game's code plays by name stands in the list, and none there is not played
+import glob, re  # noqa: E402
+code = "".join(open(f, encoding="utf-8").read() for d in ("Blocks", "Energy", "Entities", "Items", "Physics", "Sounds", "UI", "Vessels", "Worlds") for f in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", d, "**", "*.cs"), recursive=True))
+code = re.sub(r"///.*", "", code); played = {n for m in re.finditer(r"\b(?:Play|Hold|Ui|Hum|Air|Event)\((?:[^\"();]|\([^()]*\))*\"([a-z_]+)\"", code) for n in [m.group(1)]} | set(re.findall(r'"([a-z_]+)"', re.search(r"kindName = \{(.*?)\}", code).group(1)))
+events = {e["id_name"] for e in p.extra["event"]}
+check(played == events and len(events) > 30, f"the {len(events)} things the game makes a sound for are all in the list of sound uses (not in it: {sorted(played - events)}, never played: {sorted(events - played)})")
+import game_tabs as gt  # noqa: E402
+game = lambda f, w: re.findall(r'"([a-z]*)"', re.search(w + r" = \{(.*?)\}", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Items", f), encoding="utf-8").read()).group(1))
+check(game("Digging.cs", "Kinds") == gt.TOOLS and game("Digging.cs", "Grades") == gt.GRADES and game("Crafting.cs", "Stations") == editor3d_tabs.STATIONS, "tools, grades and stations are the game's")
+check(gt.seconds(blocks["iron_ore"]) is None and gt.seconds(blocks["iron_ore"], "pickaxe", "stone", 4) < 2 and gt.seconds(blocks["stone"]) == 4, "the Breaking table's seconds: iron ore not by hand, stone in 4")
 tex = lambda tid: p.tex["block"][tid]["img"] if tid in p.tex["block"] else None
 
 # ---- the 3D rules match the game

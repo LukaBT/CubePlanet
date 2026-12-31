@@ -84,6 +84,8 @@ public sealed class BlockDefinition
     /// <summary>connect_solid (default true): "connecting" blocks also join full solid cubes (fences do, cables and pipes don't).</summary>
     public bool ConnectSolid = true;
     public double Emissive, Hardness = 1;
+    /// <summary>Which tool breaks it quickly ("": none does), the least grade of it that breaks it at all (0: a bare hand), and what can be made standing at it ("workbench", "anvil"; see <see cref="Digging"/>, <see cref="Crafting"/>).</summary>
+    public string Tool = "", Station = ""; public int Needs;
     /// <summary>How long it burns (s; 0: it doesn't) and how easily it catches (0 to 1).</summary>
     public double BurnSeconds, BurnCatches;
     /// <summary>"light_level" (0..15): the block light it gives off aboard a vessel (VesselLight), one less a block; "ring_sky": a ring's sky
@@ -189,7 +191,9 @@ public sealed class BlockDefinition
         b.RenderLayer = Str(e, D + "render.layer", b.Model == "cube" ? "opaque" : b.Model == "liquid" ? "liquid" : "cutout");
         b.ConnectGroup = Str(e, D + "render.connect_group"); b.Sway = Str(e, D + "render.sway", "none");
         b.LightLevel = Math.Clamp((int)Num(e, D + "light_level"), 0, 15); b.RingSky = Bool(e, D + "ring_sky", false);
-        b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.BurnSeconds = Num(e, D + "burns.seconds"); b.BurnCatches = Num(e, D + "burns.catches"); b.Mass = Num(e, D + "mass");
+        b.Emissive = Num(e, D + "render.emissive"); b.CastsShadow = Bool(e, D + "render.casts_shadow", true); b.Hardness = Num(e, D + "hardness", 1); b.Tool = Str(e, D + "tool"); b.Needs = Array.IndexOf(Digging.Grades, Str(e, D + "needs")); b.Station = Str(e, D + "station");
+        if (Array.IndexOf(Digging.Kinds, b.Tool) < 0) throw new InvalidDataException($"{file}: block {b.FullName}: unknown tool '{b.Tool}' (pickaxe, axe, shovel)"); if (b.Needs < 0 || b.Needs > 0 && b.Tool.Length == 0) throw new InvalidDataException($"{file}: block {b.FullName}: \"needs\" is one of stone, iron, steel, and there has to be a \"tool\""); if (b.Station.Length > 0 && Array.IndexOf(Crafting.Stations, b.Station) < 1) throw new InvalidDataException($"{file}: block {b.FullName}: unknown station '{b.Station}'");
+        b.BurnSeconds = Num(e, D + "burns.seconds"); b.BurnCatches = Num(e, D + "burns.catches"); b.Mass = Num(e, D + "mass");
         b.AirtightSet = Get(e, D + "airtight") is { ValueKind: JsonValueKind.True or JsonValueKind.False }; b.Airtight = Bool(e, D + "airtight");
         b.DragSet = Get(e, D + "drag_cd") is { ValueKind: JsonValueKind.Number }; b.DragCd = Num(e, D + "drag_cd", 1.05); b.Displaces = Num(e, D + "displaces", -1);
         b.CrashSet = Get(e, D + "crash_speed") is { ValueKind: JsonValueKind.Number }; b.CrashSpeed = Num(e, D + "crash_speed", 10); b.Blast = Num(e, D + "blast", 0);

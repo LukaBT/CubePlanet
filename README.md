@@ -142,6 +142,17 @@ stops the game with a message naming the file and the problem, and so does an un
   of each shape are state_overrides. **Fences** (`behavior: connecting`, `connects_to: ["fence"]`): `north` / `east` / `south` / `west`
   arms towards fences and full solid blocks. The **bed** has a solid mattress and legs at the outer corners.
 
+## Creative and Progress worlds (2026-12-31, Worlds/Progress.cs, Items/Digging.cs, Items/Crafting.cs, UI/CraftPanel.cs)
+A new world is played in one of two ways, picked where it is made. **Creative**: everything is free, as ever. **Progress**: one starts with bare hands, on a world with plants.
+* **Breaking takes time**: `hardness` (stone 1) x 4 s by hand, divided by the speed of the right tool (`tool`: pickaxe, axe, shovel). `needs` (stone, iron, steel): the least grade that breaks it at all; without it the screen says
+  what it takes. What one breaks goes into the pockets (what does not fit falls), and placing uses it up. Batteries and tanks are put down empty; no flying by oneself, no free camera, no teleporting, no filling up for nothing.
+* **Tools** are items with `"tool": {"kind", "grade", "speed"}`: stone x4, iron x6, steel x9; the electric drill and the chainsaw x14.
+* **Making things**: the blocks key opens the inventory with a list of all that can be made in place of the creative window: what one can make now first, each with what it takes (green: one has it). Click: one, shift and click: a
+  stack. A **workbench** and an **anvil** within 4 blocks add theirs; a right click on them opens the same list. Recipes: `"type": "crafting"` in recipe_definitions.txt; `#planks` means any item with that group tag. None makes mass.
+* **What next**: one line says the next step, from the first tree to the assembler, which builds the other machines. It never stops one from doing something else.
+* The furnace melts copper, tin, lead and gold ore too (less than the smelter gets out); lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
+* Benches: `--progress`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. ProgressTest plays the way from nothing to iron tools by clicks and checks that all of it can be reached from nothing.
+
 ## Block state, items, windows, behaviours
 * **State** (`properties.instance_state`, see `Blocks/StateSchema.cs`): booleans, strings with `values` and integers with `min` / `max` are packed
   into one 16-bit word per block (checked at load; 0 = every field at its default, so chunks without state allocate nothing); inventories,

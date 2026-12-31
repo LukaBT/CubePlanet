@@ -1739,6 +1739,18 @@
     },
     {
       "name": "fire_7"
+    },
+    {
+      "name": "torch_stick"
+    },
+    {
+      "name": "torch_flame"
+    },
+    {
+      "name": "workbench_top"
+    },
+    {
+      "name": "workbench_side"
     }
   ]
 }

@@ -17,6 +17,7 @@ from PIL import Image, ImageTk
 
 import block3d
 import editor3d_tabs
+import game_tabs
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PROJECTS_DIR = os.path.join(ROOT, "projects")
@@ -39,7 +40,7 @@ TEXTURE_KINDS = ("block", "item", "entity")
 def tex_folder(k): return k + "_textures"
 
 # files beyond the original 7 (Cube Planet phase 4): optional when loading, always written by Save / Export
-EXTRA_FILES = {"recipe": ("recipe_definitions.txt", "recipes"), "sound": ("sound_definitions.txt", "sounds"),
+EXTRA_FILES = {"recipe": ("recipe_definitions.txt", "recipes"), "sound": ("sound_definitions.txt", "sounds"), "material": ("sound_definitions.txt", "materials"), "event": ("sound_definitions.txt", "events"),
                "entity": ("entity_definitions.txt", "entities")}
 GAME_ASSETS = os.path.normpath(os.path.join(ROOT, "..", "Assets"))  # the game's Assets folder when the editor sits in the CubePlanet repo
 
@@ -406,7 +407,7 @@ class Project:
         self.s = copy.deepcopy(DEFAULT_SETTINGS)
         self.tex = {"item": {}, "block": {}, "entity": {}}  # id -> {"name", "img"} (ids are the editor's handles; files use names)
         self.defs = {"item": {}, "block": {}, "ui": {}}  # id -> definition dict
-        self.extra = {"recipe": [], "sound": [], "entity": []}  # lists of definition dicts (recipe / sound / entity files)
+        self.extra = {"recipe": [], "sound": [], "material": [], "event": [], "entity": []}  # lists of definition dicts (recipe / sound / entity files)
         self.stale = {"item": set(), "block": set(), "entity": set()}  # (old project format) texture IDs whose PNG file must be deleted
 
     # --- geometry of atlases
@@ -650,9 +651,9 @@ class Project:
             data = {key: [self.block_tex_names(self.defs[kind][i]) if kind == "block" else self.defs[kind][i] for i in sorted(self.defs[kind])]}
             with open(j(kind + "_definitions"), "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
-        for kind, (fn, key) in EXTRA_FILES.items():
+        for fn in dict.fromkeys(f for f, _ in EXTRA_FILES.values()):  # (a file may hold several lists: sounds, materials, events)
             with open(os.path.join(directory, fn), "w", encoding="utf-8") as f:
-                json.dump({key: self.extra[kind]}, f, indent=2, ensure_ascii=False)
+                json.dump({key: self.extra[kind] for kind, (g, key) in EXTRA_FILES.items() if g == fn}, f, indent=2, ensure_ascii=False)
 
 
 def load_texture_folders(p, directory, warnings):
@@ -768,7 +769,7 @@ def load_project(directory):
                 raw = f.read()
             if raw.strip():
                 try:
-                    p.extra[kind] = [d for d in extract_defs(loads_tolerant(raw), key) if isinstance(d, dict)]
+                    data = loads_tolerant(raw); p.extra[kind] = [d for d in extract_defs(data, key) if isinstance(d, dict)] if not isinstance(data, dict) or key in data or "type" in data else []
                 except ValueError as e:
                     raise ValueError(f"{fn}: {e}")
     gone = [f for s in p.extra["sound"] for f in s.get("files") or [] if not os.path.exists(os.path.join(directory, *str(f).split("/")))]
@@ -1730,10 +1731,10 @@ class App(tk.Tk):
         self.tabs = [TextureEditor(self.nb, self, "item"), TextureEditor(self.nb, self, "block"), TextureEditor(self.nb, self, "entity"),
                      DefEditor(self.nb, self, "item"), DefEditor(self.nb, self, "block"),
                      editor3d_tabs.BlockDesigner(self.nb, self), DefEditor(self.nb, self, "ui"),
-                     editor3d_tabs.sounds_tab(self.nb, self), editor3d_tabs.recipes_tab(self.nb, self),
+                     game_tabs.BreakingTab(self.nb, self), editor3d_tabs.sounds_tab(self.nb, self), game_tabs.SoundUsesTab(self.nb, self), editor3d_tabs.recipes_tab(self.nb, self),
                      editor3d_tabs.EntitiesTab(self.nb, self), SettingsTab(self.nb, self)]
         for title, w in zip(("Item Textures", "Block Textures", "Entity Textures", "Item Definitions", "Block Definitions", "Block 3D",
-                             "UI Definitions", "Sounds", "Recipes", "Entities", "Project Settings"), self.tabs):
+                             "UI Definitions", "Breaking", "Sounds", "Sound uses", "Recipes", "Entities", "Project Settings"), self.tabs):
             self.nb.add(w, text=title)
         self.nb.bind("<<NotebookTabChanged>>", self.on_tab)
         if select is not None:

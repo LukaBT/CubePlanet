@@ -47,13 +47,46 @@ public sealed class Sound
 
 /// <summary>
 /// Every sound from sound_definitions.txt, by its name: {"sounds": [{"id": 1, "id_name": "stone_step", "group": "blocks", "level": 59, "files": ["sounds/blocks/stone_step_1.wav", ...]}]} (SOUNDS.md). Blocks say in properties.definition.sounds
-/// what they are made of ("material": a step on it is "metal_step", breaking it "metal_break"), and what else they sound like ("use", "shut", "run", or a break, place or step of their own). The files are read when they are first heard,
+/// what they are made of ("material": its step and break stand in the list "materials"); what else happens in the game stands in the list "events". Blocks also say, and what else they sound like ("use", "shut", "run", or a break, place or step of their own). The files are read when they are first heard,
 /// and all of it again whenever one of them is saved while the game runs.
 /// </summary>
 public sealed class SoundRegistry
 {
     readonly Dictionary<string, Sound> byName = new(); public readonly List<Sound> All = new();
-    public SoundRegistry(IEnumerable<JsonElement> defs, string file)
+    /// <summary>What a material sounds like: "materials": [{"id_name": "stone", "step", "break", "place", "hit"}], each a sound's name. place and hit may be left out.</summary>
+    readonly Dictionary<string, Dictionary<string, string>> materials = new();
+    /// <summary>Something the game itself makes a sound for: "events": [{"id_name": "dock", "about": "Ships docking", "sound": "dock"}] (sound "": none). Lasts: it goes on, so its sound has to go round ("loop").</summary>
+    public sealed record Happening(string IdName, string About, bool Lasts, string Sound);
+    public readonly List<Happening> Events = new(); readonly Dictionary<string, Sound> eventSound = new();
+    public IEnumerable<string> Materials => materials.Keys;
+    /// <summary>The sound for something that happens in the game (Sounds.Play, Hold): the one the list gives it; a sound of that name when it is not in the list.</summary>
+    public Sound Event(string name) => name == null ? null : eventSound.TryGetValue(name, out var s) ? s : Find(name);
+    /// <summary>A material's sound for "step", "break", "place", "hit", or null.</summary>
+    public string Material(string m, string what) => materials.TryGetValue(m, out var d) && d.TryGetValue(what, out var n) ? n : null;
+    static SoundRegistry Read()
+    {
+        string path = PathOf(AssetPaths.SoundDefinitions), file = AssetPaths.SoundDefinitions; if (!File.Exists(path)) throw new FileNotFoundException("Asset file missing: " + path);
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }); List<JsonElement> L(string k) => Get(doc.RootElement, k) is { ValueKind: JsonValueKind.Array } a ? a.EnumerateArray().Select(e => e.Clone()).ToList() : new();
+            return new SoundRegistry(L("sounds"), file, L("materials"), L("events"));
+        }
+        catch (JsonException e) { throw new InvalidDataException($"{file}: invalid JSON (line {e.LineNumber + 1}): {e.Message}", e); }
+    }
+    public SoundRegistry(IEnumerable<JsonElement> defs, string file, IEnumerable<JsonElement> mats = null, IEnumerable<JsonElement> events = null) : this(defs, file)
+    {
+        foreach (var e in mats ?? Array.Empty<JsonElement>())
+        {
+            string m = Str(e, "id_name"); var d = new Dictionary<string, string>(); foreach (string w in new[] { "step", "break", "place", "hit" }) if (Str(e, w) is { Length: > 0 } n) d[w] = Has(n) ? n : throw new InvalidDataException($"{file}: material '{m}': there is no sound '{n}'");
+            if (m.Length == 0 || !d.ContainsKey("step") || !d.ContainsKey("break")) throw new InvalidDataException($"{file}: material '{m}' needs a \"step\" and a \"break\""); if (!materials.TryAdd(m, d)) throw new InvalidDataException($"{file}: material '{m}' is there twice");
+        }
+        foreach (var e in events ?? Array.Empty<JsonElement>())
+        {
+            var h = new Happening(Str(e, "id_name"), Str(e, "about"), Get(e, "lasts") is { ValueKind: JsonValueKind.True }, Str(e, "sound")); var s = Find(h.Sound); if (h.Sound.Length > 0 && s == null) throw new InvalidDataException($"{file}: event '{h.IdName}': there is no sound '{h.Sound}'");
+            if (s != null && s.Loop != h.Lasts) throw new InvalidDataException($"{file}: event '{h.IdName}': '{h.Sound}' {(h.Lasts ? "is heard once and over, but this goes on: it needs a sound with \"loop\"" : "goes round and round, but this is heard once")}"); if (!eventSound.TryAdd(h.IdName, s)) throw new InvalidDataException($"{file}: event '{h.IdName}' is there twice"); Events.Add(h);
+        }
+    }
+    SoundRegistry(IEnumerable<JsonElement> defs, string file)
     {
         var ids = new HashSet<int>(); foreach (var e in defs)
         {
@@ -62,7 +95,7 @@ public sealed class SoundRegistry
     }
     public Sound Find(string name) => name != null && byName.TryGetValue(name, out var d) ? d : null;
     public bool Has(string name) => byName.ContainsKey(name);
-    public bool IsMaterial(string m) => Has(m + "_step") && Has(m + "_break");
+    public bool IsMaterial(string m) => materials.ContainsKey(m);
     /// <summary>Files it names that are not there.</summary>
     public IEnumerable<string> Missing() => All.SelectMany(s => s.Files).Where(f => !File.Exists(PathOf(f)));
 
@@ -88,7 +121,7 @@ public sealed class SoundRegistry
             }
             catch (IOException) { } return at;
     }
-    public static SoundRegistry Load() { seen = Newest(); var r = new SoundRegistry(DefinitionFile.Load(PathOf(AssetPaths.SoundDefinitions), "sounds"), AssetPaths.SoundDefinitions); foreach (var f in r.Missing()) Console.Error.WriteLine($"warning: {AssetPaths.SoundDefinitions}: there is no {f} (it is silent)"); return r; }
+    public static SoundRegistry Load() { seen = Newest(); var r = Read(); foreach (var f in r.Missing()) Console.Error.WriteLine($"warning: {AssetPaths.SoundDefinitions}: there is no {f} (it is silent)"); return r; }
     /// <summary>Each frame: once a second, was one of them saved? (Looked up on the side.) A mistake is told, and what there was stays.</summary>
     public static void Watch(double dt)
     {
@@ -96,7 +129,7 @@ public sealed class SoundRegistry
     }
     static void Again()
     {
-        try { GameAssets.SoundReg = new SoundRegistry(DefinitionFile.Load(PathOf(AssetPaths.SoundDefinitions), "sounds"), AssetPaths.SoundDefinitions); Sounds.Forget(); UI.Note($"Sounds read again: {GameAssets.SoundReg.All.Count}", 3); }
+        try { GameAssets.SoundReg = Read(); Sounds.Forget(); UI.Note($"Sounds read again: {GameAssets.SoundReg.All.Count}", 3); }
         catch (IOException) { seen = default; } // (still being written: the next second)
         catch (InvalidDataException x) { UI.Note(x.Message, 10); }
     }

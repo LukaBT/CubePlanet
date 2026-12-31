@@ -308,6 +308,36 @@
     },
     {
       "name": "lighter"
+    },
+    {
+      "name": "stick"
+    },
+    {
+      "name": "stone_pickaxe"
+    },
+    {
+      "name": "stone_axe"
+    },
+    {
+      "name": "stone_shovel"
+    },
+    {
+      "name": "iron_pickaxe"
+    },
+    {
+      "name": "iron_axe"
+    },
+    {
+      "name": "iron_shovel"
+    },
+    {
+      "name": "steel_pickaxe"
+    },
+    {
+      "name": "steel_axe"
+    },
+    {
+      "name": "steel_shovel"
     }
   ]
 }

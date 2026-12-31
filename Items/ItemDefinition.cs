@@ -18,6 +18,8 @@ public sealed class ItemDefinition
     public string PlacesBlock; // "namespace:id_name" or null
     public int PlacesBlockId;  // resolved by the registry (0 = none)
     public string Behavior = ""; public double FuelTime, Mass; public int Capacity;
+    /// <summary>A tool to break blocks with ("tool": {"kind": "pickaxe", "grade": "iron", "speed": 6}; see <see cref="Digging"/>): its kind ("": none), its grade (1 stone, 2 iron, 3 steel) and how many times as fast as a hand it is.</summary>
+    public string ToolKind = ""; public int ToolGrade; public double ToolSpeed = 1;
     public string[] Tags = Array.Empty<string>();
     public StateSchema State = new();
     public JsonElement Json;
@@ -43,6 +45,11 @@ public sealed class ItemDefinition
         if (it.Icon.Length > 0 && it.Icon != "model" && it.Icon != "sprite" && it.Icon != "texture") throw new InvalidDataException($"{file}: item {it.FullName}: unknown icon '{it.Icon}' (use model, sprite, texture)");
         it.IconState = Get(e, D + "icon_state") ?? default;
         it.Behavior = Str(e, D + "behavior"); it.FuelTime = Num(e, D + "fuel_time"); it.Capacity = (int)Num(e, D + "capacity"); it.Mass = Num(e, D + "mass");
+        if (Get(e, D + "tool") is { ValueKind: JsonValueKind.Object } tl)
+        {
+            it.ToolKind = Str(tl, "kind"); it.ToolGrade = Array.IndexOf(Digging.Grades, Str(tl, "grade")); it.ToolSpeed = Num(tl, "speed", 1);
+            if (it.ToolKind.Length == 0 || Array.IndexOf(Digging.Kinds, it.ToolKind) < 0) throw new InvalidDataException($"{file}: item {it.FullName}: unknown tool kind '{it.ToolKind}' (pickaxe, axe, shovel)"); if (it.ToolGrade < 0) throw new InvalidDataException($"{file}: item {it.FullName}: unknown tool grade (stone, iron, steel)");
+        }
         if (Get(e, "group_tags") is { ValueKind: JsonValueKind.Array } tags) it.Tags = tags.EnumerateArray().Select(t => t.GetString() ?? "").ToArray();
         it.State = StateSchema.Parse(Get(e, "properties.instance_state"), $"{file}: item {it.FullName}", 32);
         if (it.State.Entity.Count > 0) throw new InvalidDataException($"{file}: item {it.FullName}: item state can only hold packed fields (boolean, string with values, integer with min/max)");

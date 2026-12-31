@@ -34,12 +34,6 @@ FIELD_TYPES = ["boolean", "string", "integer", "number", "inventory"]
 SOUND_SLOTS = ["material", "break", "place", "step", "hit", "use", "shut", "run"]  # (see SOUNDS.md)
 
 
-def sound_materials(sounds):
-    """What a block can be made of: every X there is an X_step and an X_break of."""
-    names = {s.get("id_name", "") for s in sounds}
-    return sorted(n[:-5] for n in names if n.endswith("_step") and n[:-5] + "_break" in names)
-
-
 def box(x, y, z, w, h, d):
     return {"x": x, "y": y, "z": z, "w": w, "h": h, "d": d}
 

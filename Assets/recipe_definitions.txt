@@ -181,6 +181,1149 @@
         "count": 0.7
       },
       "time": 6
+    },
+    {
+      "type": "smelting",
+      "id_name": "copper_ingot_from_copper_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "copper_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "copper_ingot",
+        "count": 0.4
+      },
+      "time": 12
+    },
+    {
+      "type": "smelting",
+      "id_name": "copper_ingot_from_deepslate_copper_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "deepslate_copper_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "copper_ingot",
+        "count": 0.4
+      },
+      "time": 12
+    },
+    {
+      "type": "smelting",
+      "id_name": "tin_ingot_from_tin_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "tin_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "tin_ingot",
+        "count": 0.3
+      },
+      "time": 12
+    },
+    {
+      "type": "smelting",
+      "id_name": "lead_bullion_from_lead_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "lead_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "lead_bullion",
+        "count": 0.45
+      },
+      "time": 12
+    },
+    {
+      "type": "smelting",
+      "id_name": "silver_ingot_from_lead_bullion",
+      "input": {
+        "namespace": "base",
+        "id_name": "lead_bullion"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "silver_ingot",
+        "count": 0.4
+      },
+      "time": 12
+    },
+    {
+      "type": "smelting",
+      "id_name": "gold_ingot_from_gold_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "gold_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "gold_ingot",
+        "count": 1.2
+      },
+      "time": 12
+    },
+    {
+      "type": "smelting",
+      "id_name": "gold_ingot_from_deepslate_gold_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "deepslate_gold_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "gold_ingot",
+        "count": 1.2
+      },
+      "time": 12
+    },
+    {
+      "type": "crafting",
+      "id_name": "oak_planks",
+      "station": "hand",
+      "in": [
+        [
+          "oak_log",
+          2
+        ]
+      ],
+      "out": [
+        "oak_planks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stick",
+      "station": "hand",
+      "in": [
+        [
+          "#log",
+          1
+        ]
+      ],
+      "out": [
+        "stick",
+        8
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "workbench",
+      "station": "hand",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "stick",
+          4
+        ]
+      ],
+      "out": [
+        "workbench",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "torch",
+      "station": "hand",
+      "in": [
+        [
+          "stick",
+          4
+        ],
+        [
+          "coal",
+          1
+        ]
+      ],
+      "out": [
+        "torch",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "spruce_planks",
+      "station": "hand",
+      "in": [
+        [
+          "spruce_log",
+          2
+        ]
+      ],
+      "out": [
+        "spruce_planks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "acacia_planks",
+      "station": "hand",
+      "in": [
+        [
+          "acacia_log",
+          2
+        ]
+      ],
+      "out": [
+        "acacia_planks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "jungle_planks",
+      "station": "hand",
+      "in": [
+        [
+          "jungle_log",
+          2
+        ]
+      ],
+      "out": [
+        "jungle_planks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "cherry_planks",
+      "station": "hand",
+      "in": [
+        [
+          "cherry_log",
+          2
+        ]
+      ],
+      "out": [
+        "cherry_planks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "palm_planks",
+      "station": "hand",
+      "in": [
+        [
+          "palm_log",
+          2
+        ]
+      ],
+      "out": [
+        "palm_planks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "oak_planks_from_birch",
+      "station": "hand",
+      "in": [
+        [
+          "birch_log",
+          2
+        ]
+      ],
+      "out": [
+        "oak_planks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stone_pickaxe",
+      "station": "workbench",
+      "in": [
+        [
+          "#rock",
+          2
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "stone_pickaxe",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stone_axe",
+      "station": "workbench",
+      "in": [
+        [
+          "#rock",
+          2
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "stone_axe",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stone_shovel",
+      "station": "workbench",
+      "in": [
+        [
+          "#rock",
+          1
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "stone_shovel",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "iron_pickaxe",
+      "station": "anvil",
+      "in": [
+        [
+          "iron_ingot",
+          2
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "iron_pickaxe",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "iron_axe",
+      "station": "anvil",
+      "in": [
+        [
+          "iron_ingot",
+          2
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "iron_axe",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "iron_shovel",
+      "station": "anvil",
+      "in": [
+        [
+          "iron_ingot",
+          1
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "iron_shovel",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "steel_pickaxe",
+      "station": "anvil",
+      "in": [
+        [
+          "steel_ingot",
+          2
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "steel_pickaxe",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "steel_axe",
+      "station": "anvil",
+      "in": [
+        [
+          "steel_ingot",
+          2
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "steel_axe",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "steel_shovel",
+      "station": "anvil",
+      "in": [
+        [
+          "steel_ingot",
+          1
+        ],
+        [
+          "stick",
+          2
+        ]
+      ],
+      "out": [
+        "steel_shovel",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "furnace",
+      "station": "workbench",
+      "in": [
+        [
+          "#rock",
+          4
+        ]
+      ],
+      "out": [
+        "furnace",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "chest",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "chest",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "wooden_hoe",
+      "station": "workbench",
+      "in": [
+        [
+          "stick",
+          3
+        ]
+      ],
+      "out": [
+        "wooden_hoe",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "anvil",
+      "station": "workbench",
+      "in": [
+        [
+          "iron_ingot",
+          4
+        ]
+      ],
+      "out": [
+        "anvil",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bow",
+      "station": "workbench",
+      "in": [
+        [
+          "stick",
+          3
+        ],
+        [
+          "hide",
+          1
+        ]
+      ],
+      "out": [
+        "bow",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "arrow",
+      "station": "workbench",
+      "in": [
+        [
+          "stick",
+          1
+        ],
+        [
+          "feather",
+          1
+        ]
+      ],
+      "out": [
+        "arrow",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "red_bed",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ],
+        [
+          "hide",
+          2
+        ]
+      ],
+      "out": [
+        "red_bed",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "millstone",
+      "station": "workbench",
+      "in": [
+        [
+          "#rock",
+          2
+        ],
+        [
+          "stick",
+          4
+        ]
+      ],
+      "out": [
+        "millstone",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "oak_door",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "oak_door",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "ladder",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "ladder",
+        8
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "oak_fence",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "oak_fence",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "table",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "table",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "chair",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "chair",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bench",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "bench",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "desk",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "desk",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "wardrobe",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "wardrobe",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bookshelf",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "bookshelf",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "sign",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "sign",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "sign_post",
+      "station": "workbench",
+      "in": [
+        [
+          "#planks",
+          1
+        ]
+      ],
+      "out": [
+        "sign_post",
+        4
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "oak_stairs",
+      "station": "workbench",
+      "in": [
+        [
+          "oak_planks",
+          1
+        ]
+      ],
+      "out": [
+        "oak_stairs",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "oak_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "oak_planks",
+          1
+        ]
+      ],
+      "out": [
+        "oak_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "oak_vertical_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "oak_planks",
+          1
+        ]
+      ],
+      "out": [
+        "oak_vertical_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stone_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "stone",
+          1
+        ]
+      ],
+      "out": [
+        "stone_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stone_vertical_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "stone",
+          1
+        ]
+      ],
+      "out": [
+        "stone_vertical_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "cobblestone_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "cobblestone",
+          1
+        ]
+      ],
+      "out": [
+        "cobblestone_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "cobblestone_vertical_slab",
+      "station": "workbench",
+      "in": [
+        [
+          "cobblestone",
+          1
+        ]
+      ],
+      "out": [
+        "cobblestone_vertical_slab",
+        2
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stone_bricks",
+      "station": "workbench",
+      "in": [
+        [
+          "stone",
+          1
+        ]
+      ],
+      "out": [
+        "stone_bricks",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "stone_brick_stairs",
+      "station": "workbench",
+      "in": [
+        [
+          "stone_bricks",
+          1
+        ]
+      ],
+      "out": [
+        "stone_brick_stairs",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "cut_sandstone",
+      "station": "workbench",
+      "in": [
+        [
+          "sandstone",
+          1
+        ]
+      ],
+      "out": [
+        "cut_sandstone",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "window_glass",
+      "station": "workbench",
+      "in": [
+        [
+          "glass",
+          1
+        ]
+      ],
+      "out": [
+        "window_glass",
+        8
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "copper_coil",
+      "station": "workbench",
+      "in": [
+        [
+          "copper_rod",
+          7
+        ]
+      ],
+      "out": [
+        "copper_coil",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bearing",
+      "station": "workbench",
+      "in": [
+        [
+          "bronze_rod",
+          3
+        ]
+      ],
+      "out": [
+        "bearing",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "circuit_board",
+      "station": "workbench",
+      "in": [
+        [
+          "copper_rod",
+          2
+        ],
+        [
+          "gold_ingot",
+          1
+        ],
+        [
+          "silver_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "circuit_board",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bucket",
+      "station": "anvil",
+      "in": [
+        [
+          "iron_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "bucket",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "lighter",
+      "station": "anvil",
+      "in": [
+        [
+          "iron_ingot",
+          1
+        ],
+        [
+          "coal",
+          1
+        ]
+      ],
+      "out": [
+        "lighter",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "steel_ingot",
+      "station": "anvil",
+      "in": [
+        [
+          "iron_ingot",
+          4
+        ],
+        [
+          "coal",
+          2
+        ]
+      ],
+      "out": [
+        "steel_ingot",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bronze_ingot",
+      "station": "anvil",
+      "in": [
+        [
+          "copper_ingot",
+          7
+        ],
+        [
+          "tin_ingot",
+          1
+        ],
+        [
+          "coal",
+          2
+        ]
+      ],
+      "out": [
+        "bronze_ingot",
+        7
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "steel_plate",
+      "station": "anvil",
+      "in": [
+        [
+          "steel_ingot",
+          5
+        ]
+      ],
+      "out": [
+        "steel_plate",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "steel_rod",
+      "station": "anvil",
+      "in": [
+        [
+          "steel_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "steel_rod",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "copper_plate",
+      "station": "anvil",
+      "in": [
+        [
+          "copper_ingot",
+          5
+        ]
+      ],
+      "out": [
+        "copper_plate",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "copper_rod",
+      "station": "anvil",
+      "in": [
+        [
+          "copper_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "copper_rod",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bronze_plate",
+      "station": "anvil",
+      "in": [
+        [
+          "bronze_ingot",
+          5
+        ]
+      ],
+      "out": [
+        "bronze_plate",
+        1
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "bronze_rod",
+      "station": "anvil",
+      "in": [
+        [
+          "bronze_ingot",
+          1
+        ]
+      ],
+      "out": [
+        "bronze_rod",
+        3
+      ]
+    },
+    {
+      "type": "crafting",
+      "id_name": "assembler",
+      "station": "anvil",
+      "in": [
+        [
+          "copper_coil",
+          2
+        ],
+        [
+          "bearing",
+          2
+        ],
+        [
+          "circuit_board",
+          2
+        ],
+        [
+          "steel_plate",
+          6
+        ],
+        [
+          "steel_rod",
+          14
+        ]
+      ],
+      "out": [
+        "assembler",
+        1
+      ]
     }
   ]
 }

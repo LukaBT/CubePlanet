@@ -454,6 +454,20 @@
           "mode": "output_only"
         },
         {
+          "type": "button",
+          "id_name": "crank",
+          "text": "TURN IT BY HAND",
+          "action": "set:crank=1",
+          "position": {
+            "x": 56,
+            "y": 52
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
+        },
+        {
           "type": "ui_panel",
           "id_name": "player",
           "position": {
@@ -548,6 +562,20 @@
             "key": "output[1]"
           },
           "mode": "output_only"
+        },
+        {
+          "type": "button",
+          "id_name": "crank",
+          "text": "TURN IT BY HAND",
+          "action": "set:crank=1",
+          "position": {
+            "x": 56,
+            "y": 52
+          },
+          "size": {
+            "width": 96,
+            "height": 12
+          }
         },
         {
           "type": "ui_panel",

@@ -22,7 +22,8 @@ def _set(root, path, value):
     for part in parts[:-1]:
         if not isinstance(root.get(part), dict): root[part] = {}
         root = root[part]
-    if value is None: root.pop(parts[-1], None)
+    if value is None:
+        root.pop(parts[-1], None)
     else: root[parts[-1]] = value
 
 
@@ -85,6 +86,8 @@ class BlockDesigner(ttk.Frame):
             var = tk.BooleanVar(value=dflt); self.chk[key] = (var, dflt)
             ttk.Checkbutton(rf, text=label, variable=var, command=lambda k=key: self.changed(k)).grid(row=1, column=2 + i, padx=4, sticky="w")
 
+        bkf = ttk.LabelFrame(mid, text="Breaking (hardness: 1 is stone, 4 s by hand; tool: the quick one; needs: the least grade; all blocks as a table: the Breaking tab)"); bkf.pack(fill="x", pady=4)
+        combo(bkf, "hardness", "hardness", ["0.03", "0.15", "0.4", "0.7", "1", "1.5", "3"], 0, 0, 10, readonly=False); combo(bkf, "tool", "tool", ["", "pickaxe", "axe", "shovel"], 0, 2, 10); combo(bkf, "needs", "needs", ["", "stone", "iron", "steel"], 0, 4, 10)
         phf = ttk.LabelFrame(mid, text="Physical (vessels; airtight: the material holds air, the faces its collision boxes cover seal)"); phf.pack(fill="x", pady=4)
         combo(phf, "mass", "mass (kg)", [], 0, 0, 10, readonly=False)
         self.v_air = tk.BooleanVar(value=True)
@@ -141,7 +144,7 @@ class BlockDesigner(ttk.Frame):
         for i in self.ids: self.lb.insert("end", f"{i:5d}  {self.p.defs['block'][i]['id_name']}")
         self.v["ui_id"]["values"] = [""] + [d["id_name"] for _, d in sorted(self.p.defs["ui"].items())]
         sounds = [""] + [s.get("id_name", "") for s in self.p.extra["sound"]]
-        for slot in b3.SOUND_SLOTS: self.v["sounds." + slot]["values"] = [""] + b3.sound_materials(self.p.extra["sound"]) if slot == "material" else sounds
+        for slot in b3.SOUND_SLOTS: self.v["sounds." + slot]["values"] = [""] + [m["id_name"] for m in self.p.extra["material"]] if slot == "material" else sounds  # (which sound goes with a material: the Sound uses tab)
         if self.cur in self.ids: self.lb.selection_set(self.ids.index(self.cur)); self.load()
         elif self.ids: self.cur = self.ids[0]; self.lb.selection_set(0); self.load()
 
@@ -185,7 +188,11 @@ class BlockDesigner(ttk.Frame):
                 except ValueError: val = 0.0
                 _set(pd, key, val or None)
             elif key == "attach": _set(pd, key, val or None)
-            elif key in ("mass", "drag_cd", "crash_speed"):
+            elif key in ("tool", "needs"):
+                _set(pd, key, val or None)
+                if key == "tool" and not val: _set(pd, "needs", None); self.v["needs"].set("")
+                elif key == "needs" and val and not pd.get("tool"): _set(pd, "tool", "pickaxe"); self.v["tool"].set("pickaxe")  # (the game asks for a tool with it)
+            elif key in ("mass", "drag_cd", "crash_speed", "hardness"):
                 try: _set(pd, key, float(val) if float(val) != int(float(val)) else int(float(val)))
                 except ValueError: _set(pd, key, None)
             elif key.startswith("sounds.") or key in ("behavior", "render.connect_group"): _set(pd, key, val or None)
@@ -407,14 +414,55 @@ def sounds_tab(master, app):
                    "Sound (blocks reference id_name in properties.definition.sounds)", extra=("Play (again: its next file)", play))
 
 
+STATIONS = ["hand", "workbench", "anvil"]  # the game's Crafting.Stations
+
+
+class RecipesTab(ListTab):
+    """Furnace recipes and what is made by hand, at the workbench or the anvil. What a thing takes is typed as "1 #planks, 4 stick" (# and a word: any item with that group tag)."""
+    def on_select(self):
+        super().on_select()
+        if self.cur is None: return
+        d = self.items[self.cur]; self.vars["in"].set(self.words(d.get("in", []))); self.vars["out"].set(self.words([d["out"]]) if d.get("out") else "")
+    @staticmethod
+    def words(l): return ", ".join(f"{q[1] if len(q) > 1 else 1} {q[0]}" for q in l)
+    def read(self, text):
+        out = []; names = {d["id_name"] for d in self.app.project.defs["item"].values()}; tags = {t for d in self.app.project.defs["item"].values() for t in d.get("group_tags", [])}
+        for part in filter(None, (q.strip() for q in text.split(","))):
+            w = part.split(); n, c = (w[1], w[0]) if len(w) == 2 else (w[0], "1")
+            if not c.isdigit() or int(c) < 1: raise ValueError(f"'{part}': write a number and an item, such as 4 stick")
+            if (n[1:] not in tags) if n.startswith("#") else n not in names: raise ValueError(f"There is no item{' with the group tag' if n.startswith('#') else ''} '{n.lstrip('#')}'")
+            out.append([n, int(c)])
+        return out
+    def new(self):
+        name = simpledialog.askstring("New", "id_name:", parent=self)
+        if not name: return
+        ns = self.app.project.s["namespace"]; by_hand = messagebox.askyesno("New recipe", "Is it made by hand, at the workbench or the anvil? (No: in a furnace)", parent=self)
+        self.items.append({"type": "crafting", "id_name": name, "station": "workbench", "in": [["stick", 1]], "out": ["stick", 1]} if by_hand else {"type": "smelting", "id_name": name, "input": {"namespace": ns, "id_name": ""}, "output": {"namespace": ns, "id_name": "", "count": 1}, "time": 10})
+        self.app.dirty = True; self.refresh(); self.lb.selection_set(len(self.items) - 1); self.on_select()
+    def apply(self):
+        if self.cur is None: return
+        d = self.items[self.cur]; v = {k: x.get().strip() for k, x in self.vars.items()}; ns = self.app.project.s["namespace"]; names = {q["id_name"] for q in self.app.project.defs["item"].values()}
+        try:
+            if v["type"] == "crafting":
+                ins, out = self.read(v["in"]), self.read(v["out"])
+                if not ins or len(out) != 1 or out[0][0].startswith("#"): raise ValueError("It takes one thing or more, and makes one thing")
+                if v["station"] not in STATIONS: raise ValueError(f"The station is one of {', '.join(STATIONS)}")
+                n = {"type": "crafting", "id_name": v["id_name"], "station": v["station"], "in": ins, "out": out[0]}
+            else:
+                for k in ("input.id_name", "output.id_name"):
+                    if v[k] not in names: raise ValueError(f"There is no item '{v[k]}'")
+                num = lambda t: int(float(t)) if float(t) == int(float(t)) else float(t)
+                n = {"type": "smelting", "id_name": v["id_name"], "input": {"namespace": ns, "id_name": v["input.id_name"]}, "output": {"namespace": ns, "id_name": v["output.id_name"], "count": num(v["output.count"] or 1)}, "time": num(v["time"] or 10)}
+        except ValueError as e: messagebox.showinfo("Recipe", str(e)); return
+        d.clear(); d.update(n); self.app.dirty = True; self.refresh(); self.lb.selection_set(self.cur); self.on_select()
+    def label(self, d): return f"{d.get('station', 'furnace')[:9]:9} {d.get('id_name', '?')}"
+
+
 def recipes_tab(master, app):
     items = lambda p: sorted(d["id_name"] for d in p.defs["item"].values())
-    def new(p, name): return {"type": "smelting", "id_name": name, "input": {"namespace": p.s["namespace"], "id_name": ""}, "output": {"namespace": p.s["namespace"], "id_name": "", "count": 1}, "time": 10}
-    t = ListTab(master, app, "recipe", [("type", "type", ["smelting"]), ("id_name", "id_name", None), ("input.id_name", "input item", items),
-                                         ("output.id_name", "output item", items), ("output.count", "output count", None), ("time", "time (seconds)", None)], new,
-                "Recipe (smelting; fuel = an item's fuel_time)")
-    t.label = lambda d: f"{d.get('type', '?')[:5]} {d.get('id_name', '?')}"
-    t.refresh(); return t
+    return RecipesTab(master, app, "recipe", [("type", "type", ["smelting", "crafting"]), ("id_name", "id_name", None), ("station", "crafting: made at", STATIONS), ("in", "crafting: takes (1 #planks, 4 stick)", None), ("out", "crafting: makes (1 workbench)", None),
+                      ("input.id_name", "furnace: input item", items), ("output.id_name", "furnace: output item", items), ("output.count", "furnace: output count", None), ("time", "furnace: time (seconds)", None)], None,
+                      "Recipe (smelting: a furnace, its fuel is an item's fuel_time; crafting: by hand, at the workbench or the anvil, in Progress worlds)")
 
 
 ENTITY_BEHAVIORS = ["", "player", "item", "projectile", "animal"]  # the game's EntityDefinition.Behaviors

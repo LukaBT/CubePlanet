@@ -58,7 +58,7 @@ public static partial class UI
     /// <summary>Straight there: alone, or with the ship one sits in.</summary>
     static void MapTeleport(FcBox a, PlanetDef d)
     {
-        if (startScreen) return; void Act(bool ship) { ToggleMap(); Travel.Want(d, ship); } if (Travel.HasShip) a.Buttons(("TELEPORT ME", false, () => Act(false)), ("TELEPORT WITH MY SHIP", false, () => Act(true))); else a.Buttons(("TELEPORT ME", false, () => Act(false)));
+        if (startScreen) return; void Act(bool ship) { ToggleMap(); if (!Progress.Not(NoTeleport)) Travel.Want(d, ship); } if (Travel.HasShip) a.Buttons(("TELEPORT ME", false, () => Act(false)), ("TELEPORT WITH MY SHIP", false, () => Act(true))); else a.Buttons(("TELEPORT ME", false, () => Act(false)));
     }
     static double SystemKm() => mSystem.Count == 0 ? AUkm : mSystem.Where(b => !b.Def.Little).Select(b => b.Def.Distance).DefaultIfEmpty(1).Max() * AUkm;
     /// <summary>A star goes into the middle: its planets and moons with it.</summary>

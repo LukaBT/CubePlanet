@@ -52,6 +52,13 @@ public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad, 
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public (int x, int y, int z)[] Ports(BlockEntity e) => ports;
     ProcRecipe Job(BlockEntity e) => Processing.Job(e, SpecOf(e.BlockId).Recipes);
+    /// <summary>What one turn of the crank by hand is worth (E; a small crusher's batch takes 120): slow, but it needs nothing else.</summary>
+    public const double Turn = 12;
+    public override void UiSet(BlockEntity e, string key, double v)
+    {
+        if (key != "crank") { base.UiSet(e, key, v); return; } var r = Job(e); if (r == null) { UI.Note("There is nothing in it to work on, or its output is full", 2); return; }
+        double was = e.Num("input_power"); Work(e, Turn / .1, .1); e.SetNum("input_power", was); Sounds.Of(e.BlockId, "hit", e.Pos, 6);
+    }
     public double Wants(BlockEntity e) => Job(e) != null ? SpecOf(e.BlockId).Power : 0;
     public void Work(BlockEntity e, double power, double dt)
     {

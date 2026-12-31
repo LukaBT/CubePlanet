@@ -24,7 +24,9 @@
       "id_name": "stone",
       "id": 2,
       "name": "Stone",
-      "group_tags": [],
+      "group_tags": [
+        "rock"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -60,7 +62,9 @@
       "id_name": "oak_log",
       "id": 4,
       "name": "Oak Log",
-      "group_tags": [],
+      "group_tags": [
+        "log"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -475,7 +479,9 @@
       "id_name": "birch_log",
       "id": 27,
       "name": "Birch Log",
-      "group_tags": [],
+      "group_tags": [
+        "log"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -494,7 +500,9 @@
       "id_name": "spruce_log",
       "id": 28,
       "name": "Spruce Log",
-      "group_tags": [],
+      "group_tags": [
+        "log"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -513,7 +521,9 @@
       "id_name": "jungle_log",
       "id": 29,
       "name": "Jungle Log",
-      "group_tags": [],
+      "group_tags": [
+        "log"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -532,7 +542,9 @@
       "id_name": "acacia_log",
       "id": 30,
       "name": "Acacia Log",
-      "group_tags": [],
+      "group_tags": [
+        "log"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -551,7 +563,9 @@
       "id_name": "oak_planks",
       "id": 31,
       "name": "Oak Planks",
-      "group_tags": [],
+      "group_tags": [
+        "planks"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -570,7 +584,9 @@
       "id_name": "spruce_planks",
       "id": 32,
       "name": "Spruce Planks",
-      "group_tags": [],
+      "group_tags": [
+        "planks"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -589,7 +605,9 @@
       "id_name": "acacia_planks",
       "id": 33,
       "name": "Acacia Planks",
-      "group_tags": [],
+      "group_tags": [
+        "planks"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -608,7 +626,9 @@
       "id_name": "jungle_planks",
       "id": 34,
       "name": "Jungle Planks",
-      "group_tags": [],
+      "group_tags": [
+        "planks"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -627,7 +647,9 @@
       "id_name": "cobblestone",
       "id": 35,
       "name": "Cobblestone",
-      "group_tags": [],
+      "group_tags": [
+        "rock"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -645,7 +667,9 @@
       "id_name": "mossy_cobblestone",
       "id": 36,
       "name": "Mossy Cobblestone",
-      "group_tags": [],
+      "group_tags": [
+        "rock"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1203,7 +1227,9 @@
       "id_name": "deepslate",
       "id": 66,
       "name": "Deepslate",
-      "group_tags": [],
+      "group_tags": [
+        "rock"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1509,7 +1535,9 @@
       "id_name": "basalt",
       "id": 83,
       "name": "Basalt",
-      "group_tags": [],
+      "group_tags": [
+        "rock"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1635,7 +1663,9 @@
       "id_name": "cherry_log",
       "id": 90,
       "name": "Cherry Log",
-      "group_tags": [],
+      "group_tags": [
+        "log"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1654,7 +1684,9 @@
       "id_name": "cherry_planks",
       "id": 91,
       "name": "Cherry Planks",
-      "group_tags": [],
+      "group_tags": [
+        "planks"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1673,7 +1705,9 @@
       "id_name": "palm_log",
       "id": 92,
       "name": "Palm Log",
-      "group_tags": [],
+      "group_tags": [
+        "log"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -1692,7 +1726,9 @@
       "id_name": "palm_planks",
       "id": 93,
       "name": "Palm Planks",
-      "group_tags": [],
+      "group_tags": [
+        "planks"
+      ],
       "properties": {
         "definition": {
           "stack_size": 64,
@@ -3257,7 +3293,12 @@
         "definition": {
           "stack_size": 1,
           "behavior": "drill",
-          "mass": 3.5
+          "mass": 3.5,
+          "tool": {
+            "kind": "pickaxe",
+            "grade": "steel",
+            "speed": 14
+          }
         },
         "instance_state": {
           "charge": {
@@ -3280,7 +3321,12 @@
         "definition": {
           "stack_size": 1,
           "behavior": "chainsaw",
-          "mass": 6
+          "mass": 6,
+          "tool": {
+            "kind": "axe",
+            "grade": "steel",
+            "speed": 14
+          }
         },
         "instance_state": {
           "charge": {
@@ -9332,6 +9378,256 @@
           "stack_size": 1,
           "behavior": "lighter",
           "mass": 0.05
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "stick",
+      "id": 546,
+      "name": "Stick",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "fuel_time": 1,
+          "mass": 1
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "stone_pickaxe",
+      "id": 547,
+      "name": "Stone Pickaxe",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3,
+          "tool": {
+            "kind": "pickaxe",
+            "grade": "stone",
+            "speed": 4
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "stone_axe",
+      "id": 548,
+      "name": "Stone Axe",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3,
+          "tool": {
+            "kind": "axe",
+            "grade": "stone",
+            "speed": 4
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "stone_shovel",
+      "id": 549,
+      "name": "Stone Shovel",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3,
+          "tool": {
+            "kind": "shovel",
+            "grade": "stone",
+            "speed": 4
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "iron_pickaxe",
+      "id": 550,
+      "name": "Iron Pickaxe",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3.5,
+          "tool": {
+            "kind": "pickaxe",
+            "grade": "iron",
+            "speed": 6
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "iron_axe",
+      "id": 551,
+      "name": "Iron Axe",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3.5,
+          "tool": {
+            "kind": "axe",
+            "grade": "iron",
+            "speed": 6
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "iron_shovel",
+      "id": 552,
+      "name": "Iron Shovel",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3.5,
+          "tool": {
+            "kind": "shovel",
+            "grade": "iron",
+            "speed": 6
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "steel_pickaxe",
+      "id": 553,
+      "name": "Steel Pickaxe",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3.5,
+          "tool": {
+            "kind": "pickaxe",
+            "grade": "steel",
+            "speed": 9
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "steel_axe",
+      "id": 554,
+      "name": "Steel Axe",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3.5,
+          "tool": {
+            "kind": "axe",
+            "grade": "steel",
+            "speed": 9
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "steel_shovel",
+      "id": 555,
+      "name": "Steel Shovel",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 1,
+          "mass": 3.5,
+          "tool": {
+            "kind": "shovel",
+            "grade": "steel",
+            "speed": 9
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "torch",
+      "id": 556,
+      "name": "Torch",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "torch"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "workbench",
+      "id": 557,
+      "name": "Workbench",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "workbench"
+          }
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "anvil",
+      "id": 558,
+      "name": "Anvil",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "anvil"
+          }
         },
         "instance_state": {}
       }

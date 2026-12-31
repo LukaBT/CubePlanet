@@ -31,7 +31,7 @@ public static class PlayScript
     static readonly HashSet<Keys> held = new();
     static (double p, double r, double y)? stick;
     public static bool Active => steps.Count > 0;
-    public static bool Quit, Pressing; static (double x, double y, bool held)? mouse; static bool was;
+    public static bool Quit, Pressing, Digs; static (double x, double y, bool held)? mouse; static bool was;
     /// <summary>The script's pointer instead of the real one.</summary>
     public static void Pointer() { if (mouse is not { } m) return; UI.mx = m.x; UI.my = m.y; UI.down = m.held; if (m.held && !was) UI.clicked = true; was = m.held; }
 
@@ -241,6 +241,9 @@ public static class PlayScript
                 case "break": { var kv = arg.Split(','); if (Vessels.All.FirstOrDefault(o => o.Name == kv[0]) is { } bv2) { var n = kv.Skip(1).Select(int.Parse).ToArray(); int was2 = bv2.Get(n[0], n[1], n[2]); VesselEditing.Break(bv2, n[0], n[1], n[2]); Say(el, $"broke {DEFS[was2]?.IdName ?? "nothing"} of {kv[0]}"); } break; } // (break=Vessel,x,y,z: as a player does)
                 case "view": { var kv = arg.Split(','); if (Vessels.All.FirstOrDefault(o => o.Name == kv[0]) is { } wv) { var n = Nums(string.Join(',', kv.Skip(1))); V3 e2 = wv.ToWorld(new V3(n[0], n[1], n[2])); PlayerPhysics.P.on = false; (C.x, C.y, C.z) = (e2.X, e2.Y, e2.Z); C.u = M.Nrm(e2); C.f = M.Nrm(wv.ToWorld(new V3(n[3], n[4], n[5])) - e2); } Say(el, "view " + arg); break; } // (view=Vessel,from x,y,z,to x,y,z: the free camera there)
                 case "tanks": foreach (var r in GasRooms.All.Values.Where(r => r.Propellant)) Say(el, $"tank y {r.BottomY} to {r.BottomY + (r.LayerY?.Length ?? 0)}: {r.Free:0} m3, {DEFS[r.Holds]?.IdName} {r.Water:0} units to {r.SurfaceY:0.0}, {r.Bar:0.00} bar, {r.Outside:0.00} outside{(r.Leaking ? $", open: {string.Join(" ", r.HoleCells?.Select(h => $"{h.X},{h.Y},{h.Z}") ?? Array.Empty<string>())}" : "")}; {Pouring.InAir} lumps falling, {Pouring.Landed:0} units landed, {Pouring.Lost:0} boiled in the air, {Particles.Count} bits"); break;
+                case "dig": Digs = arg != "off"; break; // (the left button held)
+                case "give": { var kv = arg.Split(','); PlayerInventory.Add(new ItemStack(GameAssets.ItemReg.Id(kv[0]), kv.Length > 1 ? int.Parse(kv[1]) : 1)); break; } // (give=item,n)
+                case "have": Say(el, $"NEXT {Progress.Next} | " + string.Join(", ", PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(s => s is { IsEmpty: false }).Select(s => s.ToString()))); break;
                 case "slot": PlayerInventory.Selected = int.Parse(arg); break;
                 case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;
                 case "log": Say(el, $"{arg} note: {UI.NoteText}"); break;

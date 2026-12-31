@@ -36,6 +36,14 @@ A rocket and a footstep are some 130 dB apart, more than loudspeakers do: 10 dB 
 
 In time warp only one's own ship is heard.
 
+## Which sound goes with what
+
+`Assets/sound_definitions.txt` has three lists; the asset editor's **Sound uses** tab shows them as tables, with a button to hear each:
+
+* `sounds`: the sounds and their files (below).
+* `materials`: what each material sounds like, `{"id_name": "stone", "step": "stone_step", "break": ..., "place": ..., "hit": ...}`. A block says what it is made of (`"material"` in its `sounds`), and may have a step, break, place, hit, use, shut or run of its own.
+* `events`: everything the game itself makes a sound for, `{"id_name": "dock", "about": "Ships docking", "sound": "dock"}`; `"sound": ""`: none; `"lasts"`: it goes on, so its sound has to `loop`. The code names the event (`Sounds.Play("dock", at)`); test_editor.py checks that the list and the code have the same.
+
 ## The file
 
 ```json
