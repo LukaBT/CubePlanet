@@ -40,7 +40,63 @@
         "id_name": "iron_ingot",
         "count": 0.4
       },
-      "time": 6
+      "time": 1
+    },
+    {
+      "type": "smelting",
+      "id_name": "copper_ingot_from_crushed_copper_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "crushed_copper_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "copper_ingot",
+        "count": 0.04
+      },
+      "time": 1
+    },
+    {
+      "type": "smelting",
+      "id_name": "tin_ingot_from_crushed_tin_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "crushed_tin_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "tin_ingot",
+        "count": 0.03
+      },
+      "time": 1
+    },
+    {
+      "type": "smelting",
+      "id_name": "lead_bullion_from_crushed_lead_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "crushed_lead_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "lead_bullion",
+        "count": 0.045
+      },
+      "time": 1
+    },
+    {
+      "type": "smelting",
+      "id_name": "gold_ingot_from_crushed_gold_ore",
+      "input": {
+        "namespace": "base",
+        "id_name": "crushed_gold_ore"
+      },
+      "output": {
+        "namespace": "base",
+        "id_name": "gold_ingot",
+        "count": 0.12
+      },
+      "time": 1
     },
     {
       "type": "smelting",

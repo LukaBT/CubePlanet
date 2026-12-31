@@ -150,7 +150,7 @@ A new world is played in one of two ways, picked where it is made. **Creative**:
 * **Making things**: the blocks key opens the inventory with a list of all that can be made in place of the creative window: what one can make now first, each with what it takes (green: one has it). Click: one, shift and click: a
   stack. A **workbench** and an **anvil** within 4 blocks add theirs; a right click on them opens the same list. Recipes: `"type": "crafting"` in recipe_definitions.txt; `#planks` means any item with that group tag. None makes mass.
 * **What next**: one line says the next step, from the first tree to the assembler, which builds the other machines. It never stops one from doing something else.
-* The furnace melts copper, tin, lead and gold ore too (less than the smelter gets out); lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
+* The furnace melts copper, tin, lead and gold ore too, whole or (a little more metal) crushed, and gets less out than the smelter; lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
 * Benches: `--progress`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. ProgressTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
 
 ## Block state, items, windows, behaviours
