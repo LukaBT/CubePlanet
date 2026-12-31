@@ -1,7 +1,7 @@
 namespace CubePlanet;
 
 /// <summary>
-/// Breaking a block in a <see cref="Progress"/> world: it takes as long as the block is hard ("hardness": stone is 1) and the tool is slow. Each block says which tool is quick with it ("tool": pickaxe, axe, shovel; none: all the
+/// Breaking a block in a <see cref="GameMode"/> world: it takes as long as the block is hard ("hardness": stone is 1) and the tool is slow. Each block says which tool is quick with it ("tool": pickaxe, axe, shovel; none: all the
 /// same) and, if bare hands are not enough, the least grade that breaks it at all ("needs": stone, iron, steel). Items that are tools say "tool": {"kind", "grade", "speed" (how many times as fast as a hand)}.
 /// All of it stands in block_definitions.txt and item_definitions.txt; the asset editor's Breaking tab shows it as a table.
 /// </summary>
@@ -26,10 +26,10 @@ public static class Digging
     /// <summary>How far one is with the block being broken (0..1; under 0: none), for the bar on the screen.</summary>
     public static double Share => need > 0 && Clock - seen < .3 ? Math.Clamp((done + Clock - seen) / need, 0, 1) : -1;
     public static void Stop() { need = 0; done = 0; at = 0; }
-    /// <summary>The left button is held on a block (asked some times a second): true once it breaks. In a creative world at once.</summary>
+    /// <summary>The left button is held on a block (asked some times a second): true once it breaks. In creative at once.</summary>
     public static bool Through(BlockPos p)
     {
-        if (!Progress.On) return true; int id = p.Id; if (id <= 0) return false; double now = Clock, gone = now - seen; var held = PlayerInventory.Held; double s = Seconds(id, held, out string why);
+        if (!GameMode.Survival) return true; int id = p.Id; if (id <= 0) return false; double now = Clock, gone = now - seen; var held = PlayerInventory.Held; double s = Seconds(id, held, out string why);
         if (why != null) { Stop(); UI.Note(why, 2); return false; }
         if (p.Key != at || id != block || gone > .4 || gone < 0) { at = p.Key; block = id; done = 0; gone = 0; hit = 0; } seen = now; need = s; done += gone; if (s < .05) { Stop(); return true; }
         if (done >= s) { Stop(); return true; }

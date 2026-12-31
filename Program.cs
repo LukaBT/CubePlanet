@@ -4,7 +4,7 @@ public static class Program
 {
     public static int Msaa = -1; // -1 = use the settings value
     /// <summary>--energy N, --heat N: a new world's multipliers; -1: what the start screen says.</summary>
-    public static int WeatherArg = -1; /** <summary>--progress: the bench's new world is one to start in with bare hands.</summary> */ public static bool ProgressArg = Environment.GetCommandLineArgs().Contains("--progress"); public static double Energy = -1, Heat = -1;
+    public static int WeatherArg = -1; /** <summary>--survival: the bench's new world is one to start in with bare hands.</summary> */ public static bool SurvivalArg = Environment.GetCommandLineArgs().Contains("--survival"); public static double Energy = -1, Heat = -1;
     /// <summary>--planet earth | mars | ... | universe | universe:star:planet: the planet of a new world (Universe.Find).</summary>
     public static PlanetDef PlanetArg;
     public static readonly List<string> Overrides = new(); public static bool SyncMesh, BenchEdits, EditSync, ForceDx, ForceVk, BenchLeave; public static double Hour = -1, Yaw, Pitch, Up, TurnAt = -1; // bench camera: --hour 18 --yaw 90 --pitch -20 // --syncmesh: mesh on the main thread (debug)

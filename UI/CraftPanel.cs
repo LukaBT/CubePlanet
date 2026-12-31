@@ -1,7 +1,7 @@
 namespace CubePlanet;
 
 /// <summary>
-/// What a <see cref="Progress"/> world shows: beside the inventory a list of what can be made (one row each: the thing, and what it takes, green when one has it), over it what to do next; and on the screen the bar of the block
+/// What the survival <see cref="GameMode"/> shows: beside the inventory a list of what can be made (one row each: the thing, and what it takes, green when one has it); and on the screen the bar of the block
 /// one is breaking.
 /// </summary>
 public static partial class UI
@@ -12,8 +12,6 @@ public static partial class UI
     {
         Rect(x0 - 2, y0 - 2, pw + 4, ph + 4, .55f, .55f, .6f, 1); Rect(x0, y0, pw, ph, .12f, .12f, .14f, .97f); double y = y0 + 4 * k, x = x0 + 4 * k, w = pw - 8 * k;
         if (NowMs - craftLook > 500) { craftLook = NowMs; var n = Crafting.Near(craftAt); if (!n.SetEquals(craftNear)) { craftNear = n; craftFor = null; } }
-        // what to do next
-        if (Progress.Next is { } next) { var ls = Wrap("NEXT: " + next, (int)((w - 6 * k) / (GW * k * .62))); double h = ls.Count * 8 * k * .75 + 6 * k; Rect(x, y, w, h, .3f, .24f, .06f, 1); for (int i = 0; i < ls.Count; i++) Text(ls[i], x + 3 * k, y + 3 * k + i * 8 * k * .75, k * .62, cWarn.R, cWarn.G, cWarn.B); y += h + 3 * k; }
         // looking for something; only what can be made now, or all
         double bw = 58 * k, sw = w - bw - 3 * k; bool over = In(x, y, sw, 10 * k); if (clicked && In(x0, y0, pw, ph)) { searchFocus = over; if (over) clicked = false; }
         Rect(x, y, sw, 10 * k, 1, 1, 1, searchFocus ? .22f : over ? .14f : .08f); bool typed = search.Length > 0 || searchFocus; Text(typed ? search + (searchFocus ? "_" : "") : "WHAT DO YOU WANT TO MAKE?", x + 3 * k, y + 2.4 * k, k * .65, typed ? 1f : .6f, typed ? 1f : .6f, typed ? 1f : .65f);
@@ -52,11 +50,10 @@ public static partial class UI
         for (int i = 0; i < l.Count; i++) { bool last = i == l.Count - 1; var c = last ? cDim : l[i].Item2 ? cGood : cBad; Text(l[i].Item1, tx + 4 * ts, ty + 3 * ts + i * lh, ts, c.R, c.G, c.B); }
     }
 
-    /// <summary>In the middle of the screen how far one is with the block one breaks; over the hotbar what to do next, as long as there is something.</summary>
+    /// <summary>In the middle of the screen how far one is with the block one breaks.</summary>
     static void DrawDigging()
     {
-        if (!Progress.On || screen != null || settingsOpen || Pilot.Seated) return; if (Digging.Share is >= 0 and var q) { double w = 44 * S, h = 4 * S, x = (W - w) / 2, y = H / 2.0 + 14 * S; Rect(x - S, y - S, w + 2 * S, h + 2 * S, 0, 0, 0, .65f); Rect(x, y, w * q, h, 1, 1, 1, .95f); }
-        if (toastT <= 0 && Progress.Next is { } next) { double sc = Math.Max(1, S * .8); var ls = Wrap("NEXT: " + next, (int)(W * .5 / (GW * sc))); for (int i = 0; i < ls.Count; i++) { double tw = TextW(ls[i], sc), y = H - 66 * S + (i - ls.Count) * 10 * sc; Rect((W - tw) / 2 - 4 * sc, y - 2 * sc, tw + 8 * sc, 10 * sc, 0, 0, 0, .5f); Text(ls[i], W / 2.0, y, sc, cWarn.R, cWarn.G, cWarn.B, 1, true); } }
+        if (!GameMode.Survival || screen != null || settingsOpen || Pilot.Seated) return; if (Digging.Share is >= 0 and var q) { double w = 44 * S, h = 4 * S, x = (W - w) / 2, y = H / 2.0 + 14 * S; Rect(x - S, y - S, w + 2 * S, h + 2 * S, 0, 0, 0, .65f); Rect(x, y, w * q, h, 1, 1, 1, .95f); }
     }
     /// <summary>Self-test hook: a click on what makes this (shift: a whole stack).</summary>
     public static bool TestCraft(string item, bool many = false) { craftNear = Crafting.Near(craftAt); var r = GameAssets.RecipeReg.Crafts.FirstOrDefault(c => GameAssets.ItemReg.Get(c.Out).IdName == item && craftNear.Contains(c.Station) && Crafting.Can(c)); return r != null && Crafting.Make(r, many ? 64 : 1, out _) > 0; }

@@ -53,6 +53,7 @@ public static partial class UI
         Rect(panelX, top, panelW, ph, 0, 0, 0, .8f);
         scrollY = M.Clamp(scrollY - scroll * 24, 0, Math.Max(0, contentH - ph)); scroll = 0; sy0 = top + 6 - scrollY; wid = 0; double startY = sy0;
         Head("SETTINGS  (ESC: CLOSE)"); if (Btn("Video, mouse, keys, game", "OPTIONS AND KEYS")) { OpenOptions(); return; }
+        if (Btn("Game mode", GameMode.Name)) GameMode.Set(!GameMode.Survival);
         Check("VSync ON/OFF  (F10)", ref SET.vsync);
         Slider("Render distance", ref SET.rd, 2, 12, 1); Slider("LOD detail", ref SET.lod, .3, 3, .1); Check("Distant terrain (LOD)", ref SET.lodOn); Check("Fine distant terrain (a little slower)", ref SET.lodnear);
         Check("Outside view turns with the ship", ref SET.camship);
@@ -98,7 +99,7 @@ public static partial class UI
         if (Btn("Display", "FULLSCREEN")) OnFullscreen?.Invoke();
         if (World.Started && OnLeave != null && Btn(WorldSave.Current != null ? "Leave world (saves it)" : "Leave world (not saved)", "TO MAIN MENU")) { OnLeave(); return; }
         if (WorldSave.Current != null && Btn("World: " + WorldSave.CurrentName, "SAVE NOW")) { try { WorldSave.Save(); Note("World saved", 2); } catch (Exception ex) { Note("Saving failed: " + ex.Message, 6); } }
-        if (Btn("Mode", PlayerPhysics.P.on ? "PLAYER" : "FREE CAMERA")) PlayerPhysics.SetMode(!PlayerPhysics.P.on);
+        if (Btn("You are", PlayerPhysics.P.on ? "PLAYER" : "FREE CAMERA")) PlayerPhysics.SetMode(!PlayerPhysics.P.on);
         string[] help = { "WASD MOVE, SPACE JUMP (DOUBLE TAP = FLY)", "CTRL / DOUBLE TAP W SPRINT, SHIFT SNEAK/DOWN", "WHEEL OR 1-9,0 HOTBAR, LMB BREAK, RMB PLACE (BUCKET: SCOOP / POUR)", "MMB PICK BLOCK, V PLAYER/FREE CAM, F FLY", "O ORBIT VIEW, E BLOCK PALETTE, F10 VSYNC, F11 FULLSCREEN", "ESC OR TAB = THIS MENU. CLICK WORLD TO RESUME." };
         foreach (var l in help) { Text(l, panelX + 8, sy0, S * .75, .6f, .7f, .8f); sy0 += 9 * S; }
         contentH = sy0 - startY + 12;

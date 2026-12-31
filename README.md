@@ -142,16 +142,15 @@ stops the game with a message naming the file and the problem, and so does an un
   of each shape are state_overrides. **Fences** (`behavior: connecting`, `connects_to: ["fence"]`): `north` / `east` / `south` / `west`
   arms towards fences and full solid blocks. The **bed** has a solid mattress and legs at the outer corners.
 
-## Creative and Progress worlds (2026-12-31, Worlds/Progress.cs, Items/Digging.cs, Items/Crafting.cs, UI/CraftPanel.cs)
-A new world is played in one of two ways, picked where it is made. **Creative**: everything is free, as ever. **Progress**: one starts with bare hands, on a world with plants.
+## Game modes: creative and survival (2026-12-31, Worlds/GameMode.cs, Items/Digging.cs, Items/Crafting.cs, UI/CraftPanel.cs)
+Picked for a new world, and changed at any time (Esc, GAME MODE: the pockets stay as they are). **Creative**: everything is free. **Survival**: a new world begins with bare hands, on a planet with plants. No hunger, no health.
 * **Breaking takes time**: `hardness` (stone 1) x 4 s by hand, divided by the speed of the right tool (`tool`: pickaxe, axe, shovel). `needs` (stone, iron, steel): the least grade that breaks it at all; without it the screen says
   what it takes. What one breaks goes into the pockets (what does not fit falls), and placing uses it up. Batteries and tanks are put down empty; no flying by oneself, no free camera, no teleporting, no filling up for nothing.
 * **Tools** are items with `"tool": {"kind", "grade", "speed"}`: stone x4, iron x6, steel x9; the electric drill and the chainsaw x14.
 * **Making things**: the blocks key opens the inventory with a list of all that can be made in place of the creative window: what one can make now first, each with what it takes (green: one has it). Click: one, shift and click: a
   stack. A **workbench** and an **anvil** within 4 blocks add theirs; a right click on them opens the same list. Recipes: `"type": "crafting"` in recipe_definitions.txt; `#planks` means any item with that group tag. None makes mass.
-* **What next**: one line says the next step, from the first tree to the assembler, which builds the other machines. It never stops one from doing something else.
 * The furnace melts copper, tin, lead and gold ore too, whole or (a little more metal) crushed, and gets less out than the smelter; lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
-* Benches: `--progress`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. ProgressTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
+* Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
 
 ## Block state, items, windows, behaviours
 * **State** (`properties.instance_state`, see `Blocks/StateSchema.cs`): booleans, strings with `values` and integers with `min` / `max` are packed
@@ -919,7 +918,7 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   recipe of real parts (coils in motors and generators, bearings in what turns, a circuit board in what is electric; lead plates in
   batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the
   electrolysis cell), the rest steel plates and rods up to the machine's mass (never less: no recipe makes mass); cables and pipes several
-  at a time. 196 recipes: every machine, vehicle and ship part. (In Progress worlds it is what builds the machines; houses and furniture are made by hand at the workbench.)
+  at a time. 196 recipes: every machine, vehicle and ship part. (In survival it is what builds the machines; houses and furniture are made by hand at the workbench.)
 * **Uses**: plates (1/16 block of metal) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 531 kg, bronze 550 kg,
   copper 560 kg, lead 709 kg; rods of aluminium, titanium, steel, copper, bronze, brass. **Aluminium cable**: same current as copper, 1.6
   times the loss, a third of the mass (4 kg a block; real overhead lines are aluminium for that reason).

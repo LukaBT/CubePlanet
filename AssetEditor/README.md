@@ -74,7 +74,7 @@ Top level: `type` "block", `namespace`, `id_name`, `id`, `name`, `stateless`, `g
 | `connect_solid` | `true` (default, fences) / `false` (cables, pipes): whether connecting blocks join any full solid cube |
 | `geometry.collision`, `geometry.selection` = `"boxes"` | collide / select with the visible boxes of the current state (cables, pipes) |
 | group tags `energy`, `energy_cable`, `water_pipe` | `energy`: cables connect to it; `energy_cable`: carries energy between machines; `water_pipe`: pipes connect to it and carry water for turbines / pumps |
-| `hardness`, `tool`, `needs` | how long it takes to break in a Progress world (1: stone, 4 s by hand), the quick tool (`pickaxe`, `axe`, `shovel`), the least grade that breaks it (`stone`, `iron`, `steel`) |
+| `hardness`, `tool`, `needs` | how long it takes to break in survival (1: stone, 4 s by hand), the quick tool (`pickaxe`, `axe`, `shovel`), the least grade that breaks it (`stone`, `iron`, `steel`) |
 | `station` | `workbench` / `anvil`, with behavior `station`: what can be made standing at it |
 | `render.layer` | `opaque` (hides neighbour faces) / `cutout` / `translucent` / `liquid` |
 | `render.connect_group` | faces between equal groups are hidden (`leaves`, `glass`, `ice`, any name) |

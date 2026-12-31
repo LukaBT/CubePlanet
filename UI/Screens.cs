@@ -38,7 +38,7 @@ public static partial class UI
     /// <summary>Text of a recipe grid's search box and whether it takes the keyboard.</summary>
     public static string recipeSearch = ""; public static bool recipeSearchFocus; static bool gridDrag;
 
-    /// <summary>The player's inventory; in a <see cref="Progress"/> world with what can be made (CraftPanel.cs). station: the workbench or anvil one clicked.</summary>
+    /// <summary>The player's inventory; in a <see cref="GameMode"/> world with what can be made (CraftPanel.cs). station: the workbench or anvil one clicked.</summary>
     public static void OpenInventory(BlockPos? station = null)
     {
         settingsOpen = false; craftAt = station; craftLook = 0; craftFor = null; craftTop = 0; search = ""; searchFocus = false;
@@ -58,7 +58,7 @@ public static partial class UI
     }
     public static void CloseScreen()
     {
-        if (cursor != null && !cursor.IsEmpty) { PlayerInventory.Add(cursor); if (Progress.On && !cursor.IsEmpty) Entities.DropAt(new V3(C.x, C.y, C.z), new[] { cursor.Clone() }); } // (what does not fit: lost in a creative world, else on the ground)
+        if (cursor != null && !cursor.IsEmpty) { PlayerInventory.Add(cursor); if (GameMode.Survival && !cursor.IsEmpty) Entities.DropAt(new V3(C.x, C.y, C.z), new[] { cursor.Clone() }); } // (what does not fit: lost in creative, else on the ground)
         cursor = null; screen = null; searchFocus = false; numEdit = null; recipeSearchFocus = false; gridDrag = false; signEdit = null;
     }
     // ---------- writing on a sign: typing goes onto it (Enter: a new line, Backspace, Esc or E-less: Esc closes) ----------
@@ -312,7 +312,7 @@ public static partial class UI
         }
         if (clicked && numEdit != null) NumCommit(); // a click anywhere else sets what was typed
         Text(s.Title.ToUpperInvariant() + (numEdit != null ? "   (TYPE A NUMBER, ENTER: SET, ESC: CANCEL)" : "   (E / ESC: CLOSE)"), wx, wy - 10 * k, k * .7, .9f, .85f, .5f);
-        if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); if (Progress.On) DrawCraft(wx - pw, (H - ph) / 2, 210 * k, ph, k); else DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); DrawCarried(wx, wy + s.H * k + 5 * k, s.W * k, k); }
+        if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); if (GameMode.Survival) DrawCraft(wx - pw, (H - ph) / 2, 210 * k, ph, k); else DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); DrawCarried(wx, wy + s.H * k + 5 * k, s.W * k, k); }
         if (hover != null && (clicked || rclicked)) { SlotClick(s, hover, clicked); clicked = rclicked = false; }
         // tooltip and the stack on the mouse
         var hs = hover != null && hover.Index >= 0 ? hover.Store[hover.Index] : null;

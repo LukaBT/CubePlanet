@@ -261,7 +261,7 @@ public static class WorldSave
             ["snow"] = SnowCover.Save(), // how deep it lay in the chunks written with what lies in them
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // wind set in the settings (null = natural)
-            ["progress"] = Progress.Save(), // (null: a creative world)
+            ["survival"] = GameMode.Survival, // the game mode (false: creative)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
             ["block_ids"] = blocks, ["item_ids"] = items, ["entity_ids"] = EntitySave.IdTable(), ["entity_next_uid"] = Entities.NextUid,
             ["animal_clock"] = GameClock.Save(), // game days (animals' hunger and thirst)
@@ -363,7 +363,7 @@ public static class WorldSave
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         V3 Vec(JsonNode a) => new((double)a[0], (double)a[1], (double)a[2]);
         var cam = j["camera"]; var cp = Vec(cam["pos"]); C.x = cp.X; C.y = cp.Y; C.z = cp.Z; C.f = Vec(cam["forward"]); C.u = Vec(cam["up"]);
-        Progress.Load(j["progress"]); var pl = j["player"]; P.on = (bool)pl["on"]; P.fly = (bool)pl["fly"]; P.p = Vec(pl["pos"]); PlayerInventory.Selected = Math.Clamp((int)pl["selected"], 0, 9);
+        GameMode.Survival = (bool?)j["survival"] ?? j["progress"] != null; /* ("progress": worlds of 2026-12-31) */ var pl = j["player"]; P.on = (bool)pl["on"]; P.fly = (bool)pl["fly"]; P.p = Vec(pl["pos"]); PlayerInventory.Selected = Math.Clamp((int)pl["selected"], 0, 9);
         P.vh = new V3(); P.vu = 0; P.space = (bool?)pl["space"] ?? false; P.vel = pl["vel"] != null ? Vec(pl["vel"]) : new V3(); if (P.on) SyncCam();
         if (pl["ride"] is JsonObject rj && Vessels.ById((int)rj["vessel"]) is { } rv && P.on)
         {   // back aboard where they were

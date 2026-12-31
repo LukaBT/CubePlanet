@@ -1,8 +1,8 @@
 namespace CubePlanet;
 
 /// <summary>
-/// The player's items: a 10-slot hotbar (keys 1-9, 0 and the mouse wheel select) and 27 more slots. In a creative world placing blocks does
-/// not use them up and the E palette hands out any item; in a <see cref="Progress"/> world one starts with none, and each counts.
+/// The player's items: a 10-slot hotbar (keys 1-9, 0 and the mouse wheel select) and 27 more slots. In creative placing blocks does
+/// not use them up and the E palette hands out any item; in a <see cref="GameMode"/> world one starts with none, and each counts.
 /// </summary>
 public static class PlayerInventory
 {
@@ -33,18 +33,18 @@ public static class PlayerInventory
                 if (l[i] == null || l[i].IsEmpty) { int n = Math.Min(s.Count, s.MaxStack); l[i] = new ItemStack(s.Item, n, s.State); s.Count -= n; }
         return s.Count == 0;
     }
-    /// <summary>One of what is held was used up (not in a creative world).</summary>
-    public static void UseOne() { if (Progress.On && Held is { IsEmpty: false } h && --h.Count <= 0) Hotbar[Selected] = null; }
+    /// <summary>One of what is held was used up (not in creative).</summary>
+    public static void UseOne() { if (GameMode.Survival && Held is { IsEmpty: false } h && --h.Count <= 0) Hotbar[Selected] = null; }
     /// <summary>What a player's own hands break goes into the pockets; what does not fit stays in the list, and falls.</summary>
     public static bool Taking;
-    public static void Take(List<ItemStack> drops) { if (!Taking || !Progress.On) return; int n = drops.Count; foreach (var s in drops) { var d = s.Def; int had = s.Count; Add(s); if (s.Count < had && d != null) Progress.Got(d); } drops.RemoveAll(s => s.IsEmpty); if (drops.Count > 0 && n > 0) UI.Note("Your pockets are full", 2); }
+    public static void Take(List<ItemStack> drops) { if (!Taking || !GameMode.Survival) return; int n = drops.Count; foreach (var s in drops) Add(s); drops.RemoveAll(s => s.IsEmpty); if (drops.Count > 0 && n > 0) UI.Note("Your pockets are full", 2); }
     public static bool Empty => Hotbar.Concat(Main).All(s => s == null || s.IsEmpty);
     /// <summary>Throws everything away.</summary>
     public static void Clear() { Array.Clear(Hotbar); Array.Clear(Main); }
     /// <summary>Puts an item for a block into the selected slot (middle click), or selects the hotbar slot that already holds it.</summary>
     public static void PickBlock(int blockId)
     {
-        int item = GameAssets.ItemReg.ItemForBlock(blockId); if (item == 0) return; BlockKinds.Picked(blockId); if (Progress.On && !Hotbar.Any(s => s?.Item == item)) { int at = Array.FindIndex(Main, s => s is { IsEmpty: false } && s.Item == item); if (at >= 0) (Hotbar[Selected], Main[at]) = (Main[at], Hotbar[Selected]); return; } // (out of the pockets into the hand)
+        int item = GameAssets.ItemReg.ItemForBlock(blockId); if (item == 0) return; BlockKinds.Picked(blockId); if (GameMode.Survival && !Hotbar.Any(s => s?.Item == item)) { int at = Array.FindIndex(Main, s => s is { IsEmpty: false } && s.Item == item); if (at >= 0) (Hotbar[Selected], Main[at]) = (Main[at], Hotbar[Selected]); return; } // (out of the pockets into the hand)
         for (int i = 0; i < Hotbar.Length; i++) if (Hotbar[i] != null && Hotbar[i].Item == item) { Selected = i; return; }
         var d = GameAssets.ItemReg.Get(item); Hotbar[Selected] = new ItemStack(item, d.StackSize);
     }

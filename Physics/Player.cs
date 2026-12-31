@@ -56,7 +56,7 @@ public static class PlayerPhysics
     /// <summary>F / double Space: flying on or off (not in free fall: a note instead).</summary>
     public static void ToggleFly()
     {
-        if (!P.on || Progress.Not("There is no flying by yourself in this world: build something that flies")) return;
+        if (!P.on || GameMode.Not("No flying by yourself in survival: build something that flies")) return;
         if (P.space && PlanetBody.Surface < WeakG && P.p.Len < R + HMAX * 2 + 2000) { EndSpace(false); P.fly = true; return; } // (after a jump off a small moon)
         if (FreeFall && !P.fly) { UI.Note("No flying here: you float along" + (P.ride != null ? " with " + P.ride.Name : "") + " (W A S D / Space / Shift push you)", 3); return; }
         P.fly = !P.fly; P.vu = 0;
@@ -66,7 +66,7 @@ public static class PlayerPhysics
     /// in free flight: at the camera with the body's velocity; elsewhere at the camera, as always.</summary>
     public static void SetMode(bool on)
     {
-        if (!on && P.ready && Progress.Not("The free camera is for creative worlds")) return; P.on = on; if (!P.on || !P.ready) return;
+        if (!on && P.ready && GameMode.Not("The free camera is for the creative game mode")) return; P.on = on; if (!P.on || !P.ready) return;
         if (P.ride != null) Riding.FromCamera();
         else if (P.space) { P.p = new V3(C.x, C.y, C.z) - C.u * EYE; }
         else ToPlayer();

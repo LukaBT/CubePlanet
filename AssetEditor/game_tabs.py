@@ -61,7 +61,7 @@ class BreakingTab(ttk.Frame):
     """Hardness, tool and least grade of every block; under it the tools."""
     def __init__(self, master, app):
         super().__init__(master); self.app = app
-        ttk.Label(self, text="How long a block takes to break in a Progress world: hardness x 4 seconds by hand, divided by the speed of the right tool. Needs: the least grade that breaks it at all (empty: a bare hand). Hardness -1: never.").pack(anchor="w", padx=6, pady=4)
+        ttk.Label(self, text="How long a block takes to break in survival: hardness x 4 seconds by hand, divided by the speed of the right tool. Needs: the least grade that breaks it at all (empty: a bare hand). Hardness -1: never.").pack(anchor="w", padx=6, pady=4)
         self.t = Table(self, [("name", "Block", 220), ("material", "Material", 80), ("hardness", "Hardness", 70), ("tool", "Tool", 80), ("needs", "Needs", 70), ("hand", "By hand (s)", 90), ("stone", "Stone tool (s)", 90), ("iron", "Iron tool (s)", 90), ("steel", "Steel tool (s)", 90)], self.pick)
         self.t.pack(fill="both", expand=True, padx=6)
         f = ttk.LabelFrame(self, text="Set for all picked blocks (Ctrl or Shift and click: several)"); f.pack(fill="x", padx=6, pady=4); self.v = {k: tk.StringVar() for k in ("hardness", "tool", "needs")}

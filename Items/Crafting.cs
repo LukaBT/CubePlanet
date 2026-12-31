@@ -25,7 +25,7 @@ public sealed class CraftRecipe
     public double MassOut => Mass.OfItem(Out) * Count;
 }
 
-/// <summary>Making things out of the pockets into the pockets (<see cref="Progress"/> worlds): at once, wherever one is, or within a few steps of the station it takes.</summary>
+/// <summary>Making things out of the pockets into the pockets (<see cref="GameMode"/> worlds): at once, wherever one is, or within a few steps of the station it takes.</summary>
 public static class Crafting
 {
     public static readonly string[] Stations = { "hand", "workbench", "anvil" };
@@ -38,7 +38,7 @@ public static class Crafting
     /// <summary>The station block one opened, and those near enough: planet blocks round the feet, and that one wherever it is.</summary>
     public static HashSet<string> Near(BlockPos? opened)
     {
-        var l = new HashSet<string> { "hand" }; void At(BlockPos p) { if (p.Loaded && p.Id is > 0 and var id && DEFS[id]?.Station is { Length: > 0 } s && l.Add(s)) Progress.Note("@" + s); }
+        var l = new HashSet<string> { "hand" }; void At(BlockPos p) { if (p.Loaded && p.Id is > 0 and var id && DEFS[id]?.Station is { Length: > 0 } s) l.Add(s); }
         if (opened is { } o && (o.Center - new V3(C.x, C.y, C.z)).Len < Reach + 4) At(o); var P = PlayerPhysics.P;
         if (P.ride is { } v) { v.CellAtLocal(v.ToLocal(P.p), out int x, out int y, out int z); for (int dx = -Reach; dx <= Reach; dx++) for (int dy = -2; dy <= 2; dy++) for (int dz = -Reach; dz <= Reach; dz++) if (v.Get(x + dx, y + dy, z + dz) is > 0 and var id && DEFS[id]?.Station is { Length: > 0 }) At(v.At(x + dx, y + dy, z + dz)); }
         else if (BlockPos.TryAt(P.p.X, P.p.Y, P.p.Z, out var f)) for (int dx = -Reach; dx <= Reach; dx++) for (int dy = -2; dy <= 2; dy++) for (int dz = -Reach; dz <= Reach; dz++) if (f.TryOffset(dx, dy, dz, out var q)) At(q);
@@ -54,7 +54,7 @@ public static class Crafting
             var before = Pockets.Select(l => l.Select(s => s?.Clone()).ToArray()).ToArray(); foreach (var n in r.In) Take(n);
             if (!PlayerInventory.Add(new ItemStack(r.Out, r.Count))) { var now = Pockets; for (int i = 0; i < now.Length; i++) Array.Copy(before[i], now[i], now[i].Length); why = "Your pockets are full"; break; }
         }
-        if (made > 0) { Progress.Got(GameAssets.ItemReg.Get(r.Out)); Sounds.Ui("craft"); } return made;
+        if (made > 0) Sounds.Ui("craft"); return made;
     }
     static void Take(CraftRecipe.Need n)
     {
@@ -74,7 +74,7 @@ public sealed class StationBehavior : BlockBehavior
     public override bool Usable => true;
     public override bool OnUse(BlockPos p, int id, int state)
     {
-        if (!Progress.On) { UI.Note($"{DEFS[id].Name}: in a creative world everything is in the inventory already ({Keybinds.Name("blocks")})", 4); return true; }
+        if (!GameMode.Survival) { UI.Note($"{DEFS[id].Name}: in creative everything is in the inventory already ({Keybinds.Name("blocks")})", 4); return true; }
         UI.OpenInventory(p); return true;
     }
     public override string Describe(BlockEntity e) => "";

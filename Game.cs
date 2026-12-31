@@ -186,7 +186,7 @@ public class Game : GameWindow
         {
             WorldSave.WaitPending(); World.Leave(); WorldSave.Current = WorldSave.Home = null; WorldSave.CurrentName = null;
             UI.settingsOpen = false; UI.CloseScreen(); UI.CloseFlightComputer(); UI.mapOpen = false; UI.ToMenu(); UI.RefreshWorlds();
-            Progress.Begin(false); PlayerInventory.Init(); UI.Pick(2);
+            GameMode.Begin(false); PlayerInventory.Init(); UI.Pick(2);
             System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Interactive; Thread.CurrentThread.Priority = ThreadPriority.Normal;
         }));
         void Done(Exception e) { if (e != null) UI.Note("Saving failed: " + e.Message + ". You are still in the world", 8); else if (name != null) UI.Note($"Saved {name}", 3); UpdateCursor(); } // (keep playing rather than lose it)
@@ -211,7 +211,7 @@ public class Game : GameWindow
             var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad)); shown = planet ?? PlanetDef.Earth(rad, seed);
-            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Weather.Level = Program.WeatherArg >= 0 ? Program.WeatherArg : UI.weatherPick; Progress.Begin(Program.ProgressArg || Program.Bench <= 0 && UI.progressPick); Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, planet));
+            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Weather.Level = Program.WeatherArg >= 0 ? Program.WeatherArg : UI.weatherPick; GameMode.Begin(Program.SurvivalArg || Program.Bench <= 0 && UI.survivalPick); Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, planet));
             string name = UI.nameStr.Trim(), folder = null;
             if (Program.Bench <= 0)
             {
@@ -815,7 +815,7 @@ public class Game : GameWindow
         if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
         if (PlayScript.Digs) L = true; if (Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
-        Progress.Tick(dt); if (!L) Digging.Stop(); Sheets.Sneaking = sneak; UpT(9); if ((L || Rt) && editT <= 0) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
+        if (!L) Digging.Stop(); Sheets.Sneaking = sneak; UpT(9); if ((L || Rt) && editT <= 0) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }
         if (ChunkLoader.frameNo % 2 == 0) { Highlight.TG = BlockEditing.Raycast(PlayerPhysics.P.on ? 6 : 10); Vessels.Target(PlayerPhysics.P.on ? 6 : 10); }
         UpT(10);
 

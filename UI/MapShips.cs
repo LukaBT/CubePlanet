@@ -50,7 +50,7 @@ public static partial class UI
         foreach (var p in shFd.Props) if (p.Cap > 0) s.Row(p.Name.ToUpperInvariant() + (p.Thrusters ? " (THRUSTERS)" : ""), $"{Mass.Text(p.Kg)}, {p.Kg / p.Cap * 100:0}%", p.Kg / p.Cap < .1 ? cBad : null); int ports = VesselDocking.Ports(v).Count(); if (ports > 0) s.Row("DOCKING PORTS", $"{DockAutopilot.Free(v).Count} OF {ports} FREE"); s.Row("SEAT", Visit.HasSeat(v) ? "YES" : "NONE", Visit.HasSeat(v) ? null : cDim);
         return l;
     }
-    static void ShipGo(Vessel v, bool seat) { ToggleMap(); if (!Progress.Not(NoTeleport)) Visit.Want(v, seat); } internal const string NoTeleport = "No teleporting in this world: fly there";
+    static void ShipGo(Vessel v, bool seat) { ToggleMap(); if (!GameMode.Not(NoTeleport)) Visit.Want(v, seat); } internal const string NoTeleport = "No teleporting in survival: fly there";
 
     /// <summary>The ships drawn where they are: those that stand on the ground as squares, on the side one sees.</summary>
     static void ShipMarks()

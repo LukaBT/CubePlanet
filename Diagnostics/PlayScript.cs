@@ -243,7 +243,7 @@ public static class PlayScript
                 case "tanks": foreach (var r in GasRooms.All.Values.Where(r => r.Propellant)) Say(el, $"tank y {r.BottomY} to {r.BottomY + (r.LayerY?.Length ?? 0)}: {r.Free:0} m3, {DEFS[r.Holds]?.IdName} {r.Water:0} units to {r.SurfaceY:0.0}, {r.Bar:0.00} bar, {r.Outside:0.00} outside{(r.Leaking ? $", open: {string.Join(" ", r.HoleCells?.Select(h => $"{h.X},{h.Y},{h.Z}") ?? Array.Empty<string>())}" : "")}; {Pouring.InAir} lumps falling, {Pouring.Landed:0} units landed, {Pouring.Lost:0} boiled in the air, {Particles.Count} bits"); break;
                 case "dig": Digs = arg != "off"; break; // (the left button held)
                 case "give": { var kv = arg.Split(','); PlayerInventory.Add(new ItemStack(GameAssets.ItemReg.Id(kv[0]), kv.Length > 1 ? int.Parse(kv[1]) : 1)); break; } // (give=item,n)
-                case "have": Say(el, $"NEXT {Progress.Next} | " + string.Join(", ", PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(s => s is { IsEmpty: false }).Select(s => s.ToString()))); break;
+                case "have": Say(el, string.Join(", ", PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(s => s is { IsEmpty: false }).Select(s => s.ToString()))); break;
                 case "slot": PlayerInventory.Selected = int.Parse(arg); break;
                 case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;
                 case "log": Say(el, $"{arg} note: {UI.NoteText}"); break;

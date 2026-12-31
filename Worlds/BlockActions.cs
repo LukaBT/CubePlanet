@@ -2,7 +2,7 @@ namespace CubePlanet;
 
 /// <summary>
 /// Placing, breaking and using blocks the way a player does: facing from the look direction, multiblocks (every part must fit; breaking one
-/// part removes all), behaviour hooks, block entities and neighbour notifications. What placing costs is the player's business (<see cref="Progress.Placed"/>). Breaking drops
+/// part removes all), behaviour hooks, block entities and neighbour notifications. What placing costs is the player's business (<see cref="GameMode.Placed"/>). Breaking drops
 /// the block's items and everything its block entities held as item entities on the ground (<see cref="Entities"/>).
 /// </summary>
 public static class BlockActions

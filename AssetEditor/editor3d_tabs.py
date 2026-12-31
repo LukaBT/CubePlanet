@@ -462,7 +462,7 @@ def recipes_tab(master, app):
     items = lambda p: sorted(d["id_name"] for d in p.defs["item"].values())
     return RecipesTab(master, app, "recipe", [("type", "type", ["smelting", "crafting"]), ("id_name", "id_name", None), ("station", "crafting: made at", STATIONS), ("in", "crafting: takes (1 #planks, 4 stick)", None), ("out", "crafting: makes (1 workbench)", None),
                       ("input.id_name", "furnace: input item", items), ("output.id_name", "furnace: output item", items), ("output.count", "furnace: output count", None), ("time", "furnace: time (seconds)", None)], None,
-                      "Recipe (smelting: a furnace, its fuel is an item's fuel_time; crafting: by hand, at the workbench or the anvil, in Progress worlds)")
+                      "Recipe (smelting: a furnace, its fuel is an item's fuel_time; crafting: by hand, at the workbench or the anvil, in survival)")
 
 
 ENTITY_BEHAVIORS = ["", "player", "item", "projectile", "animal"]  # the game's EntityDefinition.Behaviors

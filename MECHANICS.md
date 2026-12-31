@@ -48,7 +48,7 @@ Written without looking at what there was, then compared.
 | Taking gases apart and together | electrolyzer, air separator, compressor, liquefier, sabatier | all, three in two sizes | Kept. |
 | Docking | hatches in three sizes | those, and a docking port with no way through | The port is gone: a hatch does the same and one can go through it. |
 | Growing food | soil, water, light, seeds | farmland, sprinkler, grow light, crops | Crops grew on the Moon in a vacuum, and in the dark. They follow the rule now and wait, unharmed, till they have what they need. Grass and leaves don't spread without air. |
-| Starting with nothing | tools, a bench, an anvil, light | nothing: the machines were made of parts only they could make | Progress worlds: workbench, anvil, torch, three grades of pickaxe, axe and shovel; the furnace, the small crusher, the sawmill and the recipes that were there do the rest (README, Creative and Progress worlds). |
+| Starting with nothing | tools, a bench, an anvil, light | nothing: the machines were made of parts only they could make | The survival game mode: workbench, anvil, torch, three grades of pickaxe, axe and shovel; the furnace, the small crusher, the sawmill and the recipes that were there do the rest (README, Game modes). |
 | Finding things | a creative window that is sorted | one list of 530 | 13 groups by what things are for. A new block finds its own group (`Items/ItemGroups.cs`). |
 
 What is replaced is taken out: worlds made before lose those blocks. Worlds made by older rules (ground, stars, energy) don't open any more. A new kind of an old thing is a setting or a kind (`kind_of`), not a new item.
