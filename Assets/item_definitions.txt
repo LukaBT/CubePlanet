@@ -4689,7 +4689,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 177.1875,
-          "about": "Heavy and soft: for batteries, and it stops radiation."
+          "about": "Heavy and soft. It stops radiation: for shields."
         },
         "instance_state": {}
       }
@@ -10486,6 +10486,74 @@
             "id_name": "anvil"
           },
           "about": "Right click it, or stand within 4 blocks of it, to beat metal into tools, plates, rods and machine parts."
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lithium_ore",
+      "id": 559,
+      "name": "Lithium Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "lithium_ore"
+          },
+          "about": "Pale rock with lithium in it, the lightest of all metals. Batteries are made with it.",
+          "found": "10 to 180 m below the ground"
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "crushed_lithium_ore",
+      "id": 560,
+      "name": "Crushed Lithium Ore",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250,
+          "about": "Lithium ore broken small. The concentrator takes the lithium out of it."
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lithium_concentrate",
+      "id": 561,
+      "name": "Lithium Concentrate",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 250,
+          "about": "Lithium ore without its stone. The electrolysis cell makes lithium of it."
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "lithium_ingot",
+      "id": 562,
+      "name": "Lithium Ingot",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "mass": 8.34375,
+          "about": "So light that it floats on water. Batteries hold their power in it."
         },
         "instance_state": {}
       }

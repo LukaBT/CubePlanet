@@ -9,6 +9,7 @@ public static partial class UI
     /// <summary>The note on the screen (the play script).</summary>
     public static string NoteText => toast;
 
+    static bool OverHotbar() { double tot = PlayerInventory.Hotbar.Length * 37.0 * S - 3 * S; return In((W - tot) / 2, H - 40 * S, tot, 40 * S); }
     static void DrawHotbar()
     {
         int n = PlayerInventory.Hotbar.Length, s = S, isz = 30 * s, gap = 3 * s, bd = 2 * s, tot = n * (isz + 2 * bd) + (n - 1) * gap; ItemStack over = null; double x0 = (W - tot) / 2.0, y0 = H - 6 * s - isz - 2 * bd;

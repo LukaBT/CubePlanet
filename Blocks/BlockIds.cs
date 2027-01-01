@@ -16,7 +16,7 @@ public static partial class Blocks
     public static int MagmaBlock, Obsidian, PrismarineBricks, SeaLantern, DeadCoralBlock, CherryLog, CherryPlanks, PalmLog, PalmPlanks, CherryLeaves, FloweringAzaleaLeaves;
     public static int AzaleaLeaves, PalmLeaves, SnowySpruceLeaves, TubeCoralBlock, BrainCoralBlock, BubbleCoralBlock, FireCoralBlock, HornCoralBlock, PinkPetals;
     public static int PinkTulip, Bluebell, Lavender, Bamboo, SweetBerryBush, Seagrass, Kelp, SeaPickle, TubeCoralFan, BrainCoralFan, BubbleCoralFan, FireCoralFan;
-    public static int HornCoralFan, Oil, OilShale, TinOre, LeadOre, ZincOre, NickelOre, IlmeniteOre, Bauxite;
+    public static int HornCoralFan, Oil, OilShale, TinOre, LeadOre, ZincOre, NickelOre, IlmeniteOre, Bauxite, LithiumOre;
     /// <summary>The ground of worlds without life, by what they are made of, and the ices that don't last in the warm (<see cref="Frost"/>).</summary>
     public static int Regolith, DarkRegolith, IronRegolith, Anorthosite, Chondrite, CarbonStone, Sulphur, SulphurFrost, DryIce, NitrogenIce, MethaneIce, Tholin, LiquidMethane, MeteoricIron;
     /// <summary>Carbon and iron planets, and the mouth of a geyser.</summary>
@@ -48,7 +48,7 @@ public static partial class Blocks
         SugarCane = r.Id("base:sugar_cane"); Pumpkin = r.Id("base:pumpkin"); Melon = r.Id("base:melon"); CoalOre = r.Id("base:coal_ore"); IronOre = r.Id("base:iron_ore");
         GoldOre = r.Id("base:gold_ore"); DiamondOre = r.Id("base:diamond_ore"); RedstoneOre = r.Id("base:redstone_ore"); LapisOre = r.Id("base:lapis_ore");
         TinOre = r.Id("base:tin_ore"); LeadOre = r.Id("base:lead_ore"); ZincOre = r.Id("base:zinc_ore"); NickelOre = r.Id("base:nickel_ore");
-        IlmeniteOre = r.Id("base:ilmenite_ore"); Bauxite = r.Id("base:bauxite");
+        IlmeniteOre = r.Id("base:ilmenite_ore"); Bauxite = r.Id("base:bauxite"); LithiumOre = r.Id("base:lithium_ore");
         UraniumOre = r.Id("base:uranium_ore"); SpentFuel = r.Id("base:spent_fuel"); MeltedCore = r.Id("base:melted_core"); ControlRod = r.Id("base:control_rod"); SteamGenerator = r.Id("base:steam_generator");
         CopperOre = r.Id("base:copper_ore"); EmeraldOre = r.Id("base:emerald_ore"); Deepslate = r.Id("base:deepslate"); DeepslateCoalOre = r.Id("base:deepslate_coal_ore");
         DeepslateIronOre = r.Id("base:deepslate_iron_ore"); DeepslateGoldOre = r.Id("base:deepslate_gold_ore"); DeepslateDiamondOre = r.Id("base:deepslate_diamond_ore");

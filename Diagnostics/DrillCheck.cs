@@ -9,7 +9,7 @@ public static class DrillCheck
     public static int Run(double metres, string planet, int places, int only)
     {
         int Id(string n) => GameAssets.BlockReg.Id(n); int It(string n) => GameAssets.ItemReg.Id(n); var def = planet == null ? null : Universe.Find(planet, out _); EnergyRules.Mult = EnergyRules.Normal;
-        var ores = Ores.ORES.SelectMany(o => new[] { o.id, o.deep }).Append(Blocks.Sulphur).Append(Blocks.UraniumOre).Append(Blocks.MeteoricIron).Append(Blocks.CarbonStone).ToHashSet(); string Kind(int b) => DEFS[b].IdName.Replace("deepslate_", "");
+        var ores = Ores.ORES.SelectMany(o => new[] { o.id, o.deep }).Append(Blocks.Sulphur).Append(Blocks.UraniumOre).Append(Blocks.LithiumOre).Append(Blocks.MeteoricIron).Append(Blocks.CarbonStone).ToHashSet(); string Kind(int b) => DEFS[b].IdName.Replace("deepslate_", "");
         foreach (var (rig, bit) in new[] { ("miner", "drill_bit_3"), ("heavy_drill_rig", "drill_bit_5"), ("heavy_drill_rig", "drill_bit_9") })
         {
             if (only > 0 && !bit.EndsWith("_" + only)) continue;

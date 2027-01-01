@@ -175,8 +175,11 @@ public class Game : GameWindow
     void UpdateCursor()
     {
         bool want = !(Loading.Busy || UI.startScreen || UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.guideOpen || UI.Pointer && Pilot.Seated);
-        if (want && !Captured) CursorState = CursorState.Grabbed; else if (!want && Captured) CursorState = CursorState.Normal;
+        if (want && !Captured) { CursorState = CursorState.Grabbed; TakeMouse(); } else if (!want && Captured) CursorState = CursorState.Normal;
     }
+    unsafe (double x, double y) MouseAt() { OpenTK.Windowing.GraphicsLibraryFramework.GLFW.GetCursorPos(WindowPtr, out double x, out double y); return (x, y); }
+    void TakeMouse() { var (x, y) = MouseAt(); MouseLook.Take(x, y, Renderer.NowMs); }
+    protected override void OnFocusedChanged(FocusedChangedEventArgs e) { base.OnFocusedChanged(e); if (e.IsFocused && Captured) TakeMouse(); } // (back from another program: the pointer is taken again)
     /// <summary>Saves the world and goes back to the start screen (Esc > Leave world).</summary>
     void LeaveWorld()
     {
@@ -347,8 +350,8 @@ public class Game : GameWindow
     }
     protected override void OnMouseMove(MouseMoveEventArgs e)
     {
-        base.OnMouseMove(e);
-        if ((Captured || UI.Pointer && Pilot.Seated && !UI.settingsOpen && !UI.fcOpen && !UI.mapOpen && !UI.invOpen && MouseState.IsButtonDown(MouseButton.Right)) && !UI.startScreen && Program.Bench == 0) Camera.Drag(e.DeltaX, e.DeltaY, 1); // (with the pointer out in a seat: the right button held turns the view)
+        base.OnMouseMove(e); var (dx, dy) = MouseLook.To(e.X, e.Y, Renderer.NowMs);
+        if ((Captured || UI.Pointer && Pilot.Seated && !UI.settingsOpen && !UI.fcOpen && !UI.mapOpen && !UI.invOpen && MouseState.IsButtonDown(MouseButton.Right)) && !UI.startScreen && Program.Bench == 0) Camera.Drag(dx, dy, 1); // (with the pointer out in a seat: the right button held turns the view)
     }
 
     double flyHorT; readonly List<double> flyHor = new(); static readonly double BenchSpin = double.TryParse(Environment.GetEnvironmentVariable("CP_SPIN"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double bsp) ? bsp : 0; long lodFarSeen; int lodFarFrames;
@@ -753,7 +756,7 @@ public class Game : GameWindow
         if (!Gpu.BeginFrame(Settings.SET.vsync > .5)) return;
         Renderer.Prof(9, ref profT);
         double sx = (double)w / Math.Max(1, ClientSize.X), sy = (double)h / Math.Max(1, ClientSize.Y);
-        UI.mx = MousePosition.X * sx; UI.my = MousePosition.Y * sy; UI.down = MouseState.IsButtonDown(MouseButton.Left); if (PlayScript.Active) PlayScript.Pointer();
+        MouseLook.Frame(); var ptr = Program.Bench > 0 ? (MousePosition.X, MousePosition.Y) : MouseAt(); UI.mx = ptr.Item1 * sx; UI.my = ptr.Item2 * sy; UI.down = MouseState.IsButtonDown(MouseButton.Left); UI.rdown = MouseState.IsButtonDown(MouseButton.Right); if (PlayScript.Active) PlayScript.Pointer();
 
         if (menuDo != null) MenuScript();
         if (!World.Started && Program.StartShot != null && ++startFrames == 30) Gpu.ShotPath = Program.StartShot; // --startshot: picture of the start screen, then quit
@@ -775,7 +778,7 @@ public class Game : GameWindow
         Camera.C.asp = (double)w / h;
         bool menu = Loading.On || UI.settingsOpen || UI.invOpen || UI.mapOpen || UI.guideOpen || Program.Bench > 0; // bench: ignore input so runs are repeatable
         double yaw = (kb.IsKeyDown(Keys.Right) ? 1 : 0) - (kb.IsKeyDown(Keys.Left) ? 1 : 0), pit = (kb.IsKeyDown(Keys.Up) ? 1 : 0) - (kb.IsKeyDown(Keys.Down) ? 1 : 0);
-        if (Program.Bench > 0) { yaw = 0; pit = 0; }
+        if (menu) { yaw = 0; pit = 0; } // (nor do the arrow keys turn the view behind a window)
         double fw = 0, sd = 0, up = 0; bool jump = false, sneak = false, ctrl = false;
         bool Key(Keys k) => Keybinds.Down(kb.IsKeyDown, k, Pilot.Seated); // (whatever key it is on)
         if (!menu)
@@ -828,7 +831,7 @@ public class Game : GameWindow
 
         // UI
         if (++hudFrame % 10 == 0) hudCache = Hud.HudText(); UI.hud = ringCam != null ? "" : hudCache; UI.Captive = Captured; // (CP_RINGCAM screenshots: no text over them)
-        bool menuUp = UI.settingsOpen || UI.guideOpen; GameMode.Look(Renderer.NowMs); UI.Begin(w, h); UI.Draw(real); UI.End();
+        bool menuUp = UI.settingsOpen || UI.guideOpen; GameMode.Look(Renderer.NowMs); if (Captured) UI.NoPointer(); UI.Begin(w, h); UI.Draw(real); UI.End();
         if (menuUp && !UI.settingsOpen && !UI.guideOpen) blockClick = true; // (the click that closed the menu breaks no block)
         UI.clicked = false; UI.rclicked = false;
         UpdateCursor(); Renderer.Prof(7, ref profT);

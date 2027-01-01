@@ -17,7 +17,7 @@ namespace CubePlanet;
 /// <item>shoot=block,n,m/s,ahead: a cube of n blocks a side thrown the way the eyes look; look=Vessel,x,y,z: at a place on it; impact: what the last fast one did</item>
 /// <item>at=lat,lon,height,heading,pitch: flying over that place; eye=x,y,z,tx,ty,tz: the eyes at a place of the world, looking at another</item>
 /// <item>see=Name,up,height,sun: where that planet or moon (or sun) stands so many degrees up and the sun so many, looking at it; day=n; sun=degrees round</item>
-/// <item>mouse=x,y,1: the pointer there, its button held (0: not); grip=n,pull,1: on grip n of the burn picked on the map (0: the burn itself), its button held, pulled so far; way=share: on that share of the ship's way on the map</item>
+/// <item>mouse=x,y,1: the pointer there, its button held (2: the right one, 0: none); grip=n,pull,1: on grip n of the burn picked on the map (0: the burn itself), its button held, pulled so far; way=share: on that share of the ship's way on the map</item>
 /// <item>moon=Name: the ship's autopilot flies to that moon (empty: back to the planet); warp=level; fc=page, press=button: the flight computer; face=Name: the eyes on that body</item>
 /// <item>map=universe | near | system | a star's number | Body[,radii off] | off: the universe map</item>
 /// <item>log: that line alone; quit: the bench ends</item>
@@ -31,9 +31,9 @@ public static class PlayScript
     static readonly HashSet<Keys> held = new();
     static (double p, double r, double y)? stick;
     public static bool Active => steps.Count > 0;
-    public static bool Quit, Pressing, Digs; static (double x, double y, bool held)? mouse; static bool was;
+    public static bool Quit, Pressing, Digs; static (double x, double y, bool held, bool right)? mouse; static bool was, wasR;
     /// <summary>The script's pointer instead of the real one.</summary>
-    public static void Pointer() { if (mouse is not { } m) return; UI.mx = m.x; UI.my = m.y; UI.down = m.held; if (m.held && !was) UI.clicked = true; was = m.held; }
+    public static void Pointer() { if (mouse is not { } m) return; UI.mx = m.x; UI.my = m.y; UI.down = m.held; UI.rdown = m.right; if (m.held && !was) UI.clicked = true; was = m.held; if (m.right && !wasR) UI.rclicked = true; wasR = m.right; }
 
     static List<(double, string, string)> Parse(string s)
     {
@@ -83,9 +83,9 @@ public static class PlayScript
                         var (ax, ay, az) = p.Axes(); var turn = Cabin.Turner(DEFS[p.Id], p.State); V3 W(V3 q) { q = turn(q) - new V3(.5, .5, .5); return p.Center + ax * q.X + ay * q.Y + az * q.Z; } V3 eye = W(new V3(.5 + n[3], n[4], .5 + n[5])), mid = W(new V3(.5, 1.7, .5)); PlayerPhysics.P.on = false; (C.x, C.y, C.z) = (eye.X, eye.Y, eye.Z); C.u = M.Nrm(W(new V3(.5, 1, .5)) - W(new V3(.5, 0, .5))); C.f = M.Nrm(mid - eye); Camera.CamUpdate(0); Say(el, $"{DEFS[p.Id].Name}, side hatch {n[1]}, top {n[2]}"); break;
                     }
                 case "target": Pointing.Aim(Vessels.All.FirstOrDefault(o => o.Name == arg), null); break;
-                case "mouse": { var n = Nums(arg); mouse = (n[0], n[1], n.Length > 2 && n[2] > 0); break; }
-                case "grip": { var n = Nums(arg); if (UI.MapGrip((int)n[0], n[1]) is { } g) mouse = (g.x, g.y, n.Length > 2 && n[2] > 0); Say(el, $"grip {arg}: {mouse}"); break; }
-                case "way": { if (UI.MapWayAt(Nums(arg)[0]) is { } g) mouse = (g.x, g.y, false); Say(el, $"way {arg}: {mouse}"); break; }
+                case "mouse": { var n = Nums(arg); mouse = (n[0], n[1], n.Length > 2 && n[2] == 1, n.Length > 2 && n[2] == 2); break; }
+                case "grip": { var n = Nums(arg); if (UI.MapGrip((int)n[0], n[1]) is { } g) mouse = (g.x, g.y, n.Length > 2 && n[2] > 0, false); Say(el, $"grip {arg}: {mouse}"); break; }
+                case "way": { if (UI.MapWayAt(Nums(arg)[0]) is { } g) mouse = (g.x, g.y, false, false); Say(el, $"way {arg}: {mouse}"); break; }
                 case "face": { var b = Orrery.Bodies.FirstOrDefault(q => q.Def.Name == arg); V3 d = arg == "middle" ? Orrery.FromStars(Galaxy.Middle) : arg == "down" ? M.Nrm(new V3(C.x, C.y, C.z)) * -1 : b?.Dir ?? Sky.SUN; C.f = d; C.u = M.Nrm(M.Cross(M.Cross(d, new V3(0, 1, 0)), d)); Say(el, $"facing {arg}{(b == null ? "" : $", {b.Km / World.Planet.Scale:0} km off")}"); break; }
                 case "tostar": { var w = World.Planet.Round?.Planet ?? World.Planet; int uni = (w.At ?? Universe.RealPlace(w.Name))?.Universe ?? 1; if (Universe.StarNumber(arg, out long sn)) Travel.Want(PlanetDef.OfStar(new PlanetDef { Star = Universe.StarOf(uni, sn) }, new(uni, sn, 0)), false); Say(el, $"to star {arg} of universe {uni}: {Universe.StarOf(uni, sn).What}"); break; }
                 case "facesky": { var kv = arg.Split(','); if (kv.Length > 1) Sky.SetHour(double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture)); Orrery.Step(new V3(C.x, C.y, C.z)); V3 up = M.Nrm(new V3(C.x, C.y, C.z)), to = kv[0] == "sun" ? Sky.SUN : (kv[0] == "host" ? Orrery.Bodies.FirstOrDefault(b => b.Host) : Orrery.Bodies.FirstOrDefault(b => b.Def.Name == kv[0]))?.Dir ?? Sky.SUN; double high = M.Dot(to, up); V3 flat = M.Nrm(to - up * high); C.f = M.Nrm(flat + up * Math.Clamp(high * .75, -.1, .9)); Say(el, $"facing {kv[0]}, {Math.Asin(high) * 180 / Math.PI:0} degrees up"); break; } // (the sun, the planet of a moon, or a body by its name; at an hour)
@@ -256,7 +256,7 @@ public static class PlayScript
                 case "pail": { if (PlayerInventory.Hotbar.Concat(PlayerInventory.Main).FirstOrDefault(s => s is { IsEmpty: false } && s.Def?.Behavior == "bucket") is { } b) b.State = b.Def.State.Find("fill").With(b.State, int.Parse(arg)); break; } // (pail=n: so much water in one's bucket)
                 case "have": Say(el, string.Join(", ", PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(s => s is { IsEmpty: false }).Select(s => s.ToString()))); break;
                 case "slot": PlayerInventory.Selected = int.Parse(arg); break;
-                case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;
+                case "use": UI.rclicked = true; BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;
                 case "log": Say(el, $"{arg} note: {UI.NoteText}"); break;
                 case "quit": Quit = true; break;
             }

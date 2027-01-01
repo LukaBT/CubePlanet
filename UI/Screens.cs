@@ -30,7 +30,8 @@ public static partial class UI
 
     static Screen screen;
     /// <summary>The stack held by the mouse while a window is open.</summary>
-    public static ItemStack cursor;
+    public static ItemStack cursor; /// <summary>It was picked up by the button that is still down: let go beside the window it is thrown away.</summary>
+    static bool dragged;
     public static bool shift;
     public static bool invOpen => screen != null;
     static double paletteScroll;
@@ -60,7 +61,7 @@ public static partial class UI
     public static void CloseScreen()
     {
         if (cursor != null && !cursor.IsEmpty) { PlayerInventory.Add(cursor); if (GameMode.Survival && !cursor.IsEmpty) Entities.DropAt(new V3(C.x, C.y, C.z), new[] { cursor.Clone() }); } // (what does not fit: lost in creative, else on the ground)
-        cursor = null; screen = null; searchFocus = false; numEdit = null; recipeSearchFocus = false; gridDrag = false; signEdit = null;
+        cursor = null; dragged = false; screen = null; searchFocus = false; numEdit = null; recipeSearchFocus = false; gridDrag = false; signEdit = null;
     }
     // ---------- writing on a sign: typing goes onto it (Enter: a new line, Backspace, Esc or E-less: Esc closes) ----------
     static BlockEntity signEdit;
@@ -203,9 +204,9 @@ public static partial class UI
     {
         var s = screen; if (s == null) return;
         if (s.Entity != null && (s.Alive != null ? !s.Alive() : s.Pos.Id != s.BlockId)) { CloseScreen(); return; } // the block was removed
-        Rect(0, 0, W, H, 0, 0, 0, .45f); hotItem = 0;
+        Rect(0, 0, W, H, 0, 0, 0, .45f); hotItem = 0; var had = cursor; bool pressed = clicked || rclicked;
         var rows = signEdit == null ? RowsOf(s) : null; double k = Math.Max(1, Math.Min(2 * S, Math.Min(W * .9 / (s.W + (s.Palette ? 230 : 0) + (rows != null ? ListGap + ListW : 0)), H * .9 / s.H)));
-        double pw = s.Palette ? 220 * k : 0, lw = rows != null ? (ListGap + ListW) * k : 0, wx = (W - s.W * k - pw - lw) / 2 + pw, wy = (H - s.H * k) / 2;
+        double pw = s.Palette ? 220 * k : 0, lw = rows != null ? (ListGap + ListW) * k : 0, wx = (W - s.W * k - pw - lw) / 2 + pw, wy = (H - s.H * k) / 2; drawnAt = (wx, wy, k);
         Rect(wx - 2, wy - 2, s.W * k + 4, s.H * k + 4, .55f, .55f, .6f, 1); Rect(wx, wy, s.W * k, s.H * k, .16f, .16f, .19f, .97f);
         if (signEdit != null)
         {   // the sign's lines as they will read, a cursor at the end
@@ -316,6 +317,11 @@ public static partial class UI
         Text(s.Title.ToUpperInvariant() + (numEdit != null ? "   (TYPE A NUMBER, ENTER: SET, ESC: CANCEL)" : "   (E / ESC: CLOSE)"), wx, wy - 10 * k, k * .7, .9f, .85f, .5f);
         if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); DrawCarried(wx, wy + s.H * k + 5 * k, s.W * k, k); if (GameMode.Survival) DrawCraft(wx - pw, (H - ph) / 2, 210 * k, ph, k); else DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); } // (last: what it says under the mouse lies over the rest)
         if (hover != null && (clicked || rclicked)) { SlotClick(s, hover, clicked); clicked = rclicked = false; }
+        {   // beside all of it: a click throws what the mouse holds away (right: one of them), and so does letting go what was dragged there
+            double ph = s.Palette ? Math.Min(H * .85, Math.Max(s.H, 200) * k) : 0, top = Math.Min(wy, (H - ph) / 2) - 14 * k, foot = Math.Max(wy + (s.H + (s.Palette ? 18 : 2)) * k, (H + ph) / 2 + 2 * k); bool beside = !In(wx - pw - 2 * k, top, pw + s.W * k + lw + 4 * k, foot - top) && !OverHotbar();
+            if (pressed) dragged = (down || rdown) && cursor is { IsEmpty: false } && cursor != had; bool letGo = dragged && !down && !rdown; if (letGo) dragged = false;
+            if (beside && cursor is { IsEmpty: false } && (clicked || rclicked || letGo)) { int n = clicked || letGo ? cursor.Count : 1; if (Entities.Throw(new ItemStack(cursor.Item, n, cursor.State)) && (cursor.Count -= n) <= 0) cursor = null; clicked = rclicked = false; }
+        }
         // tooltip and the stack on the mouse
         var hs = hover != null && hover.Index >= 0 ? hover.Store[hover.Index] : null; if (hs is { IsEmpty: false }) hotItem = hs.Item;
         if (s.Palette && PalButton($"GUIDE ({Keybinds.Name("guide")})", wx + s.W * k - 50 * k, wy - 12.5 * k, 50 * k, 10.5 * k, k, false, cBlue)) { OpenGuide(); return; }
@@ -483,6 +489,11 @@ public static partial class UI
         }
     }
 
+    /// <summary>Self-test hook: a frame of the open window with the mouse there, its buttons down or not.</summary>
+    internal static void MouseFrame(double x, double y, bool left, bool right = false) { Begin(1280, 720); clicked = left && !down; rclicked = right && !rdown; down = left; rdown = right; mx = x; my = y; DrawScreen(); clicked = rclicked = false; vs.Clear(); }
+    /// <summary>Self-test hook: the middle of a slot of the open window on the screen (after a frame).</summary>
+    internal static (double x, double y) SlotAt(string store, int index) { var arr = PlayerInventory.Slots(store) ?? screen.Entity?.Inv(store); var w = screen.Widgets.First(o => o.Type == "slot" && o.Store == arr && o.Index == index); return (drawnAt.x + (w.X + 9) * drawnAt.k, drawnAt.y + (w.Y + 9) * drawnAt.k); }
+    static (double x, double y, double k) drawnAt;
     /// <summary>Self-test hook: a frame of the open window.</summary>
     internal static void ScreenFrame(int w = 1280, int h = 720) { Begin(w, h); mx = my = -1; clicked = rclicked = false; DrawHotbar(); DrawScreen(); vs.Clear(); }
     /// <summary>Self-test hook: clicks the n-th slot of the open window that shows inventory 'store' ("hotbar", "main" or a block inventory name).</summary>

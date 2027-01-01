@@ -16,7 +16,7 @@ public static partial class SelfTest
             int n = 0, bad = 0; var has = new Dictionary<int, int>(); for (long s = 0; s < 500; s++) foreach (var p in Universe.Planets(414, s)) foreach (var b in Universe.Moons(p).Prepend(p)) { var l = OreRules.Of(b); if (b.NoGround) { if (l.Count > 0) bad++; continue; } n++; if (l.Count == 0 || l.Any(q => !(q.much > 0 && q.much <= 3)) || l.Any(q => q.id == CoalOre) != b.Life || l.Select(q => q.id).Distinct().Count() != l.Count) bad++; foreach (var q in l) has[q.id] = has.GetValueOrDefault(q.id) + 1; } Check(bad == 0, $"{n} planets and moons: every one has something to dig for, coal only where there is life ({has.GetValueOrDefault(CoalOre)} of them)");
 
             // ---- the ground itself: the same chunks under the land of a few worlds
-            (int b, int f, int x, int z) deepAt = default; int deepY = 0; var oreIds = new HashSet<int>(Ores.ORES.SelectMany(o => new[] { o.id, o.deep }).Append(Blocks.Sulphur).Append(UraniumOre)); var seen = new Dictionary<int, int>(); long walls = 0;
+            (int b, int f, int x, int z) deepAt = default; int deepY = 0; var oreIds = new HashSet<int>(Ores.ORES.SelectMany(o => new[] { o.id, o.deep }).Append(Blocks.Sulphur).Append(UraniumOre).Append(LithiumOre)); var seen = new Dictionary<int, int>(); long walls = 0;
             Dictionary<int, int> Dig(PlanetDef d, out long cells)
             {
                 World.InitWorldData(d == null ? 300000 : 0, 1337, d); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; var l = new List<Chunk>(); int b0 = -1, f = 0, x0 = 0, y0 = 0, z0 = 0;

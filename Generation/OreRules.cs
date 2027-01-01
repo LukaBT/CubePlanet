@@ -8,6 +8,7 @@ namespace CubePlanet;
 /// <item><b>Hot water in cracks</b>: copper, gold, tin, lead, zinc, redstone, lapis. Most where plates and seas are, some on Mars, which was wet once; Io's volcanoes do it with sulphur.</item>
 /// <item><b>Rain in the warm</b>: bauxite, what is left when all else is washed out of the soil.</item>
 /// <item><b>Water and air that rust</b>: iron ore, the more iron did not sink to the core the more. Without them iron stays in the rock, or in ilmenite.</item>
+/// <item><b>The last of molten granite, full of water</b>: lithium, in long pale crystals. Dry rock makes half as much, black basalt little.</item>
 /// <item><b>The last of molten granite, and water with oxygen in it</b>: uranium. What never melted twice has hardly any, ice none.</item>
 /// <item><b>Molten rock, cooling</b>: nickel with sulphur at the bottom, ilmenite by the titanium in it (the Moon's dark plains).</item>
 /// <item><b>Pressure far down, and a volcano to bring it up</b>: diamonds; in a planet of carbon, everywhere. What can't be there without oxygen (iron ore) is not.</item>
@@ -34,6 +35,7 @@ public static class OreRules
         Add(IlmeniteOre, ice ? 0 : E("Titanium")); Add(Bauxite, p.Sea > 0 && p.Look == PlanetLook.Temperate && p.Temp > 278 ? 1 : 0);
         Add(Blocks.Sulphur, ice || small ? 0 : kind == Composition.CrustKind.Sulphur ? 3 : p.Volcanic || p.Plates ? 1 : E("Sulphur") > 10 ? 1 : 0);
         Add(UraniumOre, ice || kind == Composition.CrustKind.Sulphur ? 0 : small ? .03 : carbon ? .3 : hot * granite + (wet ? 0 : .04));
+        Add(LithiumOre, small ? 0 : hot * granite * (wet ? 1 : .5));
         Add(MeteoricIron, kind == Composition.CrustKind.Raw ? 3 : kind == Composition.CrustKind.Dark ? 1.2 : wet || p.Bar > .1 && !ice ? 0 : !air ? 1 : ice ? .5 : .3); Add(CarbonStone, ice ? 1 : 0); // (on ice what fell on it is all the rock there is)
         return l;
     }
@@ -43,7 +45,8 @@ public static class OreRules
         var much = Of(p); double M(int id) => much.FirstOrDefault(q => q.id == id).much; var l = new List<Vein>(); bool small = Composition.Of(p).Kind is Composition.CrustKind.Raw or Composition.CrustKind.Dark;
         foreach (var o in Ores.ORES) if (M(o.id) is > 0 and var k) l.Add(new(o.id, o.deep, o.dpMin, o.dpMax, o.tries * k, o.size, o.mtn, false));
         if (M(Blocks.Sulphur) is > 0 and var s) l.Add(new(Blocks.Sulphur, Blocks.Sulphur, 3, 120, 1.7 * s, 14, false, false)); if (M(CarbonStone) is > 0 and var c) l.Add(new(CarbonStone, CarbonStone, 1, 400, 2.8 * c, 20, false, false));
-        if (M(MeteoricIron) is > 0 and var m) l.Add(small ? new(MeteoricIron, MeteoricIron, 1, 700, 2.2 * m, 12, false, true) : new(MeteoricIron, MeteoricIron, 0, 40, 2 * m, 7, false, true)); if (M(UraniumOre) is > 0 and var u) l.Add(new(UraniumOre, UraniumOre, 18, 260, 2.2 * u, 8, false, false)); return l.ToArray();
+        if (M(MeteoricIron) is > 0 and var m) l.Add(small ? new(MeteoricIron, MeteoricIron, 1, 700, 2.2 * m, 12, false, true) : new(MeteoricIron, MeteoricIron, 0, 40, 2 * m, 7, false, true)); if (M(UraniumOre) is > 0 and var u) l.Add(new(UraniumOre, UraniumOre, 18, 260, 2.2 * u, 8, false, false));
+        if (M(LithiumOre) is > 0 and var li) l.Add(new(LithiumOre, LithiumOre, 10, 180, 3 * li, 10, false, false)); return l.ToArray(); // (the last, so that all the others stay where they were in worlds begun before it)
     }
     /// <summary>The same for a loose moon: how often each comes, and how many places in a hundred hold a vein.</summary>
     public static ((int id, int often)[] ores, int places) Loose(PlanetDef p)

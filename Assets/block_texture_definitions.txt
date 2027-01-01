@@ -1751,6 +1751,9 @@
     },
     {
       "name": "workbench_side"
+    },
+    {
+      "name": "lithium_ore"
     }
   ]
 }

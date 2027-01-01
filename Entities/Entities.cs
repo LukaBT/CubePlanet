@@ -86,7 +86,13 @@ public static class Entities
     public static bool DropHeld(bool all)
     {
         var h = PlayerInventory.Held; if (h == null || h.IsEmpty || ItemDef == null) return false;
-        int n = all ? h.Count : 1; var s = new ItemStack(h.Item, n, h.State); h.Count -= n; if (h.Count <= 0) PlayerInventory.Hotbar[PlayerInventory.Selected] = null;
+        int n = all ? h.Count : 1; if (!Throw(new ItemStack(h.Item, n, h.State))) return false;
+        h.Count -= n; if (h.Count <= 0) PlayerInventory.Hotbar[PlayerInventory.Selected] = null; return true;
+    }
+    /// <summary>Throws a stack where one looks (Q, or beside an open window). False: nothing can lie about here, one keeps it.</summary>
+    public static bool Throw(ItemStack s)
+    {
+        if (ItemDef == null) return false;
         V3 eye = new(C.x, C.y, C.z), g = PlayerPhysics.P.ride != null ? PlayerPhysics.P.gv : EntityPhysics.Up(eye);
         bool floating = PlayerPhysics.P.ride != null && Riding.Floating;
         var e = DropItem(s, eye - g * .35 - g * (ItemDef.Height * .5), Riding.WorldVel() * (PlayerPhysics.P.ride != null || PlayerPhysics.P.space ? 1 : 0) + C.f * (floating ? 2 : 5) + g * (floating ? 0 : 1.5), HandDropDelay);

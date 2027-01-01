@@ -56,7 +56,7 @@ WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift snea
 mouse wheel or 1-9 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
 Shift + RMB places against them), MMB pick block, V free camera (in creative), F fly (free cam: level; the wheel sets its
 speed), M the map of the universe, E inventory + item palette, H the tech tree and the guide (in a window: the page of what the mouse is on), Esc or Tab the menu (Esc closes an open window first),
-F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
+F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), in a window a stack dragged beside it and let go is dropped (or picked up and clicked there: left all of it, right one), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
 O watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; O again back to where you were).
 Flying freely in space (not aboard a vessel) the view turns freely, as in the planet's core: nothing levels it. Floating aboard a
 vessel the view stays level to its floor, like walking; **B** makes the face you look at the floor (the vessel direction nearest the view,
@@ -935,17 +935,18 @@ The other metals go by the same steps, whole ingots out of one ore block and not
 * **Plate Rolling Mill** (981 kW): 4 ingots -> a plate (steel or copper). **Rod Rolling Mill** (736 kW): an ingot -> 4 rods. Plates and
   rods are blocks you can place: a plate lies against the surface you look at (floor, wall, ceiling), a rod points the way you look.
 * From one iron ore block the best way with coal gives 15 steel ingots, ~3.8 plates (a stack of 64 ore: 240 plates).
-* **More metals** (ores generated in new land: tin, lead, zinc, ilmenite 10-300 blocks down in stone and deepslate, nickel deep at
+* **More metals** (ores generated in new land: tin, lead, zinc, lithium, ilmenite 10-300 blocks down in stone and deepslate, nickel deep at
   60-400, bauxite in big patches just under the soil). Same steps:
   | Metal | Ore (grade) | Concentrate (concentrator) | Then | Real-life use |
   |---|---|---|---|---|
   | Tin | tin ore, cassiterite (3 %) | gravity separation | smelter: 2 + 2 coal -> 3 tin ingots | bronze, solder, tinplate |
-  | Lead + silver | lead ore, galena (6 % Pb) | froth flotation | smelter -> lead bullion; refiner -> lead ingot + silver bar | batteries, radiation shielding |
+  | Lead + silver | lead ore, galena (6 % Pb) | froth flotation | smelter -> lead bullion; refiner -> lead ingot + silver bar | radiation shielding |
   | Zinc | zinc ore, sphalerite (8 %) | froth flotation | refiner (electrowinning): 3 -> 3 ingots | brass, galvanising steel |
-  | Nickel | nickel ore, pentlandite (2 %) | froth flotation | smelter: 3 + 1 coal -> 2 nickel matte; refiner -> nickel ingot | nickel steel, stainless steel, batteries |
+  | Nickel | nickel ore, pentlandite (2 %) | froth flotation | smelter: 3 + 1 coal -> 2 nickel matte; refiner -> nickel ingot | nickel steel, stainless steel |
   | Titanium | ilmenite (9 % Ti) | magnetic separation | refiner (Kroll process, 90 s): 4 + 2 coal -> 4 ingots; coal alone cannot reduce it | aircraft and rocket parts |
+  | Lithium | spodumene (3 % Li), in granite | froth flotation | electrolysis cell (molten salt): 3 -> 3 ingots of 8 kg, lighter than water | batteries |
   | Aluminium | bauxite (26 % Al) | Bayer process -> alumina + red mud (tailings) | **electrolysis cell** (3.68 MW): 5 alumina + 2 coal (the anodes) -> 15 ingots | light structures, rockets, power lines |
-  Crushed ore smelts too (less metal), except titanium and aluminium. The aluminium cell's energy is shortened (real Hall-Heroult
+  Crushed ore smelts too (less metal), except titanium, lithium and aluminium. The aluminium cell's energy is shortened (real Hall-Heroult
   needs ~13 kWh a kg, about 50 times more).
 * **Alloys** (smelter): bronze (7 copper + 1 tin -> 8), brass (2 copper + 1 zinc -> 3), 9 % nickel steel (10 steel + 1 nickel -> 11;
   what real tanks for liquid oxygen and LNG are made of: it stays tough at -196 C).
@@ -955,8 +956,8 @@ The other metals go by the same steps, whole ingots out of one ore block and not
   as many as you have), dimmed = parts missing, hover = what it needs and how many you have. The screen lists what the chosen one needs and
   how much of each is loaded; extractors and belts bring it only those parts. Parts it also makes: **copper coil** (6 copper rods;
   motor and generator windings), **circuit board** (a copper rod, a gold bar, a silver bar), **bearing** (2 bronze rods). Every machine has a
-  recipe of real parts (coils in motors and generators, bearings in what turns, a circuit board in what is electric; lead plates in
-  batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the
+  recipe of real parts (coils in motors and generators, bearings in what turns, a circuit board in what is electric; lithium, copper
+  and carbon in batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the
   electrolysis cell), the rest steel plates and rods up to the machine's mass (never less: no recipe makes mass); cables and pipes several
   at a time. 196 recipes: every machine, vehicle and ship part. (In survival it is what builds the machines; houses and furniture are made by hand at the workbench.)
 * **Uses**: plates (1/16 block of metal) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 522 kg, bronze 547 kg,
@@ -980,14 +981,14 @@ The other metals go by the same steps, whole ingots out of one ore block and not
   filled by an air separation unit) -> plate mill -> a chest of steel plates; coal generators under the floor. It runs 420 s before saving
   (7 plates by then).
 * `--demometals NAME [--demosecs S]` (no window, default 600 s) builds a **metal works**: one line for every metal (iron -> steel plates
-  and rods, copper (its anode slime -> gold), gold, tin, aluminium, lead -> lead + silver, zinc, nickel, titanium), each sized from the
+  and rods, copper (its anode slime -> gold), gold, tin, aluminium, lead -> lead + silver, zinc, nickel, lithium, titanium), each sized from the
   recipe times so every stage keeps up with the one before it: one jaw crusher sets the pace, e.g. iron 1 crusher : 11 concentrators :
   10 smelters : 7 arc-furnace refiners : 4 rolling mills for plates + 1 for rods; aluminium 1 : 10 : 12 electrolysis cells, copper 1 : 8 : 2 smelters : 8 refiners. Stages hand on through
   rows of chests joined by extractors (leaving 8 in each chest for the machine beside it, pushing toward the stage they feed), concentrators
   share a water pipe down to a spring-fed cell and put tailings in a chest on top, coal / limestone come from chests on top, coal
-  generators under each line. In 20 minutes it makes ~210 steel plates and 670 rods, ~310 gold, ~210 tin, ~210 aluminium, ~200 zinc, ~170 lead, ~120 copper, ~100 nickel and ~60 titanium ingots.
-* `--demoingots NAME` (no window, some 3 minutes) builds the ready-made world **Ore to Ingots**: nine kinds of ore into one start chest, a row of chests
-  that sorts them to nine lines (each with as many machines at x4 as its pace takes, coal and limestone brought to them, seven reactors), and
+  generators under each line. In 20 minutes it makes ~210 steel plates and 670 rods, ~310 gold, ~210 tin, ~210 aluminium, ~200 zinc, ~170 lead, ~140 lithium, ~120 copper, ~100 nickel and ~60 titanium ingots.
+* `--demoingots NAME` (no window, some 3 minutes) builds the ready-made world **Ore to Ingots**: ten kinds of ore into one start chest, a row of chests
+  that sorts them to ten lines (each with as many machines at x4 as its pace takes, coal and limestone brought to them, seven reactors), and
   small stations for plain iron, bronze, brass and nickel steel. Two stacks of every ore go through first; what the second gave, and how long
   it took, is on the lines' signs and in the report (also how long one machine of each kind would take). `CP_ALONE=iron_ore,...`: those alone as well;
   `CP_WHERE=iron_ore`: where what is left of it is; `CP_NET=x,y,z;...`: what is at those cells.
@@ -1578,7 +1579,7 @@ them, land on them, dig through them and live in them (VESSELS.md section 65).
   * ice moons are ice all through; from Neptune on nitrogen ice fills the low ground, with methane ice and brown tholin over it.
   * Caves hold water only where there is water, lava only where the body is still hot, oil only where something lived.
 * **Ores follow too** (`Generation/OreRules.cs`). An element is not enough, something has to have gathered it: coal takes life, bauxite rain in
-  the warm, copper, gold, tin, lead, zinc, redstone and lapis hot water in cracks, iron ore water or air that rust, nickel and ilmenite molten rock, diamonds depth and a volcano.
+  the warm, copper, gold, tin, lead, zinc, redstone and lapis hot water in cracks, lithium the last of molten granite, iron ore water or air that rust, nickel and ilmenite molten rock, diamonds depth and a volcano.
   * Mars: 1.6 x Earth's iron ore, a third of its copper, no coal. The Moon: ilmenite, hardly any copper. Io: sulphur. Ice moons: only what fell on them, carbon stone and some metal.
   * **Meteoric iron** (7.8 t a block) lies near the surface where no air rusts it, and all through loose moons and others that never melted. The refiner melts a block into 58 nickel steel ingots,
     without coal: the first metal one can make on a world without life.

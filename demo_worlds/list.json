@@ -22,7 +22,7 @@
   { "name": "Under the Ice", "about": "drill down to a sea", "made": "--demoice",
     "text": "Europa, by a geyser. One drill rig has dug through 128 m of ice, and its shaft is a lift now: stand in it and press {sneak} to go down to the sea. A submarine waits under it. A second rig is digging beside it." },
   { "name": "Ore to Ingots", "about": "every metal from ore", "made": "--demoingots",
-    "text": "A stack of each of nine ores is in your hands. Put them into the chest before you: they are sorted, and each goes through its own line of machines. The signs say how many ingots a stack gives and how long it takes. The ingots are at the far ends." },
+    "text": "You carry a stack of each of ten ores. Put them into the chest before you: they are sorted, and each goes through its own line of machines. The signs say how many ingots a stack gives and how long it takes. The ingots are at the far ends." },
   { "name": "Steel Works", "about": "from ore to plates", "made": "--demosteel",
     "text": "A line of machines that runs by itself. Ore from a chest is crushed, washed, melted, refined and rolled into plates. Right click a machine to see what it is doing and what it needs." },
   { "name": "Nuclear Power", "about": "a reactor that runs", "made": "--demonuclear",

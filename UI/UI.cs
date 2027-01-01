@@ -9,7 +9,9 @@ public static partial class UI
     public static int W, H, S = 1; // screen size, integer UI scale
 
     // ---------- input state fed by the window ----------
-    public static double mx, my, scroll; public static bool down, clicked, rclicked;
+    public static double mx, my, scroll; public static bool down, rdown, clicked, rclicked;
+    /// <summary>The mouse turns the view this frame: its clicks are the world's (the one that opens a machine takes nothing out of it), and it points at nothing.</summary>
+    public static void NoPointer() { clicked = rclicked = false; mx = my = -1e6; }
     public static bool settingsOpen, startScreen = true; public static string toast = ""; public static double toastT;
     public static string radiusStr = "1200", seedStr = "1337", planetStr = "earth", universeStr = "1"; public static int field;
     /// <summary>Radius the start screen offers for a new world (benches and tools use 1200 unless --radius is given).</summary>

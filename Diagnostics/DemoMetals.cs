@@ -28,6 +28,7 @@ public static partial class DemoWorld
         new("LEAD / SILVER", "lead_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "lead_concentrate")), G(new Group("smelter", 4, Top: CoalTop)), G(new Group("refiner", 5)) }),
         new("ZINC", "zinc_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "zinc_concentrate")), G(new Group("refiner", 4)) }),
         new("NICKEL", "nickel_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "nickel_concentrate")), G(new Group("smelter", 2, Top: CoalTop)), G(new Group("refiner", 5)) }),
+        new("LITHIUM", "lithium_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "lithium_concentrate")), G(new Group("electrolysis_cell", 2)) }),
         new("TITANIUM", "ilmenite_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 10, Out: "titanium_concentrate")), G(new Group("refiner", 8, Top: CoalTop)) }),
     };
     static int Width(Line l) => l.Stages.Max(s => s.Sum(g => g.N));

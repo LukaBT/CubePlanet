@@ -9,7 +9,7 @@ public static partial class DemoWorld
     // gave and how long it took is on the lines' signs.
 
     /// <summary>The lines: whose, ore blocks a second. Aluminium and titanium go slower: an ore of theirs takes some 50 times an iron ore's energy.</summary>
-    static readonly (string name, double ore)[] IngotsA = { ("IRON / STEEL", .1), ("COPPER", .1), ("GOLD", .1), ("TIN", .1) }, IngotsB = { ("LEAD / SILVER", .1), ("ZINC", .1), ("NICKEL", .1), ("ALUMINIUM", .05), ("TITANIUM", .05) };
+    static readonly (string name, double ore)[] IngotsA = { ("IRON / STEEL", .1), ("COPPER", .1), ("GOLD", .1), ("TIN", .1) }, IngotsB = { ("LEAD / SILVER", .1), ("ZINC", .1), ("NICKEL", .1), ("LITHIUM", .1), ("ALUMINIUM", .05), ("TITANIUM", .05) };
     /// <summary>Stations of one machine: what it makes, out of what.</summary>
     static readonly (string title, string block, string puts)[] SideWorks = { ("PLAIN IRON", "electric_furnace", "IRON ORE"), ("BRONZE", "smelter", "7 COPPER + 1 TIN"), ("BRASS", "smelter", "2 COPPER + 1 ZINC"), ("NICKEL STEEL", "smelter", "10 STEEL + 1 NICKEL") };
 
@@ -145,7 +145,7 @@ public static partial class DemoWorld
         Sign(0, 1, 0, "west", "PUT ORE", "IN HERE"); Sign(last + 2, 1, 1, "south", "WHAT NO LINE TAKES");
         PutAt(-2, 0, -3, "chest", "south"); var more = E(-2, 0, -3).Inv("slots"); var ores = plan.Select(q => q.l.Ore).ToArray(); for (int i = 0; i < 27; i++) more[i] = new ItemStack(It(ores[i % ores.Length]), 64); Sign(-2, 1, -2, "south", "MORE ORE");
         foreach (var (x, z) in new[] { (powerX - 6, powerZ - 8), (powerX + 12 * (reactors - 1), powerZ - 8) }) Sign(x, 0, z, "north", "POWER: KEEP OFF", "RADIATION");
-        for (int i = 0; i < ores.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(It(ores[i]), 64); PlayerInventory.Selected = 0; Posts(xa + 2, xb - 2, za + 2, zb - 2, 12);
+        for (int i = 0; i < ores.Length; i++) { var to = i < PlayerInventory.Hotbar.Length ? PlayerInventory.Hotbar : PlayerInventory.Main; to[i % PlayerInventory.Hotbar.Length] = new ItemStack(It(ores[i]), 64); } PlayerInventory.Selected = 0; Posts(xa + 2, xb - 2, za + 2, zb - 2, 12);
         Eyes("ingots", ("all", -20, 34, -46, 40, 0, 0), ("start", -6, 2, 3, 2, 1, 0), ("row", 24, 4, -3, 44, 0, 1), ("line", First + 3, 2, 2, First + 4, 1, -8), ("ends", First + 12, 4, North - deepA - 6, First + 10, 0, North - deepA + 4), ("side", sideX + 10, 3, -4, sideX + 10, 0, 6), ("power", 10, 20, powerZ - 24, 40, 0, powerZ));
         return Finish(folder, name, rep.ToString(), -4, 0, 6, 0, 0, false);
     }

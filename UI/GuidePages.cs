@@ -14,7 +14,7 @@ public static partial class UI
     static string gdTip;
 
     /// <summary>Opens it: the page of a thing, or where one was last.</summary>
-    public static void OpenGuide(int item = 0) { guideOpen = true; gdTyping = false; searchFocus = recipeSearchFocus = false; if (item > 0) { gdTree = false; GuideGo(item); } }
+    public static void OpenGuide(int item = 0) { guideOpen = true; gdTyping = false; dragged = false; searchFocus = recipeSearchFocus = false; if (item > 0) { gdTree = false; GuideGo(item); } }
     public static void CloseGuide() { guideOpen = false; gdTyping = false; }
     /// <summary>The key: open, with the thing under the mouse, or shut.</summary>
     public static void ToggleGuide() { if (guideOpen) CloseGuide(); else OpenGuide(invOpen ? hotItem : 0); }

@@ -338,6 +338,15 @@
     },
     {
       "name": "steel_shovel"
+    },
+    {
+      "name": "crushed_lithium_ore"
+    },
+    {
+      "name": "lithium_concentrate"
+    },
+    {
+      "name": "lithium_ingot"
     }
   ]
 }
