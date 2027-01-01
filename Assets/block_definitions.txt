@@ -20918,22 +20918,22 @@
                 "in": [
                   [
                     "crushed_gold_ore",
-                    3
+                    5
                   ]
                 ],
                 "out": [
                   [
                     "gold_concentrate",
-                    1
+                    2
                   ],
                   [
                     "tailings",
-                    2
+                    3
                   ]
                 ],
-                "water": 2,
-                "kwh": 11.25,
-                "time": 24
+                "water": 3,
+                "kwh": 18.75,
+                "time": 40
               },
               {
                 "name": "GRAVITY SEPARATION (TIN)",
@@ -20962,78 +20962,12 @@
                 "in": [
                   [
                     "crushed_lead_ore",
-                    5
+                    4
                   ]
                 ],
                 "out": [
                   [
                     "lead_concentrate",
-                    1
-                  ],
-                  [
-                    "tailings",
-                    4
-                  ]
-                ],
-                "water": 3,
-                "kwh": 18.75,
-                "time": 40
-              },
-              {
-                "name": "FROTH FLOTATION (ZINC)",
-                "in": [
-                  [
-                    "crushed_zinc_ore",
-                    5
-                  ]
-                ],
-                "out": [
-                  [
-                    "zinc_concentrate",
-                    1
-                  ],
-                  [
-                    "tailings",
-                    4
-                  ]
-                ],
-                "water": 3,
-                "kwh": 18.75,
-                "time": 40
-              },
-              {
-                "name": "FROTH FLOTATION (NICKEL)",
-                "in": [
-                  [
-                    "crushed_nickel_ore",
-                    5
-                  ]
-                ],
-                "out": [
-                  [
-                    "nickel_concentrate",
-                    1
-                  ],
-                  [
-                    "tailings",
-                    4
-                  ]
-                ],
-                "water": 3,
-                "kwh": 18.75,
-                "time": 40
-              },
-              {
-                "name": "MAGNETIC SEPARATION (TITANIUM)",
-                "in": [
-                  [
-                    "crushed_ilmenite",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "titanium_concentrate",
                     1
                   ],
                   [
@@ -21046,26 +20980,92 @@
                 "time": 32
               },
               {
+                "name": "FROTH FLOTATION (ZINC)",
+                "in": [
+                  [
+                    "crushed_zinc_ore",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "zinc_concentrate",
+                    1
+                  ],
+                  [
+                    "tailings",
+                    3
+                  ]
+                ],
+                "water": 2,
+                "kwh": 15,
+                "time": 32
+              },
+              {
+                "name": "FROTH FLOTATION (NICKEL)",
+                "in": [
+                  [
+                    "crushed_nickel_ore",
+                    4
+                  ]
+                ],
+                "out": [
+                  [
+                    "nickel_concentrate",
+                    1
+                  ],
+                  [
+                    "tailings",
+                    3
+                  ]
+                ],
+                "water": 2,
+                "kwh": 15,
+                "time": 32
+              },
+              {
+                "name": "MAGNETIC SEPARATION (TITANIUM)",
+                "in": [
+                  [
+                    "crushed_ilmenite",
+                    7
+                  ]
+                ],
+                "out": [
+                  [
+                    "titanium_concentrate",
+                    2
+                  ],
+                  [
+                    "tailings",
+                    5
+                  ]
+                ],
+                "water": 4,
+                "kwh": 26.25,
+                "time": 56
+              },
+              {
                 "name": "BAYER PROCESS (ALUMINA + RED MUD)",
                 "in": [
                   [
                     "crushed_bauxite",
-                    2
+                    9
                   ]
                 ],
                 "out": [
                   [
                     "alumina",
-                    1
+                    5
                   ],
                   [
                     "tailings",
-                    1
+                    4
                   ]
                 ],
-                "water": 2,
-                "kwh": 150,
-                "time": 24
+                "water": 8,
+                "kwh": 675,
+                "time": 108
               },
               {
                 "name": "WASHING TAILINGS INTO SAND",
@@ -21090,7 +21090,7 @@
                 "in": [
                   [
                     "crushed_uranium_ore",
-                    10
+                    8
                   ]
                 ],
                 "out": [
@@ -21100,12 +21100,12 @@
                   ],
                   [
                     "tailings",
-                    9
+                    7
                   ]
                 ],
                 "water": 4,
-                "kwh": 75,
-                "time": 80
+                "kwh": 60,
+                "time": 64
               }
             ]
           }
@@ -21278,7 +21278,7 @@
                 "in": [
                   [
                     "copper_concentrate",
-                    4
+                    3
                   ],
                   [
                     "coal",
@@ -21291,8 +21291,8 @@
                     3
                   ]
                 ],
-                "kwh": 63,
-                "time": 30
+                "kwh": 48,
+                "time": 24
               },
               {
                 "name": "CRUSHED COPPER ORE",
@@ -21314,48 +21314,6 @@
                 ],
                 "kwh": 93,
                 "time": 15
-              },
-              {
-                "name": "COPPER ORE BLOCK",
-                "in": [
-                  [
-                    "copper_ore",
-                    2
-                  ],
-                  [
-                    "coal",
-                    8
-                  ]
-                ],
-                "out": [
-                  [
-                    "blister_copper",
-                    3
-                  ]
-                ],
-                "kwh": 372,
-                "time": 60
-              },
-              {
-                "name": "COPPER ORE BLOCK",
-                "in": [
-                  [
-                    "deepslate_copper_ore",
-                    2
-                  ],
-                  [
-                    "coal",
-                    8
-                  ]
-                ],
-                "out": [
-                  [
-                    "blister_copper",
-                    3
-                  ]
-                ],
-                "kwh": 372,
-                "time": 60
               },
               {
                 "name": "GOLD CONCENTRATE",
@@ -21396,48 +21354,6 @@
                 "time": 50
               },
               {
-                "name": "GOLD ORE BLOCK",
-                "in": [
-                  [
-                    "gold_ore",
-                    2
-                  ],
-                  [
-                    "coal",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "gold_ingot",
-                    5
-                  ]
-                ],
-                "kwh": 354,
-                "time": 60
-              },
-              {
-                "name": "GOLD ORE BLOCK",
-                "in": [
-                  [
-                    "deepslate_gold_ore",
-                    2
-                  ],
-                  [
-                    "coal",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "gold_ingot",
-                    5
-                  ]
-                ],
-                "kwh": 354,
-                "time": 60
-              },
-              {
                 "name": "ANODE SLIME",
                 "in": [
                   [
@@ -21459,21 +21375,21 @@
                 "in": [
                   [
                     "tin_concentrate",
-                    4
+                    2
                   ],
                   [
                     "coal",
-                    4
+                    2
                   ]
                 ],
                 "out": [
                   [
                     "tin_ingot",
-                    5
+                    3
                   ]
                 ],
-                "kwh": 66,
-                "time": 60
+                "kwh": 40,
+                "time": 30
               },
               {
                 "name": "CRUSHED TIN ORE",
@@ -21497,46 +21413,25 @@
                 "time": 18.75
               },
               {
-                "name": "TIN ORE BLOCK",
-                "in": [
-                  [
-                    "tin_ore",
-                    2
-                  ],
-                  [
-                    "coal",
-                    8
-                  ]
-                ],
-                "out": [
-                  [
-                    "tin_ingot",
-                    3
-                  ]
-                ],
-                "kwh": 360,
-                "time": 60
-              },
-              {
                 "name": "LEAD CONCENTRATE",
                 "in": [
                   [
                     "lead_concentrate",
-                    2
+                    3
                   ],
                   [
                     "coal",
-                    1
+                    2
                   ]
                 ],
                 "out": [
                   [
                     "lead_bullion",
-                    2
+                    3
                   ]
                 ],
-                "kwh": 31.5,
-                "time": 30
+                "kwh": 47.25,
+                "time": 45
               },
               {
                 "name": "CRUSHED LEAD ORE",
@@ -21560,48 +21455,6 @@
                 "time": 22.5
               },
               {
-                "name": "LEAD ORE BLOCK",
-                "in": [
-                  [
-                    "lead_ore",
-                    2
-                  ],
-                  [
-                    "coal",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "lead_bullion",
-                    3
-                  ]
-                ],
-                "kwh": 366,
-                "time": 60
-              },
-              {
-                "name": "ZINC CONCENTRATE",
-                "in": [
-                  [
-                    "zinc_concentrate",
-                    2
-                  ],
-                  [
-                    "coal",
-                    2
-                  ]
-                ],
-                "out": [
-                  [
-                    "zinc_ingot",
-                    2
-                  ]
-                ],
-                "kwh": 33,
-                "time": 30
-              },
-              {
                 "name": "CRUSHED ZINC ORE",
                 "in": [
                   [
@@ -21623,32 +21476,11 @@
                 "time": 22.5
               },
               {
-                "name": "ZINC ORE BLOCK",
-                "in": [
-                  [
-                    "zinc_ore",
-                    1
-                  ],
-                  [
-                    "coal",
-                    3
-                  ]
-                ],
-                "out": [
-                  [
-                    "zinc_ingot",
-                    1
-                  ]
-                ],
-                "kwh": 184.5,
-                "time": 30
-              },
-              {
                 "name": "NICKEL CONCENTRATE",
                 "in": [
                   [
                     "nickel_concentrate",
-                    2
+                    3
                   ],
                   [
                     "coal",
@@ -21658,11 +21490,11 @@
                 "out": [
                   [
                     "nickel_matte",
-                    1
+                    2
                   ]
                 ],
-                "kwh": 31.5,
-                "time": 15
+                "kwh": 47.25,
+                "time": 22.5
               },
               {
                 "name": "CRUSHED NICKEL ORE",
@@ -21684,27 +21516,6 @@
                 ],
                 "kwh": 183,
                 "time": 30
-              },
-              {
-                "name": "NICKEL ORE BLOCK",
-                "in": [
-                  [
-                    "nickel_ore",
-                    2
-                  ],
-                  [
-                    "coal",
-                    4
-                  ]
-                ],
-                "out": [
-                  [
-                    "nickel_matte",
-                    1
-                  ]
-                ],
-                "kwh": 366,
-                "time": 60
               },
               {
                 "name": "BRONZE (88 % COPPER, 12 % TIN)",
@@ -21774,7 +21585,7 @@
                 "in": [
                   [
                     "copper_concentrate",
-                    4
+                    3
                   ]
                 ],
                 "out": [
@@ -21785,33 +21596,33 @@
                 ],
                 "gas_in": [
                   "oxygen",
-                  8000
+                  6000
                 ],
                 "steady": true,
-                "kwh": 100,
-                "time": 30
+                "kwh": 75,
+                "time": 24
               },
               {
                 "name": "NICKEL CONCENTRATE WITH OXYGEN (ITS SULPHUR BURNS)",
                 "in": [
                   [
                     "nickel_concentrate",
-                    2
+                    3
                   ]
                 ],
                 "out": [
                   [
                     "nickel_matte",
-                    1
+                    2
                   ]
                 ],
                 "gas_in": [
                   "oxygen",
-                  3000
+                  4500
                 ],
                 "steady": true,
-                "kwh": 50,
-                "time": 15
+                "kwh": 75,
+                "time": 22.5
               },
               {
                 "name": "SULPHUR CONCRETE (NO WATER)",
@@ -22065,17 +21876,17 @@
                 "in": [
                   [
                     "zinc_concentrate",
-                    5
+                    3
                   ]
                 ],
                 "out": [
                   [
                     "zinc_ingot",
-                    6
+                    3
                   ]
                 ],
-                "kwh": 2208.938,
-                "time": 75
+                "kwh": 1104.469,
+                "time": 45
               },
               {
                 "name": "NICKEL ELECTROREFINING",
@@ -23993,21 +23804,21 @@
                 "in": [
                   [
                     "alumina",
-                    2
+                    5
                   ],
                   [
                     "coal",
-                    1
+                    2
                   ]
                 ],
                 "out": [
                   [
                     "aluminium_ingot",
-                    6
+                    15
                   ]
                 ],
-                "kwh": 3543.75,
-                "time": 60
+                "kwh": 8859.375,
+                "time": 144
               }
             ]
           }
@@ -47547,30 +47358,30 @@
                 "in": [
                   [
                     "titanium_concentrate",
-                    3
+                    4
                   ]
                 ],
                 "out": [
                   [
                     "iron_ingot",
-                    2
+                    3
                   ],
                   [
                     "titanium_oxide",
-                    3
+                    4
                   ]
                 ],
                 "gas_in": [
                   "hydrogen",
-                  4200
+                  5600
                 ],
                 "liquid_out": [
                   "water",
-                  0.6
+                  0.8
                 ],
                 "steady": true,
-                "kwh": 386.793,
-                "time": 90
+                "kwh": 515.724,
+                "time": 120
               },
               {
                 "name": "CRUSHED ILMENITE WITH HYDROGEN",

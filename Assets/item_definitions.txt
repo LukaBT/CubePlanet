@@ -3437,7 +3437,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Gold ore broken small. Melt it, or wash it in the concentrator first."
+          "about": "Gold ore broken small, for the smelter. Washed in the concentrator first it gives more gold."
         },
         "instance_state": {}
       }
@@ -3453,7 +3453,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Copper ore broken small. Melt it, or wash it in the concentrator first for more copper."
+          "about": "Copper ore broken small, for the smelter. Washed in the concentrator first it gives more copper."
         },
         "instance_state": {}
       }
@@ -3508,7 +3508,7 @@
             "namespace": "base",
             "id_name": "millstone"
           },
-          "about": "Breaks an ore into crushed ore, so that more metal comes out. Turn it by hand, by a shaft or by power."
+          "about": "Breaks an ore into crushed ore, which gives more metal in the smelter. Turn it by hand, by a shaft or by power."
         },
         "instance_state": {}
       }
@@ -4130,7 +4130,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Copper ore without its stone."
+          "about": "Copper ore without its stone. The smelter makes the most copper of it."
         },
         "instance_state": {}
       }
@@ -4146,7 +4146,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 20,
-          "about": "Gold ore without its stone. The furnace melts it into a gold bar."
+          "about": "Gold ore without its stone. The smelter melts it into gold bars."
         },
         "instance_state": {}
       }
@@ -4210,7 +4210,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 1,
-          "about": "What is left when copper is cleaned. There is gold in it: melt it."
+          "about": "What is left when copper is cleaned. There is gold in it: the smelter gets it out."
         },
         "instance_state": {}
       }
@@ -4449,7 +4449,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Tin ore broken small. Melt it, or wash it in the concentrator first."
+          "about": "Tin ore broken small, for the smelter. Washed in the concentrator first it gives more tin."
         },
         "instance_state": {}
       }
@@ -4465,7 +4465,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Lead ore broken small. Melt it, or wash it in the concentrator first."
+          "about": "Lead ore broken small, for the smelter. Washed in the concentrator first it gives more lead."
         },
         "instance_state": {}
       }
@@ -4481,7 +4481,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Zinc ore broken small. The smelter or the concentrator takes it."
+          "about": "Zinc ore broken small, for the smelter. Washed in the concentrator first it gives more zinc."
         },
         "instance_state": {}
       }
@@ -4497,7 +4497,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Nickel ore broken small. The smelter or the concentrator takes it."
+          "about": "Nickel ore broken small, for the smelter. Washed in the concentrator first it gives more nickel."
         },
         "instance_state": {}
       }
@@ -4545,7 +4545,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Tin ore without its stone."
+          "about": "Tin ore without its stone. The smelter makes the most tin of it."
         },
         "instance_state": {}
       }
@@ -4561,7 +4561,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Lead ore without its stone."
+          "about": "Lead ore without its stone. The smelter makes the most lead of it."
         },
         "instance_state": {}
       }
@@ -4593,7 +4593,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Nickel ore without its stone."
+          "about": "Nickel ore without its stone. The smelter makes the most nickel of it."
         },
         "instance_state": {}
       }

@@ -17,18 +17,18 @@ public static partial class DemoWorld
     {
         new("IRON / STEEL", "iron_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 11, Out: "iron_concentrate")), G(new Group("smelter", 10, Top: CoalLime)),
                                                  G(new Group("refiner", 7)), G(new Group("plate_mill", 4), new Group("plate_mill", 1, Rods: true)) }),
-        new("COPPER", "copper_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "copper_concentrate")), G(new Group("smelter", 1, Top: CoalTop)),
-                                             G(new Group("refiner", 2)), G(new Group("smelter", 1, In: "anode_slime"), new Group("chest", 1, In: "copper_ingot")) }),
-        new("GOLD", "gold_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "gold_concentrate")), G(new Group("smelter", 3)) }),
-        new("TIN", "tin_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "tin_concentrate")), G(new Group("smelter", 1, Top: CoalTop)) }),
+        new("COPPER", "copper_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "copper_concentrate")), G(new Group("smelter", 2, Top: CoalTop)),
+                                             G(new Group("refiner", 8)), G(new Group("smelter", 1, In: "anode_slime"), new Group("chest", 1, In: "copper_ingot")) }),
+        new("GOLD", "gold_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "gold_concentrate")), G(new Group("smelter", 4)) }),
+        new("TIN", "tin_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "tin_concentrate")), G(new Group("smelter", 3, Top: CoalTop)) }),
         new("ALUMINIUM", "bauxite", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 10, Out: "alumina")), G(new Group("electrolysis_cell", 12, Top: CoalTop)) }),
     };
     static readonly Line[] RowB =
     {
-        new("LEAD / SILVER", "lead_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "lead_concentrate")), G(new Group("smelter", 2, Top: CoalTop)), G(new Group("refiner", 2)) }),
-        new("ZINC", "zinc_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "zinc_concentrate")), G(new Group("refiner", 2)) }),
-        new("NICKEL", "nickel_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "nickel_concentrate")), G(new Group("smelter", 1, Top: CoalTop)), G(new Group("refiner", 1)) }),
-        new("TITANIUM", "ilmenite_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 10, Out: "titanium_concentrate")), G(new Group("refiner", 7, Top: CoalTop)) }),
+        new("LEAD / SILVER", "lead_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "lead_concentrate")), G(new Group("smelter", 4, Top: CoalTop)), G(new Group("refiner", 5)) }),
+        new("ZINC", "zinc_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "zinc_concentrate")), G(new Group("refiner", 4)) }),
+        new("NICKEL", "nickel_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "nickel_concentrate")), G(new Group("smelter", 2, Top: CoalTop)), G(new Group("refiner", 5)) }),
+        new("TITANIUM", "ilmenite_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 10, Out: "titanium_concentrate")), G(new Group("refiner", 8, Top: CoalTop)) }),
     };
     static int Width(Line l) => l.Stages.Max(s => s.Sum(g => g.N));
     static int Span(Line l) => 2 * Width(l) + 1; // x cells: one free column each side of the machines (water cells / walls)
