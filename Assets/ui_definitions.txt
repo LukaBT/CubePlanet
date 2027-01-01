@@ -877,7 +877,7 @@
       "name": "Ore Concentrator",
       "window": {
         "width": 178,
-        "height": 166,
+        "height": 188,
         "background": ""
       },
       "widgets": [
@@ -1010,7 +1010,7 @@
           "action": "cycle:boost:3",
           "position": {
             "x": 11,
-            "y": 52
+            "y": 74
           },
           "size": {
             "width": 156,
@@ -1019,10 +1019,22 @@
         },
         {
           "type": "ui_panel",
+          "id_name": "water",
+          "position": {
+            "x": 0,
+            "y": 51
+          },
+          "ui_id": {
+            "namespace": "base",
+            "id_name": "machine_water"
+          }
+        },
+        {
+          "type": "ui_panel",
           "id_name": "player",
           "position": {
             "x": 0,
-            "y": 70
+            "y": 92
           },
           "ui_id": {
             "namespace": "base",
@@ -3699,7 +3711,7 @@
       "name": "Volatile Oven",
       "window": {
         "width": 178,
-        "height": 166,
+        "height": 188,
         "background": ""
       },
       "widgets": [
@@ -3846,7 +3858,7 @@
           "action": "cycle:boost:3",
           "position": {
             "x": 11,
-            "y": 52
+            "y": 74
           },
           "size": {
             "width": 156,
@@ -3855,10 +3867,22 @@
         },
         {
           "type": "ui_panel",
+          "id_name": "water",
+          "position": {
+            "x": 0,
+            "y": 51
+          },
+          "ui_id": {
+            "namespace": "base",
+            "id_name": "machine_water"
+          }
+        },
+        {
+          "type": "ui_panel",
           "id_name": "player",
           "position": {
             "x": 0,
-            "y": 70
+            "y": 92
           },
           "ui_id": {
             "namespace": "base",
@@ -5098,6 +5122,66 @@
             "x": 8,
             "y": 90
           }
+        }
+      ]
+    },
+    {
+      "type": "ui",
+      "namespace": "base",
+      "id_name": "machine_water",
+      "id": 40,
+      "name": "Water Tank",
+      "window": {
+        "width": 178,
+        "height": 20,
+        "background": ""
+      },
+      "widgets": [
+        {
+          "type": "slot",
+          "id_name": "bucket",
+          "name": "Bucket",
+          "position": {
+            "x": 11,
+            "y": 0
+          },
+          "storage": {
+            "scope": "block",
+            "key": "bucket"
+          },
+          "accepts": "bucket"
+        },
+        {
+          "type": "label",
+          "id_name": "water_text",
+          "text": "{block.water_text}",
+          "position": {
+            "x": 34,
+            "y": 1
+          },
+          "size": {
+            "width": 140
+          }
+        },
+        {
+          "type": "progress_bar",
+          "id_name": "water",
+          "position": {
+            "x": 34,
+            "y": 9
+          },
+          "size": {
+            "width": 133,
+            "height": 8
+          },
+          "current_from": "block.water",
+          "orientation": "horizontal",
+          "max_from": "block.water_max",
+          "color": [
+            61,
+            140,
+            255
+          ]
         }
       ]
     }

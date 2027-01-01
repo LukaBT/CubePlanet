@@ -16,7 +16,11 @@ public static class TechTree
 {
     public sealed record Step(string Name, string About, int[] Opens);
     /// <summary>One way to get things. Station: the item it is made at (0: by hand). More: what else goes in, More2: what else comes out (gases, liquids), in words.</summary>
-    public sealed record Way(int Station, CraftRecipe.Need[] In, (int item, double count)[] Out, double Time, string More, string More2, bool Power);
+    public sealed record Way(int Station, CraftRecipe.Need[] In, (int item, double count)[] Out, double Time, string More, string More2, bool Power)
+    {
+        /// <summary>What it is better with but can do without: the item (0: a gas) and what it is good for, in words.</summary>
+        public (int item, string text)[] Extras = Array.Empty<(int, string)>();
+    }
 
     public static List<Step> Steps { get; private set; } = new();
     public static List<Way> Ways { get; private set; } = new();
@@ -28,7 +32,7 @@ public static class TechTree
         if (of == GameAssets.RecipeReg) return; var reg = GameAssets.RecipeReg; var items = GameAssets.ItemReg; string file = AssetPaths.RecipeDefinitions;
         Steps = Load(AssetPaths.Get(file), "steps").Where(e => Get(e, "opens") != null).Select(e => new Step(Str(e, "name", "?"), Str(e, "about"), (Get(e, "opens")?.EnumerateArray().Select(o => o.GetString()) ?? Array.Empty<string>()).Select(n => items.Has(n) ? items.Id(n) : throw new InvalidDataException($"{file}: a step opens the unknown item '{n}'")).ToArray())).ToList();
         if (Steps.Count == 0) Steps.Add(new("Everything", "", Array.Empty<int>()));
-        Ways = Read(reg, items); makes = new(); uses = new(); foreach (var w in Ways) { foreach (var (o, _) in w.Out) Put(makes, o, w); foreach (int i in w.In.SelectMany(n => n.Any).Distinct()) Put(uses, i, w); } Climb(items);
+        Ways = Read(reg, items); makes = new(); uses = new(); foreach (var w in Ways) { foreach (var (o, _) in w.Out) Put(makes, o, w); foreach (int i in w.In.SelectMany(n => n.Any).Concat(w.Extras.Select(x => x.item).Where(x => x > 0)).Distinct()) Put(uses, i, w); } Climb(items);
         members = Steps.Select(_ => new List<int>()).ToArray(); foreach (var d in items.All) if (at.TryGetValue(d.Id, out int s)) members[s].Add(d.Id); of = reg; takes.Clear(); leads = new(); foreach (int i in at.Keys) foreach (int j in Takes(i)) { if (!leads.TryGetValue(j, out var q)) leads[j] = q = new(); q.Add(i); }
         static void Put(Dictionary<int, List<Way>> l, int k, Way w) { if (!l.TryGetValue(k, out var q)) l[k] = q = new(); q.Add(w); }
     }
@@ -43,8 +47,9 @@ public static class TechTree
             int m = items.ItemForBlock(id); if (m == 0 || DEFS[id] == null) continue; bool hand = ProcessorBehavior.RecipesOf(id).Count > 0; // (those can be turned by hand; their "time" is work, not seconds)
             foreach (var r in ProcessorBehavior.RecipesOf(id).Concat(IndustryBehavior.RecipesOf(id)))
             {
+                if (r.Plain != null) continue; // (said with the recipe it is an extra to)
                 var with = new List<string>(); var gives = new List<string>(); if (r.GasIn > 0) with.Add(Gas.Names[r.GasIn]); if (r.Water > 0) with.Add("water"); if (r.GasOut > 0) gives.Add(Gas.Names[r.GasOut]); if (r.LiquidOut > 0) gives.Add(DEFS[r.LiquidOut].Name.ToLowerInvariant());
-                l.Add(new(m, r.In.Select(i => One(i.item, i.count)).ToArray(), r.Out.Select(o => (o.item, (double)o.count)).ToArray(), hand ? 0 : r.Time, string.Join(" and ", with), string.Join(" and ", gives), !hand && DefinitionFile.Num(DEFS[id].Json, "properties.definition.industry.power") > 0));
+                l.Add(new(m, r.In.Select(i => One(i.item, i.count)).ToArray(), r.Out.Select(o => (o.item, (double)o.count)).ToArray(), hand ? 0 : r.Time, string.Join(" and ", with), string.Join(" and ", gives), !hand && DefinitionFile.Num(DEFS[id].Json, "properties.definition.industry.power") > 0) { Extras = r.Better.Select(b => (b.ExtraItem, b.Extra)).ToArray() });
             }
         }
         return l;

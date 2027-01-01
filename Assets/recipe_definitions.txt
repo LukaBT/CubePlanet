@@ -30,21 +30,6 @@
     },
     {
       "type": "smelting",
-      "id_name": "iron_ingot_from_crushed_iron_ore",
-      "input": {
-        "namespace": "base",
-        "id_name": "crushed_iron_ore",
-        "count": 5
-      },
-      "output": {
-        "namespace": "base",
-        "id_name": "iron_ingot",
-        "count": 2
-      },
-      "time": 5
-    },
-    {
-      "type": "smelting",
       "id_name": "copper_ingot_from_crushed_copper_ore",
       "input": {
         "namespace": "base",
@@ -102,35 +87,6 @@
         "count": 1
       },
       "time": 4
-    },
-    {
-      "type": "smelting",
-      "id_name": "iron_ingot_from_iron_concentrate",
-      "input": {
-        "namespace": "base",
-        "id_name": "iron_concentrate"
-      },
-      "output": {
-        "namespace": "base",
-        "id_name": "iron_ingot",
-        "count": 1
-      },
-      "time": 6
-    },
-    {
-      "type": "smelting",
-      "id_name": "iron_ingot_from_pig_iron",
-      "input": {
-        "namespace": "base",
-        "id_name": "pig_iron",
-        "count": 8
-      },
-      "output": {
-        "namespace": "base",
-        "id_name": "iron_ingot",
-        "count": 7
-      },
-      "time": 48
     },
     {
       "type": "smelting",
@@ -1237,16 +1193,16 @@
       "in": [
         [
           "iron_ingot",
-          4
+          3
         ],
         [
           "coal",
-          2
+          1
         ]
       ],
       "out": [
         "steel_ingot",
-        3
+        2
       ]
     },
     {

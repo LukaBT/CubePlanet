@@ -12,11 +12,11 @@ public static partial class DemoWorld
     sealed record Group(string Block, int N, string In = null, string Out = null, (string item, int stacks)[] Top = null, bool Rods = false);
     sealed record Line(string Name, string Ore, Group[][] Stages);
     static Group[] G(params Group[] g) => g;
-    static readonly (string, int)[] CoalTop = { ("coal", 26) }, CoalLime = { ("coal", 20), ("crushed_limestone", 7) }, Lime = { ("crushed_limestone", 27) };
+    static readonly (string, int)[] CoalTop = { ("coal", 26) }, CoalLime = { ("coal", 20), ("crushed_limestone", 7) };
     static readonly Line[] RowA =
     {
         new("IRON / STEEL", "iron_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 11, Out: "iron_concentrate")), G(new Group("smelter", 10, Top: CoalLime)),
-                                                 G(new Group("refiner", 6, Top: Lime)), G(new Group("plate_mill", 4), new Group("plate_mill", 1, Rods: true)) }),
+                                                 G(new Group("refiner", 7)), G(new Group("plate_mill", 4), new Group("plate_mill", 1, Rods: true)) }),
         new("COPPER", "copper_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "copper_concentrate")), G(new Group("smelter", 1, Top: CoalTop)),
                                              G(new Group("refiner", 2)), G(new Group("smelter", 1, In: "anode_slime"), new Group("chest", 1, In: "copper_ingot")) }),
         new("GOLD", "gold_ore", new[] { G(new Group("jaw_crusher", 1)), G(new Group("ore_concentrator", 8, Out: "gold_concentrate")), G(new Group("smelter", 3)) }),

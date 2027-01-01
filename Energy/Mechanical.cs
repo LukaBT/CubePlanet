@@ -47,6 +47,7 @@ public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad, 
             return specs[id] = s;
         }
     }
+    public static double PowerOf(int id) => SpecOf(id).Power;
     public static IReadOnlyList<ProcRecipe> RecipesOf(int id) => BEH[id] is ProcessorBehavior ? SpecOf(id).Recipes : Array.Empty<ProcRecipe>();
     static readonly (int, int, int)[] ports = { (1, 0, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);

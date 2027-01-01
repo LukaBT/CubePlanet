@@ -20867,6 +20867,7 @@
           "industry": {
             "power": 50,
             "kw": 600,
+            "water_tank": 8,
             "recipes": [
               {
                 "name": "MAGNETIC SEPARATION",
@@ -21110,6 +21111,18 @@
           }
         },
         "instance_state": {
+          "bucket": {
+            "type": "inventory",
+            "slots": 1
+          },
+          "water": {
+            "type": "number",
+            "default": 0
+          },
+          "water_max": {
+            "type": "number",
+            "default": 8
+          },
           "input": {
             "type": "inventory",
             "slots": 3
@@ -21195,32 +21208,7 @@
             "kw": 4000,
             "recipes": [
               {
-                "name": "IRON CONCENTRATE WITH LIMESTONE",
-                "in": [
-                  [
-                    "iron_concentrate",
-                    4
-                  ],
-                  [
-                    "coal",
-                    8
-                  ],
-                  [
-                    "crushed_limestone",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "pig_iron",
-                    6
-                  ]
-                ],
-                "kwh": 92,
-                "time": 40
-              },
-              {
-                "name": "IRON CONCENTRATE",
+                "name": "PIG IRON FROM CONCENTRATE",
                 "in": [
                   [
                     "iron_concentrate",
@@ -21234,14 +21222,26 @@
                 "out": [
                   [
                     "pig_iron",
-                    4.0
+                    4
                   ]
                 ],
-                "kwh": 57,
-                "time": 30
+                "kwh": 70,
+                "time": 30,
+                "extras": [
+                  {
+                    "in": [
+                      "crushed_limestone",
+                      1
+                    ],
+                    "out": [
+                      "pig_iron",
+                      1
+                    ]
+                  }
+                ]
               },
               {
-                "name": "CRUSHED IRON ORE WITH LIMESTONE",
+                "name": "PIG IRON FROM CRUSHED ORE",
                 "in": [
                   [
                     "crushed_iron_ore",
@@ -21250,83 +21250,28 @@
                   [
                     "coal",
                     8
-                  ],
-                  [
-                    "crushed_limestone",
-                    1
                   ]
                 ],
                 "out": [
                   [
                     "pig_iron",
-                    4
+                    3
                   ]
                 ],
-                "kwh": 87,
-                "time": 30
-              },
-              {
-                "name": "CRUSHED IRON ORE",
-                "in": [
-                  [
-                    "crushed_iron_ore",
-                    5
-                  ],
-                  [
-                    "coal",
-                    12
-                  ]
-                ],
-                "out": [
-                  [
-                    "pig_iron",
-                    4
-                  ]
-                ],
-                "kwh": 93.75,
-                "time": 37.5
-              },
-              {
-                "name": "IRON ORE BLOCK",
-                "in": [
-                  [
-                    "iron_ore",
-                    1
-                  ],
-                  [
-                    "coal",
-                    40
-                  ]
-                ],
-                "out": [
-                  [
-                    "pig_iron",
-                    10
-                  ]
-                ],
-                "kwh": 300,
-                "time": 60
-              },
-              {
-                "name": "IRON ORE BLOCK",
-                "in": [
-                  [
-                    "deepslate_iron_ore",
-                    1
-                  ],
-                  [
-                    "coal",
-                    40
-                  ]
-                ],
-                "out": [
-                  [
-                    "pig_iron",
-                    10
-                  ]
-                ],
-                "kwh": 300,
-                "time": 60
+                "kwh": 80,
+                "time": 30,
+                "extras": [
+                  {
+                    "in": [
+                      "crushed_limestone",
+                      1
+                    ],
+                    "out": [
+                      "pig_iron",
+                      1
+                    ]
+                  }
+                ]
               },
               {
                 "name": "COPPER CONCENTRATE",
@@ -22047,88 +21992,31 @@
             "kw": 4000,
             "recipes": [
               {
-                "name": "STEEL WITH OXYGEN AND LIMESTONE",
+                "name": "STEEL FROM PIG IRON",
                 "in": [
                   [
                     "pig_iron",
-                    7
-                  ],
-                  [
-                    "crushed_limestone",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "steel_ingot",
-                    6
-                  ]
-                ],
-                "gas_in": [
-                  "oxygen",
-                  1925
-                ],
-                "kwh": 50.735,
-                "time": 8.75
-              },
-              {
-                "name": "STEEL WITH OXYGEN",
-                "in": [
-                  [
-                    "pig_iron",
-                    6
-                  ]
-                ],
-                "out": [
-                  [
-                    "steel_ingot",
-                    5
-                  ]
-                ],
-                "gas_in": [
-                  "oxygen",
-                  1650
-                ],
-                "kwh": 34.091,
-                "time": 7.5
-              },
-              {
-                "name": "STEEL IN THE ARC FURNACE WITH LIMESTONE",
-                "in": [
-                  [
-                    "pig_iron",
-                    7
-                  ],
-                  [
-                    "crushed_limestone",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "steel_ingot",
-                    6
-                  ]
-                ],
-                "kwh": 294.375,
-                "time": 26.25
-              },
-              {
-                "name": "STEEL IN THE ARC FURNACE",
-                "in": [
-                  [
-                    "pig_iron",
-                    5
-                  ]
-                ],
-                "out": [
-                  [
-                    "steel_ingot",
                     4
                   ]
                 ],
-                "kwh": 196.25,
-                "time": 18.75
+                "out": [
+                  [
+                    "steel_ingot",
+                    3
+                  ]
+                ],
+                "kwh": 147.188,
+                "time": 15,
+                "extras": [
+                  {
+                    "gas_in": [
+                      "oxygen",
+                      1100
+                    ],
+                    "kwh": 22.727,
+                    "time": 5
+                  }
+                ]
               },
               {
                 "name": "COPPER ELECTROREFINING",
@@ -22245,11 +22133,11 @@
                 "time": 90
               },
               {
-                "name": "STEEL FROM SPONGE IRON",
+                "name": "STEEL FROM IRON",
                 "in": [
                   [
                     "iron_ingot",
-                    16
+                    9
                   ],
                   [
                     "coal",
@@ -22259,11 +22147,11 @@
                 "out": [
                   [
                     "steel_ingot",
-                    15
+                    8
                   ]
                 ],
-                "kwh": 735.938,
-                "time": 40
+                "kwh": 392.5,
+                "time": 21.5
               },
               {
                 "name": "NICKEL IRON IN THE ARC FURNACE",
@@ -47655,32 +47543,6 @@
                 "time": 60
               },
               {
-                "name": "CRUSHED IRON ORE WITH HYDROGEN",
-                "in": [
-                  [
-                    "crushed_iron_ore",
-                    1
-                  ]
-                ],
-                "out": [
-                  [
-                    "iron_ingot",
-                    1
-                  ]
-                ],
-                "gas_in": [
-                  "hydrogen",
-                  3000
-                ],
-                "liquid_out": [
-                  "water",
-                  0.42
-                ],
-                "steady": true,
-                "kwh": 128.297,
-                "time": 30
-              },
-              {
                 "name": "ILMENITE CONCENTRATE WITH HYDROGEN",
                 "in": [
                   [
@@ -47856,6 +47718,7 @@
           "industry": {
             "power": 100,
             "kw": 3000,
+            "water_tank": 8,
             "recipes": [
               {
                 "name": "METHANE FROM COAL AND WATER",
@@ -48060,6 +47923,18 @@
           }
         },
         "instance_state": {
+          "bucket": {
+            "type": "inventory",
+            "slots": 1
+          },
+          "water": {
+            "type": "number",
+            "default": 0
+          },
+          "water_max": {
+            "type": "number",
+            "default": 8
+          },
           "input": {
             "type": "inventory",
             "slots": 3

@@ -1231,7 +1231,7 @@
             "namespace": "base",
             "id_name": "iron_ore"
           },
-          "about": "Half of it is iron. The furnace melts it as it is; crushed first it gives more.",
+          "about": "Half of it is iron. The furnace melts it as it is. A crusher, a smelter and a refiner get far more out of it.",
           "found": "8 to 240 m below the ground"
         },
         "instance_state": {}
@@ -3421,7 +3421,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Iron ore broken small. Melt it, or wash it in the concentrator first for more iron."
+          "about": "Iron ore broken small, for the smelter. Washed in the concentrator first it gives more iron."
         },
         "instance_state": {}
       }
@@ -4114,7 +4114,7 @@
         "definition": {
           "stack_size": 64,
           "mass": 250,
-          "about": "Iron ore without its stone. The smelter makes the most iron of it."
+          "about": "Iron ore without its stone. The smelter makes more iron of it than of crushed ore, the hydrogen furnace the most."
         },
         "instance_state": {}
       }
@@ -4341,7 +4341,7 @@
             "namespace": "base",
             "id_name": "ore_concentrator"
           },
-          "about": "Washes the stone out of crushed ore, so that the smelter gets the most metal. It needs power, and water from a pipe at its back."
+          "about": "Washes the stone out of crushed ore, so that the smelter gets the most metal. It needs power and water: out of a bucket, or a pipe at its back."
         },
         "instance_state": {}
       }

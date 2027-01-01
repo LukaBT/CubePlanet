@@ -35,7 +35,7 @@ public static partial class SelfTest
         Ticks(260);
         int Out(BlockEntity m, string item) => m.Inv("output").Where(s => s != null && !s.IsEmpty && s.Item == Item(item)).Sum(s => s.Count);
         int dust = Out(mill, "crushed_iron_ore"), planks = Out(saw, "oak_planks"), chips = Out(saw, "wood_chips");
-        Check(dust == 32 && planks == 2 && chips == 14 && GameAssets.RecipeReg.SmeltingFor(Item("crushed_iron_ore"))?.Output == Item("iron_ingot"),
+        Check(dust == 32 && planks == 2 && chips == 14 && GameAssets.RecipeReg.SmeltingFor(Item("crushed_iron_ore")) == null && IndustryBehavior.RecipesOf(Id("smelter")).Any(r => r.Uses(Item("crushed_iron_ore"))), // (that is for the smelter)
               $"a motor through a gearbox drives a millstone (2 iron ore -> {dust} crushed iron ore) and a sawmill (3 oak logs -> {planks} planks, {chips} wood chips)");
         mill.Inv("input")[0] = new ItemStack(Item("iron_ore"), 64); saw.Inv("input")[0] = new ItemStack(Item("oak_log"), 64); Ticks(5);
         Check(Math.Abs(mill.Num("input_power") + saw.Num("input_power") - E(0, 8, 0).Num("drive")) < .3 && Math.Abs(mill.Num("input_power") - saw.Num("input_power")) < .3,

@@ -26,6 +26,8 @@ public readonly struct WaterEnd
     /// <summary>Pressure above the outside air at that surface, Pa (a sealed room's gas; open water: 0).</summary>
     public double Gauge => Pool != null ? Pool.Gauge : 0;
     public int Available => Pool != null ? (int)Math.Floor(Pool.Water + 1e-9) : V != null ? VesselWater.Column(V, VX, VY, VZ) : WaterMachines.Column(Cell);
+    /// <summary>Takes up to n units out of it: how many it gave.</summary>
+    public int Take(int n) => Pool != null ? Pool.TakeLiquid(n) : V != null ? VesselWater.TakeColumn(V, VX, VY, VZ, n) : TakeWater(Cell, n);
     public int Room => RoomFor(Liquid > 0 ? Liquid : Water);
     /// <summary>Units of this liquid that still fit (a room holding another liquid, or a cell of another liquid: none; a vessel's cell: water only).</summary>
     public int RoomFor(int liquid) => Pool != null ? (Pool.AcceptsLiquid(liquid) ? Pool.LiquidRoom() : 0) : V != null ? (liquid == Water ? VesselWater.RoomUp(V, VX, VY, VZ) : 0) : WaterMachines.Room(Cell, liquid);

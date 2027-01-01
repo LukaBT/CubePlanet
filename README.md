@@ -887,14 +887,24 @@ Phase 2 of VESSELS.md: an assembled vessel is a rigid body.
 ## Metal processing (Energy/Industry.cs)
 The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus optional extras that give more metal or work faster. Electric
 machines with three input and three output slots (industry key: power + recipes); the first recipe whose items are there runs (one that needs
-oxygen only when the oxygen is there; a batch keeps its recipe once started). Gas comes from gas tanks on gas pipes at any side, water from a
-liquid pipe at the back. The concentrator's waste rock comes out as tailings; the smelter's slag and gases simply leave. Ores are rich veins: iron ore 50 % Fe (real high-grade
+oxygen only when the oxygen is there; a batch keeps its recipe once started). Gas comes from gas tanks on gas pipes at any side, water out of
+the machine's own tank (`"water_tank": 8` units): a water bucket in its bucket slot pours in what fits and stays in the slot, and a liquid pipe or tank valve at the back tops it up; a blue bar shows how much is in it. A recipe may have
+`"extras"`: what it can do without but is better with (limestone in the smelter: more iron; oxygen in the refiner: three times as fast, less power). Every furnace's and machine's window has its recipes beside it (`UI/RecipeList.cs`, made
+from the recipes, nothing to write for a new machine): a click puts one batch out of the inventory in, shift all there is. The concentrator's waste rock comes out as tailings; the smelter's slag and gases simply leave. Ores are rich veins: iron ore 50 % Fe (real high-grade
 hematite), copper ore 10 % Cu, gold ore 0.1 % Au (1 kg per t).
-Metal out of one ore block (iron: pig iron, in the furnace wrought iron; copper and lead before refining):
+**Iron and steel**: seven recipes from ore to steel, and one ore block always comes out whole, with nothing left over:
+
+| Steel out of one iron ore | without limestone | with limestone in the smelter |
+|---|---|---|
+| furnace (6 iron), anvil | 4 | |
+| crusher, smelter, refiner | 9 | 12 |
+| crusher, concentrator, smelter, refiner | 12 | 15 |
+| crusher, concentrator, hydrogen furnace, refiner | 16 | |
+
+The other metals out of one ore block (copper and lead before refining):
 
 | | furnace, whole | furnace, crushed | smelter, whole | smelter, crushed | concentrated first |
 |---|---|---|---|---|---|
-| Iron | 6 | 6.4 | 10 | 16 | 18 |
 | Copper | 1 | 1.2 | 1.5 | 2 | 2.25 |
 | Tin | 1 | 1.25 | 1.5 | 2 | 2.5 |
 | Lead | 1 | 1.2 | 1.5 | 2 | 2.4 |
@@ -909,21 +919,19 @@ Metal out of one ore block (iron: pig iron, in the furnace wrought iron; copper 
   concentrate of 20 kg + 2 tailings). **Tailings** (250 kg, the finely ground waste rock): the concentrator washes 7 into a block of
   sand (as real mines sell washed tailings as building sand), and sand melts into glass.
 * **Smelter** (736 kW): coal is the fuel and the carbon that takes the oxygen out of the ore; crushed limestone (optional) gives more iron.
-  Iron: 4 concentrate + 8 coal + limestone -> 6 pig iron (without limestone 3 + 8 coal -> 4); 4 crushed ore + 8 coal + limestone -> 4 (5 + 12 coal without);
-  a raw ore block + 40 coal -> 10. Copper: 4 concentrate + 2 coal -> 3 blister copper; 6 crushed ore + 2 coal -> 1; 2 ore blocks +
+  Iron: 3 concentrate + 8 coal -> 4 pig iron, 4 crushed ore + 8 coal -> 3; a limestone with it: one more. Copper: 4 concentrate + 2 coal -> 3 blister copper; 6 crushed ore + 2 coal -> 1; 2 ore blocks +
   8 coal -> 3. Gold: a concentrate -> a bar; 10 crushed ore + 2 coal -> 3; 2 ore blocks + 4 coal -> 5; 8 anode slime -> 1.
-* **Refiner** (981 kW): 7 pig iron + limestone -> 6 steel ingots (without limestone 5 -> 4) in 30 s as an electric arc furnace, or quicker
-  with 1,925 mol of oxygen from its gas tanks (the basic oxygen process; it only takes that recipe when the oxygen is there). Blister copper
+* **Refiner** (981 kW): 4 pig iron -> 3 steel ingots in 15 s as an electric arc furnace, or in 5 s
+  with 1,100 mol of oxygen from its gas tanks (the basic oxygen process, when the oxygen is there); 9 iron + 1 coal -> 8 steel. Blister copper
   -> a pure copper ingot + anode slime (electrorefining; the slime holds the gold).
 * **Air Separation Unit** (1.23 MW, optional): liquefies and distils air, ~38 mol (1.2 kg) of oxygen a second into gas tanks (real ~0.4 kWh
-  per m^3); a 30 bar tank holds ~1,230 mol, so the refiner needs two.
+  per m^3); a 30 bar tank holds ~1,230 mol, so one is enough for a batch of steel.
 * **Placing plates** (and envelope fabric; `Worlds/Sheets.cs`, PlateTest): a plate goes where you point, whatever way you look, and an outline shows the spot. On a block's face: flat against it; near an
   edge of the face: standing along that edge (sneak: flat). On a plate near its edge: the next one in line, so floors and walls grow plate by plate (sneak: standing up along that edge: walls on a floor, a
   roof on a wall, no gaps). On its middle, or where the next place is taken: over it. They are aimed at as if 3/16 thick (1/8 in fact), and the look ray no longer passes through them.
 * **Plate Rolling Mill** (981 kW): 4 ingots -> a plate (steel or copper). **Rod Rolling Mill** (736 kW): an ingot -> 4 rods. Plates and
   rods are blocks you can place: a plate lies against the surface you look at (floor, wall, ceiling), a rod points the way you look.
-* From one iron ore block: smelted raw 10 pig iron, crushed first 16, crushed and concentrated 18 -> 15 steel ingots -> ~3.8
-  plates (a stack of 64 ore: ~137 / 219 / 246 plates).
+* From one iron ore block the best way with coal gives 15 steel ingots, ~3.8 plates (a stack of 64 ore: 240 plates).
 * **More metals** (ores generated in new land: tin, lead, zinc, ilmenite 10-300 blocks down in stone and deepslate, nickel deep at
   60-400, bauxite in big patches just under the soil). Same steps:
   | Metal | Ore (grade) | Concentrate (concentrator) | Then | Real-life use |
@@ -952,7 +960,7 @@ Metal out of one ore block (iron: pig iron, in the furnace wrought iron; copper 
   copper 560 kg, lead 709 kg; rods of aluminium, titanium, steel, copper, bronze, brass. **Aluminium cable**: same current as copper, 1.6
   times the loss, a third of the mass (4 kg a block; real overhead lines are aluminium for that reason).
 * The simple furnace still works the old way, with realistic losses: an iron ore block -> 6 wrought iron ingots (a bloomery keeps ~40 %
-  of the iron), pig iron -> wrought iron (puddling), copper concentrate -> blister copper, gold concentrate -> a gold bar, 5 sand -> 3
+  of the iron; it takes no crushed iron ore, that is for the smelter), copper concentrate -> blister copper, gold concentrate -> a gold bar, 5 sand -> 3
   glass, 6 cobblestone -> 5 stone; each block of copper, tin and lead ore -> an ingot, of gold ore -> 2.
 * Extractors and belts: an extractor takes the first item the block in front (or the machine at the end of its belt line) can use; a
   machine with several input slots keeps one slot per kind of item, so one ingredient cannot fill them all, and is stocked with only a
@@ -969,7 +977,7 @@ Metal out of one ore block (iron: pig iron, in the furnace wrought iron; copper 
 * `--demometals NAME [--demosecs S]` (no window, default 600 s) builds a **metal works**: one line for every metal (iron -> steel plates
   and rods, copper (its anode slime -> gold), gold, tin, aluminium, lead -> lead + silver, zinc, nickel, titanium), each sized from the
   recipe times so every stage keeps up with the one before it: one jaw crusher sets the pace, e.g. iron 1 crusher : 11 concentrators :
-  10 smelters : 6 arc-furnace refiners : 4 rolling mills for plates + 1 for rods; aluminium 1 : 10 : 12 electrolysis cells. Stages hand on through
+  10 smelters : 7 arc-furnace refiners : 4 rolling mills for plates + 1 for rods; aluminium 1 : 10 : 12 electrolysis cells. Stages hand on through
   rows of chests joined by extractors (leaving 8 in each chest for the machine beside it, pushing toward the stage they feed), concentrators
   share a water pipe down to a spring-fed cell and put tailings in a chest on top, coal / limestone come from chests on top, coal
   generators under each line. In 20 minutes it makes ~200 steel plates and 660 rods, ~900 aluminium, ~200 gold, ~230 titanium ingots.
@@ -981,7 +989,7 @@ Metal out of one ore block (iron: pig iron, in the furnace wrought iron; copper 
 * **Coal and limestone supply** (built by `--demometals`, added to a saved one by `--demoaddcoal NAME [--demosecs S]`, default 900 s): a
   station at the walkway's east end, flush with the floor (a chest of coal ore -> jaw crusher, 48 coal a block, tailings into a chest on
   top; a chest of coral -> jaw crusher -> crushed limestone), a row of chests joined by extractors under the walkway, and for every machine
-  row that takes coal or limestone from chests on top (iron smelters and refiners, copper, tin, lead, nickel smelters, aluminium cells,
+  row that takes coal or limestone from chests on top (iron smelters, copper, tin, lead, nickel smelters, aluminium cells,
   titanium refiners) a branch: an extractor (coal, limestone or both, filling up to 256 at the row), a belt up out of the floor in the gap
   west of the line, a lift into the top chests, extractors between them (each filled up to 64). When everything is full it backs up and
   the crushers wait; a chest of coal ore runs it ~9 hours. The add-on also tops every coal generator up to 64 coal.
@@ -1606,8 +1614,8 @@ No coal, no air, often no water to be seen: these machines make what is needed o
   | titanium oxide | 60 s | 43 kg | 0.9 titanium, without the Kroll process's carbon |
 
   The oxygen comes all the while; tanks that are full stop it, without any it goes into the air.
-* **Hydrogen Furnace** (1.47 MW): hydrogen takes the oxygen out of ore instead of coal, and comes back as water for the electrolyzer. Iron concentrate + 4,300 mol -> 1.28 iron ingots and 75 kg of
-  water; ilmenite -> iron and titanium oxide. Crushed ore works too, with less out of it.
+* **Hydrogen Furnace** (1.47 MW): hydrogen takes the oxygen out of ore instead of coal, and comes back as water for the electrolyzer. 2 iron concentrate + 8,600 mol -> 3 iron ingots and 150 kg of
+  water; ilmenite -> iron and titanium oxide (crushed ilmenite works too, with less out of it).
 * **Liquefier** (2.45 MW, `Energy/Liquefier.cs`): oxygen, hydrogen or argon from the gas tanks on its gas pipes becomes liquid and goes over liquid pipes (or straight from its side) into rocket tanks:
   tank blocks and the rooms of Tank Ports set to that propellant, on the ground or aboard; else into a tank by its valve. 1.5 kg of oxygen a second, 68 g of hydrogen, 1.7 kg of argon: what real plants
   need (0.45, 10 and 0.4 kWh a kg), not shortened. One regolith cell gives 1.1 kg of oxygen a second, an air separation unit 1.2. Its screen picks the gas; AUTO takes whichever there is and has room.
@@ -1618,8 +1626,8 @@ No coal, no air, often no water to be seen: these machines make what is needed o
   methane liquid and pressing thin air together does; the hydrogen costs most: one electrolyzer's is enough for 12 g of methane a second (44 kg an hour), and its oxygen, made liquid, is 4 kg for each of
   methane, of which an engine burns 3.6. `SabatierTest` runs all of it on Mars.
 * Where both put their liquid: `Energy/LiquidLines.cs`.
-* **Other ways without coal**: the smelter takes copper and nickel concentrate with oxygen (their own sulphur burns); the refiner melts meteoric iron into nickel steel, and 16 iron ingots with
-  one coal into 15.2 steel.
+* **Other ways without coal**: the smelter takes copper and nickel concentrate with oxygen (their own sulphur burns); the refiner melts meteoric iron into nickel steel, and 9 iron ingots with
+  one coal into 8 steel.
 * **To build with** (smelter): 4 regolith + 1 sulphur -> 4 sulphur concrete (no water in it), 5 dark regolith -> 4 regolith bricks, 4 iron regolith -> 3 red ones, anorthosite -> glass. All airtight.
 * **Solar panels of silicon** (assembler) need no circuit board, so no copper, gold or silver from elsewhere.
 * Energies are shortened, as the aluminium cell's is: a real cell needs some 20 kWh for a kg of oxygen. No recipe makes mass.

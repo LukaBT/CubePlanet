@@ -71,7 +71,7 @@ public static partial class UI
         if (d?.Behavior == "bucket" && d.State.Find("fill") is { } f)
         {
             double fill = f.Value(st.State) / (double)Math.Max(1, d.Capacity), k = s / 16;
-            if (fill > 0) Rect(x + 4 * k, y + (13 - 7 * fill) * k, 8 * k, 7 * fill * k, .24f, .55f, 1f, 1);
+            if (fill > 0) Rect(x + 5 * k, y + (13 - 6 * fill) * k, 6 * k, 6 * fill * k, .24f, .55f, 1f, 1);
         }
         if (count && d != null)
         {   // how much is left of it, along the foot of the slot

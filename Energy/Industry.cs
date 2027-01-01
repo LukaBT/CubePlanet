@@ -9,6 +9,8 @@ namespace CubePlanet;
 /// rotation (millstone, sawmill). JSON: {"name", "in": [["iron_ore", 1]], "out": [["iron_concentrate", 3]],
 /// "gas_in": ["oxygen", 1100], "gas_out": ["hydrogen", 400], "water": 1, "time": 20}; the old form {"input", "output", "count", "work"} too.
 /// "liquid_out": ["water", 7]: a liquid it makes (units of an eighth of a block, fractions kept), into a tank by its valve or liquid pipes at any side, or out of a pipe at its front.
+/// "extras": [{"in": ["crushed_limestone", 1], "out": ["pig_iron", 1]}, {"gas_in": ["oxygen", 1100], "time": 5, "kwh": 22.7}]: what it can do without but is better with (more of a thing, or done sooner); one recipe to look at,
+/// for the machine one more in front of it (<see cref="Plain"/>), which it takes when the extra is there.
 /// "steady": true: its gas is taken and given all the while instead of at the end (more than tanks hold at once), and what goes in is used up at the start.
 /// </summary>
 public sealed class ProcRecipe
@@ -19,6 +21,10 @@ public sealed class ProcRecipe
     public int GasIn, GasOut, Water, LiquidOut; public double GasInMol, GasOutMol, LiquidUnits, Time = 10; public bool Steady;
     /// <summary>What a batch really takes (kWh, "kwh"; 0: not said): EnergyRules. Time is then only the quickest it can be done.</summary>
     public double Kwh;
+    /// <summary>The recipe this is with an extra (null: a recipe of its own), and for one of its own the ways with an extra.</summary>
+    public ProcRecipe Plain; public ProcRecipe[] Better = Array.Empty<ProcRecipe>();
+    /// <summary>What the extra is and what it is good for: "1 CRUSHED LIMESTONE: +1 PIG IRON", "1,100 MOL OF OXYGEN: 3 TIMES AS FAST, LESS POWER"; the item it adds (0: a gas).</summary>
+    public string Extra = ""; public int ExtraItem;
     /// <summary>The first input (machines that take one kind of item).</summary>
     public int Input => In.Length > 0 ? In[0].item : 0;
     public bool Uses(int item) => In.Any(i => i.item == item);
@@ -58,9 +64,26 @@ public static class Processing
             p.Water = (int)DefinitionFile.Num(r, "water"); p.Kwh = DefinitionFile.Num(r, "kwh"); p.Steady = DefinitionFile.Bool(r, "steady", false);
             if (DefinitionFile.Get(r, "liquid_out") is { ValueKind: JsonValueKind.Array } lo) { string ln = lo[0].GetString(); if (!GameAssets.BlockReg.Has(ln) || !Blocks.LIQ[GameAssets.BlockReg.Id(ln)]) throw new InvalidDataException($"{owner}: '{ln}' is not a liquid"); p.LiquidOut = GameAssets.BlockReg.Id(ln); p.LiquidUnits = lo[1].GetDouble(); }
             if (p.In.Length == 0 || p.Out.Length == 0 && p.GasOut == 0 && p.LiquidOut == 0) throw new InvalidDataException($"{owner}: a recipe needs something in and something out");
+            if (DefinitionFile.Get(r, "extras") is { ValueKind: JsonValueKind.Array } ex) { p.Better = ex.EnumerateArray().Select(x => With(p, x, owner)).ToArray(); res.AddRange(p.Better); } // (before it: the first one that can be done is done)
             res.Add(p);
         }
         return res;
+    }
+    /// <summary>The recipe with one of its extras.</summary>
+    static ProcRecipe With(ProcRecipe p, JsonElement x, string owner)
+    {
+        var q = new ProcRecipe { In = p.In, Out = p.Out, GasIn = p.GasIn, GasInMol = p.GasInMol, GasOut = p.GasOut, GasOutMol = p.GasOutMol, Water = p.Water, LiquidOut = p.LiquidOut, LiquidUnits = p.LiquidUnits, Steady = p.Steady, Time = DefinitionFile.Num(x, "time", p.Time), Kwh = DefinitionFile.Num(x, "kwh", p.Kwh), Plain = p };
+        string add, name; var good = new List<string>();
+        if (DefinitionFile.Get(x, "in") is { ValueKind: JsonValueKind.Array } i) { var (item, n) = (ItemId(i[0].GetString(), owner), Whole(i[1].GetDouble(), owner)); q.In = p.In.Append((item, n)).ToArray(); q.ExtraItem = item; add = Say(n, item); name = GameAssets.ItemReg.Get(item).Name; }
+        else if (p.GasIn == 0 && DefinitionFile.Get(x, "gas_in") is { ValueKind: JsonValueKind.Array } g) { q.GasIn = GasId(g[0].GetString(), owner); q.GasInMol = g[1].GetDouble(); name = Gas.Name(q.GasIn); add = $"{q.GasInMol:#,0} MOL OF {name.ToUpperInvariant()}"; }
+        else throw new InvalidDataException($"{owner}: an extra needs an item (in) or a gas (gas_in)");
+        if (DefinitionFile.Get(x, "out") is { ValueKind: JsonValueKind.Array } o)
+        {
+            var (item, n) = (ItemId(o[0].GetString(), owner), Whole(o[1].GetDouble(), owner)); if (!p.Out.Any(k => k.item == item)) throw new InvalidDataException($"{owner}: an extra gives more of what the recipe gives");
+            q.Out = p.Out.Select(k => k.item == item ? (k.item, k.count + n) : k).ToArray(); good.Add("+" + Say(n, item));
+        }
+        if (q.Time < p.Time) good.Add($"{p.Time / q.Time:0.#} TIMES AS FAST"); if (q.Kwh < p.Kwh) good.Add("LESS POWER");
+        q.Name = p.Name.Length > 0 ? $"{p.Name} WITH {name.ToUpperInvariant()}" : ""; q.Extra = $"{add}: {string.Join(", ", good)}"; return q;
     }
     static int Count(ItemStack[] inv, int item) => inv == null ? 0 : inv.Where(s => s != null && !s.IsEmpty && s.Item == item && s.State == 0).Sum(s => s.Count);
     /// <summary>The input inventory holds everything the recipe takes.</summary>
@@ -87,9 +110,11 @@ public static class Processing
         if (job != null) return string.Join(" + ", job.In.Select(i => Say(i.count, i.item))) + (job.Out.Length > 0 ? " -> " + string.Join(", ", job.Out.Select(o => Say(o.count, o.item))) : ""); if (input == null || !input.Any(s => s is { IsEmpty: false })) return "";
         ProcRecipe near = null; double best = 0; foreach (var r in recipes)
         {
+            if (r.Plain != null && !Has(input, r) && recipes.Contains(r.Plain)) continue; // (an extra is not missing)
             if (Has(input, r)) { if (!Fits(output, r)) return "ITS OUTPUT IS FULL"; return Tell(input, output, recipes, r); }
             double share = r.In.Average(i => Math.Min(1, Count(input, i.item) / (double)i.count)); if (share > best) { best = share; near = r; }
         }
+        if (input.FirstOrDefault(s => s is { IsEmpty: false } && !recipes.Any(r => r.Uses(s.Item))) is { } odd) return $"IT CAN'T WORK WITH {(odd.Def?.Name ?? "that").ToUpperInvariant()}";
         return near == null ? "IT CAN'T WORK WITH THAT" : string.Join(", ", near.In.Where(i => Count(input, i.item) < i.count).Select(i => $"{Count(input, i.item)} OF {Say(i.count, i.item)}"));
     }
     /// <summary>The first recipe whose inputs are all there and whose outputs fit.</summary>
@@ -114,12 +139,12 @@ public static class Processing
 /// full speed (0: needs no power),
 /// "recipes": [<see cref="ProcRecipe"/>]}. Inventories "input" and "output" (several slots); the first recipe whose inputs are all in the input
 /// slots and whose outputs fit runs; less power = slower. Gas comes from / goes to gas tanks through gas pipes on any side (gas it makes with
-/// nowhere to go is let into the air); water comes from a liquid pipe or tank valve at its back. A batch waits at the end until its gas and
-/// water are there.
+/// nowhere to go is let into the air); water comes out of its own tank ("water_tank": units; number "water"), which a water bucket in its slot (inventory "bucket") and a liquid pipe or tank valve at its back fill. A batch waits at the end until its gas is there, and does not
+/// begin without its water.
 /// </summary>
 public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
 {
-    sealed class Spec { public double Power, Kw; public bool Burns, Choose, Rolls; public List<ProcRecipe> Recipes = new(); }
+    sealed class Spec { public double Power, Kw; public bool Burns, Choose, Rolls, MakesWater; public int Tank; public List<ProcRecipe> Recipes = new(); }
     static readonly Dictionary<int, Spec> specs = new();
     static Spec SpecOf(int id)
     {
@@ -130,6 +155,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             if (DEFS[id] != null && DefinitionFile.Get(DEFS[id].Json, "properties.definition.industry") is { ValueKind: JsonValueKind.Object } j)
             {
                 s.Power = DefinitionFile.Num(j, "power", 20); s.Kw = DefinitionFile.Num(j, "kw"); s.Burns = DefinitionFile.Bool(j, "burns", false); s.Choose = DefinitionFile.Bool(j, "choose", false); s.Rolls = DefinitionFile.Bool(j, "rolls", false); s.Recipes = Processing.Parse(DefinitionFile.Get(j, "recipes"), $"block {DEFS[id].FullName}", 10);
+                s.Tank = (int)DefinitionFile.Num(j, "water_tank"); s.MakesWater = s.Recipes.Any(r => r.LiquidOut == Water); int most = s.Recipes.Select(r => r.Water).DefaultIfEmpty(0).Max(); if (most > s.Tank) throw new InvalidDataException($"block {DEFS[id].FullName}: a recipe takes {most} units of water, its water_tank holds {s.Tank}");
             }
             return specs[id] = s;
         }
@@ -163,17 +189,16 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     }
     bool TryFinish(BlockEntity e, ProcRecipe r)
     {
-        WaterEnd src = default;
         if (r.Steady)
         {   // (what went in is used up, its gas is given)
             if (!Processing.Fits(e.Inv("output"), r)) { e.SetNum("status", 1); return false; } if (r.LiquidOut > 0 && !Pour(e, r)) { e.SetNum("status", 6); return false; }
             Processing.Give(e.Inv("output"), r); e.SetNum("loaded", 0); e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0); return true;
         }
         if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < r.GasInMol - 1e-6) { e.SetNum("status", 2); return false; }
-        if (r.Water > 0) { src = ElectrolyzerBehavior.WaterIn(e); if (!src.Ok || src.Available < r.Water) { e.SetNum("status", 3); return false; } }
+        if (r.Water > e.Num("water")) { e.SetNum("status", 3); return false; }
         if (r.LiquidOut > 0 && !Pour(e, r)) { e.SetNum("status", 6); return false; }
         if (r.GasIn > 0) Processing.GasPull(e, r.GasIn, r.GasInMol);
-        if (r.Water > 0) { if (src.Pool != null) src.Pool.TakeLiquid(r.Water); else TakeWater(src.Cell, r.Water); }
+        if (r.Water > 0) e.SetNum("water", e.Num("water") - r.Water);
         Processing.Consume(e.Inv("input"), r); Processing.Give(e.Inv("output"), r);
         if (r.GasOut > 0) { double vent = Processing.GasPush(e, r.GasOut, r.GasOutMol); e.SetNum("vented", vent > 1e-9 ? 1 : 0); e.SetNum("gas_out_kg", e.Num("gas_out_kg") + (r.GasOutMol - vent) * Gas.MolarMass[r.GasOut]); }
         e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0);
@@ -197,24 +222,48 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             if (!Processing.Has(input, r) || !Processing.Fits(output, r)) continue;
             any ??= r;
             if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < (r.Steady ? 1e-3 : r.GasInMol) - 1e-6) continue;
-            if (r.Water > 0) { var w = ElectrolyzerBehavior.WaterIn(e); if (!w.Ok || w.Available < r.Water) continue; }
+            if (r.Water > e.Num("water")) continue;
             return r;
         }
         return any;
     }
+    // ---------- its water tank
+    /// <summary>Units of water its tank holds (0: it has none).</summary>
+    public static int TankOf(int id) => BEH[id] is IndustryBehavior ? SpecOf(id).Tank : 0;
+    /// <summary>kg of water in its tank (aboard a vessel it weighs).</summary>
+    public static double WaterKg(BlockEntity e) => TankOf(e.BlockId) > 0 ? e.Num("water") * WaterMachines.UnitKg : 0;
+    /// <summary>Fills its tank: out of the bucket in its slot, and twice a second from the pipe or tank valve at its back. A machine that also makes water only takes it from a pipe while something in it needs it (else it would drink its own).</summary>
+    static void Drink(BlockEntity e, Spec s, double dt)
+    {
+        if (e.Num("water_max") != s.Tank) e.SetNum("water_max", s.Tank); int room = s.Tank - (int)e.Num("water"); if (room <= 0) return;
+        if (e.Inv("bucket")?[0] is { IsEmpty: false } b && WaterSim.FromBucket(b, Water, room) is > 0 and var got) { e.SetNum("water", e.Num("water") + got); room -= got; if (e.Pos.Loaded) Sounds.Play("splash", e.Pos.Center, 58, e.Pos.Vessel); if (room <= 0) return; }
+        double t = e.Num("sip") - dt; if (t > 0) { e.SetNum("sip", t); return; } e.SetNum("sip", .5);
+        if (s.MakesWater && !s.Recipes.Any(r => r.Water > 0 && e.Inv("input")?.Any(x => x is { IsEmpty: false } && r.Uses(x.Item)) == true)) return;
+        var src = ElectrolyzerBehavior.WaterIn(e); if (!src.Ok || src.Available < 1) return; int n = Math.Min(room, src.Available); e.SetNum("water", e.Num("water") + src.Take(n));
+    }
+    static string WaterText(BlockEntity e, Spec s) => e.Inv("bucket")?[0] is { IsEmpty: false } b && WaterSim.InBucket(b) > 0 && WaterSim.BucketLiquid(b) != Water ? $"NO WATER IN THAT: {DEFS[WaterSim.BucketLiquid(b)].Name.ToUpperInvariant()}"
+        : $"WATER {e.Num("water"):0} / {s.Tank}" + (e.Num("water") < 1 ? ": FROM A BUCKET OR A PIPE" : "");
+    /// <summary>What is in its tank goes back where water comes from.</summary>
+    public override void OnBreak(BlockPos p, int id, int state)
+    {
+        if (TankOf(id) <= 0 || BlockStates.EntityOrNew(p, id) is not { } e || e.Num("water") <= 0) return; if (p.Vessel is { } v) VesselWater.SetStore(v, v.WaterStore + e.Num("water")); else WaterSim.Reservoir += e.Num("water"); e.SetNum("water", 0);
+    }
+    /// <summary>Is this one of its recipes as it is set (a rolling mill makes plates, or rods)?</summary>
+    public static bool Does(BlockEntity e, ProcRecipe r) => !SpecOf(e.BlockId).Rolls || Rod(r) == e.Num("rods") > 0;
     static bool Rod(ProcRecipe r) => r.Out.Length > 0 && GameAssets.ItemReg.Get(r.Out[0].item)?.IdName.EndsWith("_rod") == true;
     /// <summary>Its light goes out once it has stood still for four seconds: one that waits a moment between two batches would make its chunk's mesh and light anew twice each time.</summary>
     static void Dark(BlockEntity e, double dt) { double d = Math.Min(9, e.Num("dark") + dt); e.SetNum("dark", d); if (d >= 4) Electric.SetBool(e, "lit", false); }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p)
     {
-        var s = SpecOf(e.BlockId);
+        var s = SpecOf(e.BlockId); if (s.Tank > 0) Drink(e, s, dt);
         if (s.Burns && !Fire.Can(e)) { e.SetNum("status", 5); Dark(e, dt); return; } // its fire needs oxygen around it
         var r = Pick(e, s.Recipes);
         if (r == null) { e.SetNum("status", 1); e.SetNum("progress", 0); e.SetNum("job", -1); Dark(e, dt); return; }
         int ji = s.Recipes.IndexOf(r); if (ji != (int)e.Num("job")) { e.SetNum("job", ji); e.SetNum("progress", 0); }
         double T = Time(e, s, r); e.SetNum("cook_time", T);
         if (e.Num("progress") >= T - 1e-9 && TryFinish(e, r)) { e.SetNum("progress", 0); r = Pick(e, s.Recipes); if (r == null) return; e.SetNum("job", s.Recipes.IndexOf(r)); T = Time(e, s, r); e.SetNum("cook_time", T); }
-        if (e.Num("progress") >= T - 1e-9) return; // waiting for gas / water
+        if (e.Num("progress") >= T - 1e-9) return; // waiting for gas
+        if (r.Water > e.Num("water")) { e.SetNum("status", 3); Dark(e, dt); return; } if (e.Num("status") == 3) e.SetNum("status", 4);
         if (r.Steady) { if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) <= 1e-6) { e.SetNum("status", 2); return; } if (r.GasOut > 0 && Full(e, r, T)) { e.SetNum("status", 7); return; } if (e.Num("status") is 2 or 7) e.SetNum("status", 4); }
         if (s.Power > 0) p.Demand = Draw(e, s, r) * dt;
     }
@@ -224,7 +273,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     {
         var s = SpecOf(e.BlockId); WaterMachines.Show(e, "power", got / dt);
         int ji = (int)e.Num("job"); if (ji < 0 || ji >= s.Recipes.Count) return; var r = s.Recipes[ji]; double T = Time(e, s, r);
-        if (e.Num("progress") >= T - 1e-9) return;
+        if (e.Num("progress") >= T - 1e-9 || r.Water > e.Num("water")) return;
         double share = s.Power > 0 ? Math.Min(1, got / (Draw(e, s, r) * dt)) : 1;
         if (s.Burns && share > 0) { double o2 = 0; foreach (var (item, count) in r.In) if (GameAssets.ItemReg.Get(item)?.FuelTime > 0) o2 += count * Fire.Of(item); if (o2 > 0) { share *= Fire.Use(e, o2 * Math.Min(1, dt * share / Math.Max(1e-9, T))); if (share <= 1e-6) { e.SetNum("status", 5); return; } } }
         if (share <= 0) { if (e.Num("status") != 5 && (!r.Steady || e.Num("status") is not (2 or 7))) e.SetNum("status", 4); return; }
@@ -255,7 +304,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             "recipe_pos" => $"{Math.Clamp((int)e.Num("recipe"), 0, Math.Max(0, s.Recipes.Count - 1)) + 1} / {s.Recipes.Count}",
             "recipe_info" => c == null ? "" : (c.Time <= 0 && s.Power <= 0 ? "INSTANT, NO POWER" : $"{Time(e, s, c):0} S AT {Units.P(Draw(e, s, c))}") + $", PARTS {Mass.Text(c.MassIn)} -> {Mass.Text(c.MassOut)}",
             "needs1" => Need(0, 2), "needs2" => Need(2, 2), "needs3" => Need(4, 2),
-            "status" => Describe(e), "batch" => Batch(e, s),
+            "status" => Describe(e), "batch" => Batch(e, s), "water_text" => WaterText(e, s),
             "rolls_text" => e.Num("rods") > 0 ? "MAKES RODS" : "MAKES PLATES",
             "most_text" => e.Num("most") > 0 ? $"STOPS AT {e.Num("most"):0} IN ITS OUTPUT" : "MAKES AS MANY AS FIT",
             "boost_text" => $"POWER x{Boost(e):0}: up to {Units.P(Most(e, s))}",
@@ -285,7 +334,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         {
             1 => e.Num("enough") > 0 && e.Num("most") > 0 ? $"HAS MADE {e.Num("most"):0}: TAKE SOME OUT AND IT GOES ON" : s.Choose ? "WAITING FOR PARTS (OR THE OUTPUT IS FULL)" : "IDLE: " + (Batch(e, s) is { Length: > 0 } w ? w : "NOTHING IN IT"),
             2 => $"{what}WAITING FOR {r?.GasInMol:0} MOL OF {Gas.Name(r?.GasIn ?? 0).ToUpperInvariant()} (GAS TANKS ON GAS PIPES AT ANY SIDE; {Processing.GasStored(e, r?.GasIn ?? 0):0} THERE)",
-            3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
+            3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A WATER BUCKET IN IT, OR A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
             4 => $"{what}NO POWER: NEEDS {Units.P(r == null ? Most(e, s) : Draw(e, s, r))}",
             5 => Fire.Why(e.Pos),
             6 => $"{what}NOWHERE FOR ITS {DEFS[r?.LiquidOut ?? 0]?.Name.ToUpperInvariant()}: A TANK BY ITS VALVE OR LIQUID PIPES AT A SIDE, OR A PIPE AT ITS FRONT",

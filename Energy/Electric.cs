@@ -135,7 +135,7 @@ public sealed class ElectricFurnaceBehavior : BlockBehavior, IEnergyMachine
     public override string UiText(BlockEntity e, string key) => key == "batch" ? GameAssets.RecipeReg.Tell(e) : null;
     double Speed(int id) => Electric.Key(this, id, "electric_furnace", "speed", 2);
     /// <summary>0.5 kWh to heat and melt a kg, at up to 2 MW. Seconds for a batch, E/s meanwhile.</summary>
-    (double time, double draw) Pace(BlockEntity e, RecipeRegistry.Smelting r)
+    public (double time, double draw) Pace(BlockEntity e, RecipeRegistry.Smelting r)
     {
         double quick = r.Time / Speed(e.BlockId); double work = EnergyRules.Work(.5 * Mass.OfItem(r.Input) * r.Take), T = Math.Max(quick, work / EnergyRules.Kw(2000)); return (T, work / T);
     }

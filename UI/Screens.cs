@@ -10,7 +10,7 @@ namespace CubePlanet;
 /// number_input: {"key": "block.target", "min", "max", "step", "decimals", "unit", "size": {"width", "height"}}: click it and type the exact
 /// value (Enter: set, Esc: cancel), or use its - / + ends or the mouse wheel (one step). button: {"text", "action", "size"}: action
 /// "toggle:key" (0 / 1), "set:key=value", "cycle:key:n" (0 .. n-1); the value goes through BlockBehavior.UiSet. Slot storage: {"scope": "block", "key": "fuel"} / "slots[3]" (the opened block's entity inventory) or
-/// "scope": "player" with "hotbar[i]" / "main[i]"; slot_grid uses "key_pattern" with {index} (plus optional "start_index"). Progress bars:
+/// "scope": "player" with "hotbar[i]" / "main[i]"; "accepts": "bucket": a slot only for items of that behaviour. A furnace's or machine's window has its recipes beside it by itself (RecipeList.cs); slot_grid uses "key_pattern" with {index} (plus optional "start_index"). Progress bars:
 /// "current_from": "block.progress" and "max" or "max_from": "block.cook_time". Mouse: left click picks up / puts down / swaps a stack, right click
 /// takes half / puts one, shift + left click moves a stack between the block and the player inventory. E opens the player inventory with the
 /// creative item palette next to it.
@@ -23,9 +23,10 @@ public static partial class UI
         public ItemStack[] Store; public int Index; public bool OutputOnly, PlayerSlot;
         public string Current, MaxFrom; public double Max = 1; public bool Vertical; public float R = .95f, G = .55f, B = .15f;
         public string Id = "", Key = "", Action = "", Unit = ""; public double Min, Hi = 1e9, Step = 1; public int Decimals = 2;
-        public int Cols = 1, Rows = 1, Scroll; public double Size = 18;
+        public int Cols = 1, Rows = 1, Scroll; public double Size = 18; /// <summary>A slot only for items of this behaviour ("bucket").</summary>
+        public string Accepts = "";
     }
-    sealed class Screen { public string Title; public double W, H; public readonly List<Widget> Widgets = new(); public BlockPos Pos; public int BlockId; public BlockEntity Entity; public bool Palette; public Func<bool> Alive; }
+    sealed class Screen { public string Title; public double W, H; public readonly List<Widget> Widgets = new(); public BlockPos Pos; public int BlockId; public BlockEntity Entity; public bool Palette; public Func<bool> Alive; public int ListTop; }
 
     static Screen screen;
     /// <summary>The stack held by the mouse while a window is open.</summary>
@@ -104,7 +105,7 @@ public static partial class UI
                 case "slot":
                     {
                         var (store, idx, pl) = Storage(s, Str(w, "storage.scope", "block"), Str(w, "storage.key"), 0);
-                        s.Widgets.Add(new Widget { Type = "slot", X = x, Y = y, W = 18, H = 18, Store = store, Index = idx, PlayerSlot = pl, OutputOnly = Str(w, "mode") == "output_only", Text = Str(w, "name") });
+                        s.Widgets.Add(new Widget { Type = "slot", X = x, Y = y, W = 18, H = 18, Store = store, Index = idx, PlayerSlot = pl, OutputOnly = Str(w, "mode") == "output_only", Text = Str(w, "name"), Accepts = Str(w, "accepts") });
                         break;
                     }
                 case "slot_grid":
@@ -203,8 +204,8 @@ public static partial class UI
         var s = screen; if (s == null) return;
         if (s.Entity != null && (s.Alive != null ? !s.Alive() : s.Pos.Id != s.BlockId)) { CloseScreen(); return; } // the block was removed
         Rect(0, 0, W, H, 0, 0, 0, .45f); hotItem = 0;
-        double k = Math.Max(1, Math.Min(2 * S, Math.Min(W * .9 / (s.W + (s.Palette ? 230 : 0)), H * .9 / s.H)));
-        double pw = s.Palette ? 220 * k : 0, wx = (W - s.W * k - pw) / 2 + pw, wy = (H - s.H * k) / 2;
+        var rows = signEdit == null ? RowsOf(s) : null; double k = Math.Max(1, Math.Min(2 * S, Math.Min(W * .9 / (s.W + (s.Palette ? 230 : 0) + (rows != null ? ListGap + ListW : 0)), H * .9 / s.H)));
+        double pw = s.Palette ? 220 * k : 0, lw = rows != null ? (ListGap + ListW) * k : 0, wx = (W - s.W * k - pw - lw) / 2 + pw, wy = (H - s.H * k) / 2;
         Rect(wx - 2, wy - 2, s.W * k + 4, s.H * k + 4, .55f, .55f, .6f, 1); Rect(wx, wy, s.W * k, s.H * k, .16f, .16f, .19f, .97f);
         if (signEdit != null)
         {   // the sign's lines as they will read, a cursor at the end
@@ -215,6 +216,7 @@ public static partial class UI
             Text("ENTER: NEW LINE   BACKSPACE   ESC: DONE", wx + s.W * k / 2, wy + 94 * k, k * .6, .7f, .7f, .75f, 1, true);
             return;
         }
+        if (rows != null) DrawRecipeList(s, rows, wx + (s.W + ListGap) * k, wy, s.H * k, k);
         Widget hover = null;
         foreach (var w in s.Widgets)
         {
@@ -256,7 +258,7 @@ public static partial class UI
                         bool hv = In(x, y, 18 * k, 18 * k); if (hv) hover = w;
                         Rect(x, y, 18 * k, 18 * k, .32f, .32f, .36f, 1); Rect(x + k, y + k, 16 * k, 16 * k, hv ? .3f : .1f, hv ? .3f : .1f, hv ? .34f : .12f, 1);
                         var st = w.Index >= 0 ? w.Store[w.Index] : null;
-                        if (st != null && !st.IsEmpty) ItemIcon(st, x + k, y + k, 16 * k);
+                        if (st != null && !st.IsEmpty) ItemIcon(st, x + k, y + k, 16 * k); else if (w.Accepts.Length > 0 && GameAssets.ItemReg.All.FirstOrDefault(d => d.Behavior == w.Accepts) is { } ghost) { ItemIcon(new ItemStack(ghost.Id, 1), x + k, y + k, 16 * k, false); Rect(x + k, y + k, 16 * k, 16 * k, .1f, .1f, .12f, .45f); }
                         if (w.Store != null && w.Store == PlayerInventory.Hotbar && w.Index == PlayerInventory.Selected) Rect(x, y + 17 * k, 18 * k, k, 1, 1, 1, .8f);
                         break;
                     }
@@ -350,9 +352,13 @@ public static partial class UI
     /// input slots (shift: as many batches as fit), like a crafting table's recipe book.</summary>
     static void ChooseRecipe(Screen s, Widget w, int i, bool many)
     {
-        var b = BEH[s.BlockId]; if (b != null) b.UiSet(s.Entity, w.Key, i); else s.Entity.SetNum(w.Key, i);
-        var r = IndustryBehavior.RecipesOf(s.BlockId)[i]; var input = s.Entity.Inv("input"); if (input == null) return;
-        for (int batch = 1; batch <= (many ? 64 : 1); batch++)
+        var b = BEH[s.BlockId]; if (b != null) b.UiSet(s.Entity, w.Key, i); else s.Entity.SetNum(w.Key, i); LoadBatches(s, IndustryBehavior.RecipesOf(s.BlockId)[i], many);
+    }
+    /// <summary>Parts for one batch (or for as many as there are) out of the inventory into the input slots: how many batches more than before lie in it now.</summary>
+    static int LoadBatches(Screen s, ProcRecipe r, bool many)
+    {
+        var input = s.Entity.Inv("input"); if (input == null) return 0; int Whole() => r.In.Min(n => input.Where(x => x is { IsEmpty: false } && x.Item == n.item).Sum(x => x.Count) / n.count); int was = Whole();
+        for (int batch = was + 1; batch <= was + (many ? 64 : 1); batch++)
         {
             bool all = true;
             foreach (var (item, count) in r.In)
@@ -370,13 +376,20 @@ public static partial class UI
             }
             if (!all) break;
         }
+        return Whole() - was;
+    }
+    /// <summary>Up to n of an item out of the inventory into the input slots.</summary>
+    static void LoadItem(Screen s, int item, int n)
+    {
+        foreach (var inv in new[] { PlayerInventory.Hotbar, PlayerInventory.Main }) for (int j = 0; j < inv.Length && n > 0; j++) if (inv[j] is { IsEmpty: false } st && st.Item == item) { int put = ItemsUtil.Insert(s.Entity.Inv("input"), new ItemStack(item, Math.Min(n, st.Count), st.State)); if (put == 0) return; st.Count -= put; n -= put; if (st.Count <= 0) inv[j] = null; }
     }
     /// <summary>The recipe under the mouse: what it makes and what it needs (how many of each the machine and the player have).</summary>
     static void RecipeTip(Screen s, ProcRecipe r)
     {
         string Name(int item) => GameAssets.ItemReg.Get(item)?.Name ?? "?";
-        var lines = new List<(string t, bool ok)> { ($"{string.Join(" + ", r.Out.Select(o => (o.count != 1 ? $"{o.count} " : "") + Name(o.item)))}  ({r.Time:0} S)", true) };
+        var lines = new List<(string t, bool ok)> { ($"{string.Join(" + ", r.Out.Select(o => (o.count != 1 ? $"{o.count} " : "") + Name(o.item)))}{(Seconds(s, r) is > 0 and var t ? $"  ({t:0.#} S)" : "")}", true) };
         foreach (var (item, count) in r.In) { int h = Have(s, item); lines.Add(($"  {count} {Name(item)}  (HAVE {h})", h >= count)); }
+        foreach (var b in r.Better) lines.Add(("  Better with " + b.Extra.ToLowerInvariant(), true));
         double ts = S, lh = 9 * ts, tw = lines.Max(l => TextW(l.t, ts)) + 8 * ts, th = lines.Count * lh + 4 * ts;
         double tx = Math.Min(mx + 14, W - tw - 4), ty = Math.Max(4, my - th - 6);
         Rect(tx, ty, tw, th, 0, 0, 0, .85f);
@@ -389,14 +402,15 @@ public static partial class UI
         ChooseRecipe(screen, w, i, many); return true;
     }
 
+    static bool Takes(Widget w, ItemStack s) => w.Accepts.Length == 0 || s.Def?.Behavior == w.Accepts;
     static void SlotClick(Screen s, Widget w, bool left)
     {
         if (w.Index < 0) return;
         ref ItemStack slot = ref w.Store[w.Index];
-        bool empty = slot == null || slot.IsEmpty, hand = cursor != null && !cursor.IsEmpty;
+        bool empty = slot == null || slot.IsEmpty, hand = cursor != null && !cursor.IsEmpty; if (hand && !Takes(w, cursor)) { ListSay($"Only a {w.Accepts} goes there", false); return; }
         if (left && shift && !empty && !hand)
         {   // quick move between the block inventory and the player inventory
-            if (w.PlayerSlot && s.Entity != null) { var target = s.Widgets.Where(o => o.Type == "slot" && !o.PlayerSlot && !o.OutputOnly && o.Index >= 0).Select(o => o).ToList(); MoveInto(ref slot, target); }
+            if (w.PlayerSlot && s.Entity != null) { var mine = slot; var target = s.Widgets.Where(o => o.Type == "slot" && !o.PlayerSlot && !o.OutputOnly && o.Index >= 0 && Takes(o, mine)).OrderBy(o => o.Accepts.Length > 0 ? 0 : 1).ToList(); MoveInto(ref slot, target); }
             else if (!w.PlayerSlot) { var mv = slot.Clone(); PlayerInventory.Add(mv); slot = mv.Count > 0 ? mv : null; }
             return;
         }

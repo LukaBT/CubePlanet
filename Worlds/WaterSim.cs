@@ -263,6 +263,13 @@ public static class WaterSim
         var f = bucket.Def.State.Find("liquid"); if (f == null) return Water;
         string n = f.Values[f.Index(bucket.State)]; return GameAssets.BlockReg.Has("base:" + n) ? GameAssets.BlockReg.Id("base:" + n) : Water;
     }
+    /// <summary>Units in a bucket (0: empty, or no bucket).</summary>
+    public static int InBucket(ItemStack s) => s is { IsEmpty: false } && s.Def?.Behavior == "bucket" && s.Def.State.Find("fill") is { } f ? f.Value(s.State) : 0;
+    /// <summary>Pours up to n units of this liquid out of a bucket: how many came.</summary>
+    public static int FromBucket(ItemStack s, int liquid, int n)
+    {
+        int had = InBucket(s); if (had <= 0 || n <= 0 || BucketLiquid(s) != liquid) return 0; n = Math.Min(n, had); s.State = s.Def.State.Find("fill").With(s.State, had - n); return n;
+    }
     internal static bool SetBucketLiquid(ItemStack bucket, int liquid)
     {
         var f = bucket.Def.State.Find("liquid"); if (f == null) return liquid == Water;

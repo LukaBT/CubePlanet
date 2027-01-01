@@ -253,6 +253,7 @@ public static class PlayScript
                         }
                         if (far > 0) { PlayerPhysics.P.on = false; (C.x, C.y, C.z) = (best.X, best.Y, best.Z); C.f = way; C.u = up; int lamp = GameAssets.BlockReg.Id("sea_lantern"); for (double s = -1; s < far; s += 7) for (int k = 0; k < 9; k++) { V3 q = best + way * s + up * k; if (BlockPos.TryAt(q.X, q.Y, q.Z, out var c) && c.Id != 0) { if (k > 1) c.Set(lamp); break; } } } Say(el, $"a cave {far:0.0} m long"); break;
                     }
+                case "pail": { if (PlayerInventory.Hotbar.Concat(PlayerInventory.Main).FirstOrDefault(s => s is { IsEmpty: false } && s.Def?.Behavior == "bucket") is { } b) b.State = b.Def.State.Find("fill").With(b.State, int.Parse(arg)); break; } // (pail=n: so much water in one's bucket)
                 case "have": Say(el, string.Join(", ", PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(s => s is { IsEmpty: false }).Select(s => s.ToString()))); break;
                 case "slot": PlayerInventory.Selected = int.Parse(arg); break;
                 case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;
