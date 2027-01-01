@@ -3,10 +3,10 @@ using System.Text.Json;
 namespace CubePlanet;
 
 /// <summary>
-/// A machine recipe: items in (each with a count), items out (counts may be fractions: 0.6 planks a log, 0.13 copper concentrate from
-/// crushed ore; the machine keeps the fraction and hands out a whole item when it adds up), optional gas in / out through gas pipes (mol),
+/// A machine recipe: items in and items out, whole ones on both sides (a batch takes as many as it needs to give whole things: 4 crushed copper ore for 1 concentrate; it begins when all of them are there, and the
+/// machine's window says what is still missing: <see cref="Processing.Tell"/>), optional gas in / out through gas pipes (mol),
 /// optional water in (units of 125 kg, from a liquid pipe at its back), and the work: seconds at full power (electric machines) or E of
-/// rotation (millstone, sawmill). JSON: {"name", "in": [["iron_ore", 1]], "out": [["iron_concentrate", 0.7]],
+/// rotation (millstone, sawmill). JSON: {"name", "in": [["iron_ore", 1]], "out": [["iron_concentrate", 3]],
 /// "gas_in": ["oxygen", 1100], "gas_out": ["hydrogen", 400], "water": 1, "time": 20}; the old form {"input", "output", "count", "work"} too.
 /// "liquid_out": ["water", 7]: a liquid it makes (units of an eighth of a block, fractions kept), into a tank by its valve or liquid pipes at any side, or out of a pipe at its front.
 /// "steady": true: its gas is taken and given all the while instead of at the end (more than tanks hold at once), and what goes in is used up at the start.
@@ -15,7 +15,7 @@ public sealed class ProcRecipe
 {
     public string Name = "";
     public (int item, int count)[] In = Array.Empty<(int, int)>();
-    public (int item, double count)[] Out = Array.Empty<(int, double)>();
+    public (int item, int count)[] Out = Array.Empty<(int, int)>();
     public int GasIn, GasOut, Water, LiquidOut; public double GasInMol, GasOutMol, LiquidUnits, Time = 10; public bool Steady;
     /// <summary>What a batch really takes (kWh, "kwh"; 0: not said): EnergyRules. Time is then only the quickest it can be done.</summary>
     public double Kwh;
@@ -31,6 +31,8 @@ public sealed class ProcRecipe
 /// <summary>Reading recipes and running them on a machine's "input" / "output" inventories.</summary>
 public static class Processing
 {
+    /// <summary>A count in a recipe: whole, or it is a mistake.</summary>
+    public static int Whole(double n, string owner) => n >= 1 && n == Math.Floor(n) ? (int)n : throw new InvalidDataException($"{owner}: {n.ToString(System.Globalization.CultureInfo.InvariantCulture)} of an item in a recipe: only whole ones (take more at once)");
     static int ItemId(string n, string owner) => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : throw new InvalidDataException($"{owner}: unknown item '{n}'");
     static int GasId(string n, string owner) { int g = Array.IndexOf(Gas.Names, n); return g > 0 ? g : throw new InvalidDataException($"{owner}: unknown gas '{n}' ({string.Join(", ", Gas.Names.Skip(1))})"); }
     public static List<ProcRecipe> Parse(JsonElement? arr, string owner, double defaultTime)
@@ -42,13 +44,13 @@ public static class Processing
             if (DefinitionFile.Get(r, "in") is { ValueKind: JsonValueKind.Array } ins)
             {
                 p.In = ins.EnumerateArray().Select(x => (ItemId(x[0].GetString(), owner), x.GetArrayLength() > 1 ? x[1].GetInt32() : 1)).ToArray();
-                p.Out = DefinitionFile.Get(r, "out") is { ValueKind: JsonValueKind.Array } outs ? outs.EnumerateArray().Select(x => (ItemId(x[0].GetString(), owner), x.GetArrayLength() > 1 ? x[1].GetDouble() : 1)).ToArray() : p.Out;
+                p.Out = DefinitionFile.Get(r, "out") is { ValueKind: JsonValueKind.Array } outs ? outs.EnumerateArray().Select(x => (ItemId(x[0].GetString(), owner), x.GetArrayLength() > 1 ? Whole(x[1].GetDouble(), owner) : 1)).ToArray() : p.Out;
                 p.Time = DefinitionFile.Num(r, "time", defaultTime);
             }
             else
             {   // old form: one item in, one kind out
                 p.In = new[] { (ItemId(DefinitionFile.Str(r, "input"), owner), 1) };
-                p.Out = new[] { (ItemId(DefinitionFile.Str(r, "output"), owner), DefinitionFile.Num(r, "count", 1)) };
+                p.Out = new[] { (ItemId(DefinitionFile.Str(r, "output"), owner), Whole(DefinitionFile.Num(r, "count", 1), owner)) };
                 p.Time = DefinitionFile.Num(r, "work", defaultTime);
             }
             if (DefinitionFile.Get(r, "gas_in") is { ValueKind: JsonValueKind.Array } gi) { p.GasIn = GasId(gi[0].GetString(), owner); p.GasInMol = gi[1].GetDouble(); }
@@ -63,17 +65,10 @@ public static class Processing
     static int Count(ItemStack[] inv, int item) => inv == null ? 0 : inv.Where(s => s != null && !s.IsEmpty && s.Item == item && s.State == 0).Sum(s => s.Count);
     /// <summary>The input inventory holds everything the recipe takes.</summary>
     public static bool Has(ItemStack[] inv, ProcRecipe r) => r.In.All(i => Count(inv, i.item) >= i.count);
-    static string CarryKey(int item) => "carry:" + (GameAssets.ItemReg.Get(item)?.IdName ?? item.ToString());
-    /// <summary>Whole items the next batch hands out (the kept fraction + this batch's count).</summary>
-    static int Whole(BlockEntity e, int item, double count) => (int)Math.Floor(e.Num(CarryKey(item)) + count + 1e-9);
     /// <summary>Everything the recipe makes fits into the output inventory.</summary>
-    public static bool Fits(BlockEntity e, ItemStack[] output, ProcRecipe r) => Fits(e, output, r.Out);
-    public static bool Fits(BlockEntity e, ItemStack[] output, IEnumerable<(int item, double count)> outs)
+    public static bool Fits(ItemStack[] output, ProcRecipe r)
     {
-        if (output == null) return false;
-        var copy = output.Select(x => x?.Clone()).ToArray();
-        foreach (var (item, count) in outs) { int n = Whole(e, item, count); if (n > 0 && ItemsUtil.Insert(copy, new ItemStack(item, n)) < n) return false; }
-        return true;
+        if (output == null) return false; var copy = output.Select(x => x?.Clone()).ToArray(); foreach (var (item, count) in r.Out) if (ItemsUtil.Insert(copy, new ItemStack(item, count)) < count) return false; return true;
     }
     public static void Consume(ItemStack[] inv, ProcRecipe r)
     {
@@ -84,19 +79,24 @@ public static class Processing
                 if (inv[i] is { IsEmpty: false } s && s.Item == item && s.State == 0) { int m = Math.Min(left, s.Count); s.Count -= m; left -= m; if (s.Count <= 0) inv[i] = null; }
         }
     }
-    /// <summary>Hands out 'count' of an item (a fraction is kept for the next time).</summary>
-    public static void Give(BlockEntity e, ItemStack[] output, int item, double count)
+    public static void Give(ItemStack[] output, ProcRecipe r) { foreach (var (item, count) in r.Out) ItemsUtil.Insert(output, new ItemStack(item, count)); }
+    static string Say(int count, int item) => $"{count} {(GameAssets.ItemReg.Get(item)?.Name ?? "?").ToUpperInvariant()}";
+    /// <summary>In a line for the machine's window: what the batch it works on takes and gives; or, when there is not enough in it for one, how many of what it has ("3 OF 5 COPPER ORE"); empty when nothing is in it.</summary>
+    public static string Tell(ItemStack[] input, ItemStack[] output, IEnumerable<ProcRecipe> recipes, ProcRecipe job = null)
     {
-        string k = CarryKey(item); double c = e.Num(k) + count; int n = (int)Math.Floor(c + 1e-9);
-        if (n > 0) ItemsUtil.Insert(output, new ItemStack(item, n));
-        e.SetNum(k, Math.Max(0, c - n));
+        if (job != null) return string.Join(" + ", job.In.Select(i => Say(i.count, i.item))) + (job.Out.Length > 0 ? " -> " + string.Join(", ", job.Out.Select(o => Say(o.count, o.item))) : ""); if (input == null || !input.Any(s => s is { IsEmpty: false })) return "";
+        ProcRecipe near = null; double best = 0; foreach (var r in recipes)
+        {
+            if (Has(input, r)) { if (!Fits(output, r)) return "ITS OUTPUT IS FULL"; return Tell(input, output, recipes, r); }
+            double share = r.In.Average(i => Math.Min(1, Count(input, i.item) / (double)i.count)); if (share > best) { best = share; near = r; }
+        }
+        return near == null ? "IT CAN'T WORK WITH THAT" : string.Join(", ", near.In.Where(i => Count(input, i.item) < i.count).Select(i => $"{Count(input, i.item)} OF {Say(i.count, i.item)}"));
     }
-    public static void GiveAll(BlockEntity e, ItemStack[] output, ProcRecipe r) { foreach (var (item, count) in r.Out) Give(e, output, item, count); }
     /// <summary>The first recipe whose inputs are all there and whose outputs fit.</summary>
     public static ProcRecipe Job(BlockEntity e, IReadOnlyList<ProcRecipe> recipes)
     {
         var input = e.Inv("input"); var output = e.Inv("output"); if (input == null || output == null) return null;
-        foreach (var r in recipes) if (Has(input, r) && Fits(e, output, r)) return r;
+        foreach (var r in recipes) if (Has(input, r) && Fits(output, r)) return r;
         return null;
     }
     /// <summary>mol of a gas in the tanks reachable through the gas pipes on any side (each tank once).</summary>
@@ -166,15 +166,15 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         WaterEnd src = default;
         if (r.Steady)
         {   // (what went in is used up, its gas is given)
-            if (!Processing.Fits(e, e.Inv("output"), r)) { e.SetNum("status", 1); return false; } if (r.LiquidOut > 0 && !Pour(e, r)) { e.SetNum("status", 6); return false; }
-            Processing.GiveAll(e, e.Inv("output"), r); e.SetNum("loaded", 0); e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0); return true;
+            if (!Processing.Fits(e.Inv("output"), r)) { e.SetNum("status", 1); return false; } if (r.LiquidOut > 0 && !Pour(e, r)) { e.SetNum("status", 6); return false; }
+            Processing.Give(e.Inv("output"), r); e.SetNum("loaded", 0); e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0); return true;
         }
         if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < r.GasInMol - 1e-6) { e.SetNum("status", 2); return false; }
         if (r.Water > 0) { src = ElectrolyzerBehavior.WaterIn(e); if (!src.Ok || src.Available < r.Water) { e.SetNum("status", 3); return false; } }
         if (r.LiquidOut > 0 && !Pour(e, r)) { e.SetNum("status", 6); return false; }
         if (r.GasIn > 0) Processing.GasPull(e, r.GasIn, r.GasInMol);
         if (r.Water > 0) { if (src.Pool != null) src.Pool.TakeLiquid(r.Water); else TakeWater(src.Cell, r.Water); }
-        Processing.Consume(e.Inv("input"), r); Processing.GiveAll(e, e.Inv("output"), r);
+        Processing.Consume(e.Inv("input"), r); Processing.Give(e.Inv("output"), r);
         if (r.GasOut > 0) { double vent = Processing.GasPush(e, r.GasOut, r.GasOutMol); e.SetNum("vented", vent > 1e-9 ? 1 : 0); e.SetNum("gas_out_kg", e.Num("gas_out_kg") + (r.GasOutMol - vent) * Gas.MolarMass[r.GasOut]); }
         e.SetNum("batches", e.Num("batches") + 1); e.SetNum("status", 0);
         return true;
@@ -186,15 +186,15 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
     {
         var input = e.Inv("input"); var output = e.Inv("output"); if (input == null || output == null) return null;
         int most = (int)e.Num("most"); if (most > 0) { bool enough = false; foreach (var x in output) if (x is { IsEmpty: false } && x.Count >= Math.Min(most, x.MaxStack)) enough = true; e.SetNum("enough", enough ? 1 : 0); if (enough) return null; }
-        if (SpecOf(e.BlockId).Choose) { var c = Chosen(e); return c != null && Processing.Has(input, c) && Processing.Fits(e, output, c) ? c : null; }
+        if (SpecOf(e.BlockId).Choose) { var c = Chosen(e); return c != null && Processing.Has(input, c) && Processing.Fits(output, c) ? c : null; }
         int ji = (int)e.Num("job"); if (ji >= 0 && ji < recipes.Count && e.Num("loaded") > 0) return recipes[ji];
-        if (ji >= 0 && ji < recipes.Count && e.Num("progress") > 0 && Processing.Has(input, recipes[ji]) && Processing.Fits(e, output, recipes[ji])) return recipes[ji];
+        if (ji >= 0 && ji < recipes.Count && e.Num("progress") > 0 && Processing.Has(input, recipes[ji]) && Processing.Fits(output, recipes[ji])) return recipes[ji];
         var s2 = SpecOf(e.BlockId);
         ProcRecipe any = null;
         foreach (var r in recipes)
         {
             if (s2.Rolls && Rod(r) != e.Num("rods") > 0) continue; // (a rolling mill makes plates, or rods)
-            if (!Processing.Has(input, r) || !Processing.Fits(e, output, r)) continue;
+            if (!Processing.Has(input, r) || !Processing.Fits(output, r)) continue;
             any ??= r;
             if (r.GasIn > 0 && Processing.GasStored(e, r.GasIn) < (r.Steady ? 1e-3 : r.GasInMol) - 1e-6) continue;
             if (r.Water > 0) { var w = ElectrolyzerBehavior.WaterIn(e); if (!w.Ok || w.Available < r.Water) continue; }
@@ -241,6 +241,8 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         { e.SetNum("dark", 0); Electric.SetBool(e, "lit", true); }
     }
     // ---- the screen of a choosing machine (ui "assembler"): which recipe, what it needs and how much of it is loaded
+    /// <summary>What it makes now, or what it still wants for a batch.</summary>
+    static string Batch(BlockEntity e, Spec s) { int ji = (int)e.Num("job"); return Processing.Tell(e.Inv("input"), e.Inv("output"), s.Recipes.Where(r => !s.Rolls || Rod(r) == e.Num("rods") > 0), ji >= 0 && ji < s.Recipes.Count && (e.Num("loaded") > 0 || e.Num("progress") > 0) ? s.Recipes[ji] : null); }
     static string ItemName(int item) => (GameAssets.ItemReg.Get(item)?.Name ?? "?").ToUpperInvariant();
     public override string UiText(BlockEntity e, string key)
     {
@@ -249,11 +251,11 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
             $"{i.count} {ItemName(i.item)} ({e.Inv("input")?.Where(x => x is { IsEmpty: false } && x.Item == i.item).Sum(x => x.Count) ?? 0})"));
         return key switch
         {
-            "recipe_name" => c == null ? "-" : $"{string.Join(" + ", c.Out.Select(o => (o.count != 1 ? $"{o.count:0.##} " : "") + ItemName(o.item)))}",
+            "recipe_name" => c == null ? "-" : $"{string.Join(" + ", c.Out.Select(o => (o.count != 1 ? $"{o.count} " : "") + ItemName(o.item)))}",
             "recipe_pos" => $"{Math.Clamp((int)e.Num("recipe"), 0, Math.Max(0, s.Recipes.Count - 1)) + 1} / {s.Recipes.Count}",
             "recipe_info" => c == null ? "" : (c.Time <= 0 && s.Power <= 0 ? "INSTANT, NO POWER" : $"{Time(e, s, c):0} S AT {Units.P(Draw(e, s, c))}") + $", PARTS {Mass.Text(c.MassIn)} -> {Mass.Text(c.MassOut)}",
             "needs1" => Need(0, 2), "needs2" => Need(2, 2), "needs3" => Need(4, 2),
-            "status" => Describe(e),
+            "status" => Describe(e), "batch" => Batch(e, s),
             "rolls_text" => e.Num("rods") > 0 ? "MAKES RODS" : "MAKES PLATES",
             "most_text" => e.Num("most") > 0 ? $"STOPS AT {e.Num("most"):0} IN ITS OUTPUT" : "MAKES AS MANY AS FIT",
             "boost_text" => $"POWER x{Boost(e):0}: up to {Units.P(Most(e, s))}",
@@ -281,7 +283,7 @@ public sealed class IndustryBehavior : BlockBehavior, IEnergyMachine
         string what = r == null ? "" : $"{r}  ";
         return (int)e.Num("status") switch
         {
-            1 => e.Num("enough") > 0 && e.Num("most") > 0 ? $"HAS MADE {e.Num("most"):0}: TAKE SOME OUT AND IT GOES ON" : s.Choose ? "WAITING FOR PARTS (OR THE OUTPUT IS FULL)" : "IDLE: NOTHING IT CAN WORK IN THE INPUT SLOTS, OR THE OUTPUT IS FULL",
+            1 => e.Num("enough") > 0 && e.Num("most") > 0 ? $"HAS MADE {e.Num("most"):0}: TAKE SOME OUT AND IT GOES ON" : s.Choose ? "WAITING FOR PARTS (OR THE OUTPUT IS FULL)" : "IDLE: " + (Batch(e, s) is { Length: > 0 } w ? w : "NOTHING IN IT"),
             2 => $"{what}WAITING FOR {r?.GasInMol:0} MOL OF {Gas.Name(r?.GasIn ?? 0).ToUpperInvariant()} (GAS TANKS ON GAS PIPES AT ANY SIDE; {Processing.GasStored(e, r?.GasIn ?? 0):0} THERE)",
             3 => $"{what}WAITING FOR {r?.Water} UNITS OF WATER (A LIQUID PIPE OR TANK VALVE AT ITS BACK)",
             4 => $"{what}NO POWER: NEEDS {Units.P(r == null ? Most(e, s) : Draw(e, s, r))}",

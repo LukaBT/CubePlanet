@@ -31,12 +31,12 @@ public static partial class SelfTest
         Coal(0, 8, -2); Coal(1, 8, -2); Put(0, 8, -1, "copper_cable"); Put(0, 8, 0, "electric_motor", "south"); Put(0, 8, 1, "shaft", "south"); Put(0, 8, 2, "gearbox");
         Put(1, 8, 2, "millstone"); Put(-1, 8, 2, "sawmill");
         var mill = E(1, 8, 2); var saw = E(-1, 8, 2);
-        mill.Inv("input")[0] = new ItemStack(Item("iron_ore"), 2); saw.Inv("input")[0] = new ItemStack(Item("oak_log"), 2);
-        Ticks(220);
+        mill.Inv("input")[0] = new ItemStack(Item("iron_ore"), 2); saw.Inv("input")[0] = new ItemStack(Item("oak_log"), 3);
+        Ticks(260);
         int Out(BlockEntity m, string item) => m.Inv("output").Where(s => s != null && !s.IsEmpty && s.Item == Item(item)).Sum(s => s.Count);
         int dust = Out(mill, "crushed_iron_ore"), planks = Out(saw, "oak_planks"), chips = Out(saw, "wood_chips");
-        Check(dust == 32 && planks == 1 && chips == 11 && GameAssets.RecipeReg.SmeltingFor(Item("crushed_iron_ore"))?.Output == Item("iron_ingot"),
-              $"a motor through a gearbox drives a millstone (2 iron ore -> {dust} crushed iron ore) and a sawmill (2 oak logs -> {planks} planks + {saw.Num("carry:oak_planks"):0.0} kept, {chips} wood chips)");
+        Check(dust == 32 && planks == 2 && chips == 14 && GameAssets.RecipeReg.SmeltingFor(Item("crushed_iron_ore"))?.Output == Item("iron_ingot"),
+              $"a motor through a gearbox drives a millstone (2 iron ore -> {dust} crushed iron ore) and a sawmill (3 oak logs -> {planks} planks, {chips} wood chips)");
         mill.Inv("input")[0] = new ItemStack(Item("iron_ore"), 64); saw.Inv("input")[0] = new ItemStack(Item("oak_log"), 64); Ticks(5);
         Check(Math.Abs(mill.Num("input_power") + saw.Num("input_power") - E(0, 8, 0).Num("drive")) < .3 && Math.Abs(mill.Num("input_power") - saw.Num("input_power")) < .3,
               $"two machines on one line share its power ({mill.Num("input_power"):0.0} + {saw.Num("input_power"):0.0} of {E(0, 8, 0).Num("drive"):0.0} E/s)");

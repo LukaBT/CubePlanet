@@ -649,8 +649,9 @@ Every block and item has a mass in kg (shown in its tooltip), for rockets later 
 * **As it is drawn**: solid things (slabs, stairs, fences, furniture, the anvil) weigh their drawn volume x their material's density; nothing is denser than what it is made of; what is hollow (cases, walls, decks) weighs less; a broken
   block never leaves more than it weighed. Plates are drawn twice as thick as they weigh, on purpose. MassTest checks all blocks.
 * **No recipe makes mass**: what comes out never weighs more than what goes in (gas and water from pipes count, burnt fuel does not); the
-  rest is what the real process loses (CO2, SO2, water, dust). Counts can be fractions (0.6 planks a log): the machine keeps the fraction and
-  hands out a whole item when it adds up. The self-test checks every recipe and that every block and item has a mass.
+  rest is what the real process loses (CO2, SO2, water, dust). **Whole batches** (since 2027-01-02): every recipe takes and gives whole items, so a batch is as
+  big as it has to be (5 sand -> 3 glass); the yields are a little kinder than real ones to keep batches small. A machine with too few of something waits, and its window says for what ("7 OF 10 CRUSHED COPPER ORE",
+  `Processing.Tell`). A fraction in a recipe stops the game from starting. The self-test checks every recipe and that every block and item has a mass.
 * Fuel energy (fuel_time) is not by mass yet: a coal lump and a log still burn for the old times.
 
 ## Airtight (Blocks.SealedFaces)
@@ -888,20 +889,32 @@ The same four steps for every metal: **Crush -> Smelt -> Refine -> Shape**, plus
 machines with three input and three output slots (industry key: power + recipes); the first recipe whose items are there runs (one that needs
 oxygen only when the oxygen is there; a batch keeps its recipe once started). Gas comes from gas tanks on gas pipes at any side, water from a
 liquid pipe at the back. The concentrator's waste rock comes out as tailings; the smelter's slag and gases simply leave. Ores are rich veins: iron ore 50 % Fe (real high-grade
-hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
-* **Jaw Crusher** (490 kW, optional but more metal): an ore block -> crushed ore of the same mass (iron 16, copper 12, gold 11.6 of 250 kg),
-  coal seam -> 48 coal + 1.6 tailings, coral (calcium carbonate) -> 6 crushed limestone. The millstone does the same with rotation.
-* **Ore Concentrator** (613 kW, 1 unit of water a batch, optional, the most metal): magnetic separation (crushed iron ore -> 0.7 iron
-  concentrate + 0.3 tailings), froth flotation (copper -> 0.13 concentrate + 0.87 tailings), gravity separation (gold -> 0.225 gold
-  concentrate of 20 kg + 0.98 tailings). **Tailings** (250 kg, the finely ground waste rock): the concentrator washes 7 into a block of
+hematite), copper ore 10 % Cu, gold ore 0.1 % Au (1 kg per t).
+Metal out of one ore block (iron: pig iron, in the furnace wrought iron; copper and lead before refining):
+
+| | furnace, whole | furnace, crushed | smelter, whole | smelter, crushed | concentrated first |
+|---|---|---|---|---|---|
+| Iron | 6 | 6.4 | 10 | 16 | 18 |
+| Copper | 1 | 1.2 | 1.5 | 2 | 2.25 |
+| Tin | 1 | 1.25 | 1.5 | 2 | 2.5 |
+| Lead | 1 | 1.2 | 1.5 | 2 | 2.4 |
+| Zinc | | | 1 | 2 | 2.4 |
+| Nickel | | | 0.5 | 1 | 1.2 |
+| Gold | 2 | 2.5 | 2.5 | 3 | 3.3 |
+
+* **Jaw Crusher** (490 kW, optional but more metal): an ore block -> crushed ore of the same mass (iron 16, copper 12, gold and tin 10 of 250 kg and 1 tailings),
+  coal seam -> 48 coal + 1 tailings, coral (calcium carbonate) -> 6 crushed limestone. The millstone does the same with rotation.
+* **Ore Concentrator** (613 kW, 2 to 4 units of water a batch, optional, the most metal): magnetic separation (4 crushed iron ore -> 3 iron
+  concentrate + 1 tailings), froth flotation (4 copper -> 1 concentrate + 3 tailings), gravity separation (3 gold -> 1 gold
+  concentrate of 20 kg + 2 tailings). **Tailings** (250 kg, the finely ground waste rock): the concentrator washes 7 into a block of
   sand (as real mines sell washed tailings as building sand), and sand melts into glass.
 * **Smelter** (736 kW): coal is the fuel and the carbon that takes the oxygen out of the ore; crushed limestone (optional) gives more iron.
-  Iron: 3 concentrate + 6 coal + limestone -> 4.5 pig iron (4 without limestone); 4 crushed ore + 8 coal + limestone -> 3.8 (3.2 without);
-  a raw ore block + 40 coal -> 10. Copper: 4 concentrate + 2 coal -> 1.95 blister copper; 12 crushed ore + 4 coal -> 0.6; an ore block +
-  4 coal -> 0.5. Gold: concentrate -> 0.95 kg bar; 4 crushed ore + coal -> 0.7; an ore block + 2 coal -> 2; anode slime -> 40 g.
-* **Refiner** (981 kW): 8 pig iron (+ limestone) -> 6.8 steel ingots (6.4 without limestone) in 30 s as an electric arc furnace, or in 10 s
-  with 2,200 mol of oxygen from its gas tanks (the basic oxygen process; it only takes that recipe when the oxygen is there). Blister copper
-  -> 0.985 pure copper ingot + anode slime (electrorefining; the slime holds the gold).
+  Iron: 4 concentrate + 8 coal + limestone -> 6 pig iron (without limestone 3 + 8 coal -> 4); 4 crushed ore + 8 coal + limestone -> 4 (5 + 12 coal without);
+  a raw ore block + 40 coal -> 10. Copper: 4 concentrate + 2 coal -> 3 blister copper; 6 crushed ore + 2 coal -> 1; 2 ore blocks +
+  8 coal -> 3. Gold: a concentrate -> a bar; 10 crushed ore + 2 coal -> 3; 2 ore blocks + 4 coal -> 5; 8 anode slime -> 1.
+* **Refiner** (981 kW): 7 pig iron + limestone -> 6 steel ingots (without limestone 5 -> 4) in 30 s as an electric arc furnace, or quicker
+  with 1,925 mol of oxygen from its gas tanks (the basic oxygen process; it only takes that recipe when the oxygen is there). Blister copper
+  -> a pure copper ingot + anode slime (electrorefining; the slime holds the gold).
 * **Air Separation Unit** (1.23 MW, optional): liquefies and distils air, ~38 mol (1.2 kg) of oxygen a second into gas tanks (real ~0.4 kWh
   per m^3); a 30 bar tank holds ~1,230 mol, so the refiner needs two.
 * **Placing plates** (and envelope fabric; `Worlds/Sheets.cs`, PlateTest): a plate goes where you point, whatever way you look, and an outline shows the spot. On a block's face: flat against it; near an
@@ -909,21 +922,21 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   roof on a wall, no gaps). On its middle, or where the next place is taken: over it. They are aimed at as if 3/16 thick (1/8 in fact), and the look ray no longer passes through them.
 * **Plate Rolling Mill** (981 kW): 4 ingots -> a plate (steel or copper). **Rod Rolling Mill** (736 kW): an ingot -> 4 rods. Plates and
   rods are blocks you can place: a plate lies against the surface you look at (floor, wall, ceiling), a rod points the way you look.
-* From one iron ore block: smelted raw 10 pig iron, crushed first 15.2, crushed and concentrated 16.8 -> 14.3 steel ingots -> ~3.6
-  plates (a stack of 64 ore: ~136 / 206 / 228 plates).
+* From one iron ore block: smelted raw 10 pig iron, crushed first 16, crushed and concentrated 18 -> 15 steel ingots -> ~3.8
+  plates (a stack of 64 ore: ~137 / 219 / 246 plates).
 * **More metals** (ores generated in new land: tin, lead, zinc, ilmenite 10-300 blocks down in stone and deepslate, nickel deep at
   60-400, bauxite in big patches just under the soil). Same steps:
   | Metal | Ore (grade) | Concentrate (concentrator) | Then | Real-life use |
   |---|---|---|---|---|
-  | Tin | tin ore, cassiterite (3 %) | gravity separation | smelter: 2 + 2 coal -> 2.5 tin ingots | bronze, solder, tinplate |
-  | Lead + silver | lead ore, galena (6 % Pb) | froth flotation | smelter -> lead bullion; refiner -> lead ingot + 0.6 silver bar | batteries, radiation shielding |
-  | Zinc | zinc ore, sphalerite (8 %) | froth flotation | refiner (electrowinning): 2 -> 2.2 ingots (smelter: 1.9) | brass, galvanising steel |
-  | Nickel | nickel ore, pentlandite (2 %) | froth flotation | smelter: 4 + 2 coal -> nickel matte; refiner -> nickel ingot | nickel steel, stainless steel, batteries |
-  | Titanium | ilmenite (9 % Ti) | magnetic separation | refiner (Kroll process, 90 s): 4 + 2 coal -> 3.8 ingots; coal alone cannot reduce it | aircraft and rocket parts |
+  | Tin | tin ore, cassiterite (3 %) | gravity separation | smelter: 4 + 4 coal -> 5 tin ingots | bronze, solder, tinplate |
+  | Lead + silver | lead ore, galena (6 % Pb) | froth flotation | smelter -> lead bullion; refiner -> lead ingot + silver bar | batteries, radiation shielding |
+  | Zinc | zinc ore, sphalerite (8 %) | froth flotation | refiner (electrowinning): 5 -> 6 ingots (smelter: 2 -> 2) | brass, galvanising steel |
+  | Nickel | nickel ore, pentlandite (2 %) | froth flotation | smelter: 2 + 1 coal -> nickel matte; refiner -> nickel ingot | nickel steel, stainless steel, batteries |
+  | Titanium | ilmenite (9 % Ti) | magnetic separation | refiner (Kroll process, 90 s): 4 + 2 coal -> 4 ingots; coal alone cannot reduce it | aircraft and rocket parts |
   | Aluminium | bauxite (26 % Al) | Bayer process -> alumina + red mud (tailings) | **electrolysis cell** (3.68 MW): 2 alumina + 1 coal (the anodes) -> 6 ingots | light structures, rockets, power lines |
   Raw and crushed ore smelt too (less metal), except titanium and aluminium. The aluminium cell's energy is shortened (real Hall-Heroult
   needs ~13 kWh a kg, about 50 times more).
-* **Alloys** (smelter): bronze (7 copper + 1 tin -> 7.9), brass (2 copper + 1 zinc -> 2.9), 9 % nickel steel (10 steel + 1 nickel -> 10.9;
+* **Alloys** (smelter): bronze (7 copper + 1 tin -> 8), brass (2 copper + 1 zinc -> 3), 9 % nickel steel (10 steel + 1 nickel -> 11;
   what real tanks for liquid oxygen and LNG are made of: it stays tough at -196 C).
 * **Assembler** (no power, no time: it makes a thing as soon as its parts are in): builds machines from metal parts, one product at a time.
   Its screen shows every product in a grid like a crafting table's recipe book, with a search box above it (product names) and a
@@ -935,12 +948,12 @@ hematite), copper ore 4 % Cu, gold ore 0.1 % Au (1 kg per t).
   batteries, aluminium blades on wind turbines, titanium for the 200 bar bottle, nickel electrodes in the electrolyzer, copper busbars in the
   electrolysis cell), the rest steel plates and rods up to the machine's mass (never less: no recipe makes mass); cables and pipes several
   at a time. 196 recipes: every machine, vehicle and ship part. (In survival it is what builds the machines; houses and furniture are made by hand at the workbench.)
-* **Uses**: plates (1/16 block of metal) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 531 kg, bronze 550 kg,
+* **Uses**: plates (1/16 block of metal) of aluminium 169 kg, titanium 282 kg, steel 491 kg, nickel steel 494 kg, brass 522 kg, bronze 547 kg,
   copper 560 kg, lead 709 kg; rods of aluminium, titanium, steel, copper, bronze, brass. **Aluminium cable**: same current as copper, 1.6
   times the loss, a third of the mass (4 kg a block; real overhead lines are aluminium for that reason).
 * The simple furnace still works the old way, with realistic losses: an iron ore block -> 6 wrought iron ingots (a bloomery keeps ~40 %
-  of the iron), pig iron -> wrought iron (puddling), copper concentrate -> blister copper, gold concentrate -> a gold bar, sand -> 0.6
-  glass, cobblestone -> 0.85 stone.
+  of the iron), pig iron -> wrought iron (puddling), copper concentrate -> blister copper, gold concentrate -> a gold bar, 5 sand -> 3
+  glass, 6 cobblestone -> 5 stone; each block of copper, tin and lead ore -> an ingot, of gold ore -> 2.
 * Extractors and belts: an extractor takes the first item the block in front (or the machine at the end of its belt line) can use; a
   machine with several input slots keeps one slot per kind of item, so one ingredient cannot fill them all, and is stocked with only a
   few batches of each (4 x the most one recipe takes; by hand a whole stack), so items spread over a row of machines instead of the first

@@ -33,70 +33,75 @@
       "id_name": "iron_ingot_from_crushed_iron_ore",
       "input": {
         "namespace": "base",
-        "id_name": "crushed_iron_ore"
+        "id_name": "crushed_iron_ore",
+        "count": 5
       },
       "output": {
         "namespace": "base",
         "id_name": "iron_ingot",
-        "count": 0.4
+        "count": 2
       },
-      "time": 1
+      "time": 5
     },
     {
       "type": "smelting",
       "id_name": "copper_ingot_from_crushed_copper_ore",
       "input": {
         "namespace": "base",
-        "id_name": "crushed_copper_ore"
+        "id_name": "crushed_copper_ore",
+        "count": 10
       },
       "output": {
         "namespace": "base",
         "id_name": "copper_ingot",
-        "count": 0.04
+        "count": 1
       },
-      "time": 1
+      "time": 10
     },
     {
       "type": "smelting",
       "id_name": "tin_ingot_from_crushed_tin_ore",
       "input": {
         "namespace": "base",
-        "id_name": "crushed_tin_ore"
+        "id_name": "crushed_tin_ore",
+        "count": 8
       },
       "output": {
         "namespace": "base",
         "id_name": "tin_ingot",
-        "count": 0.03
+        "count": 1
       },
-      "time": 1
+      "time": 8
     },
     {
       "type": "smelting",
       "id_name": "lead_bullion_from_crushed_lead_ore",
       "input": {
         "namespace": "base",
-        "id_name": "crushed_lead_ore"
+        "id_name": "crushed_lead_ore",
+        "count": 10
       },
       "output": {
         "namespace": "base",
         "id_name": "lead_bullion",
-        "count": 0.045
+        "count": 1
       },
-      "time": 1
+      "time": 10
     },
     {
       "type": "smelting",
       "id_name": "gold_ingot_from_crushed_gold_ore",
       "input": {
         "namespace": "base",
-        "id_name": "crushed_gold_ore"
+        "id_name": "crushed_gold_ore",
+        "count": 4
       },
       "output": {
         "namespace": "base",
         "id_name": "gold_ingot",
-        "count": 0.12
+        "count": 1
       },
-      "time": 1
+      "time": 4
     },
     {
       "type": "smelting",
@@ -108,7 +113,7 @@
       "output": {
         "namespace": "base",
         "id_name": "iron_ingot",
-        "count": 0.9
+        "count": 1
       },
       "time": 6
     },
@@ -117,28 +122,30 @@
       "id_name": "iron_ingot_from_pig_iron",
       "input": {
         "namespace": "base",
-        "id_name": "pig_iron"
+        "id_name": "pig_iron",
+        "count": 8
       },
       "output": {
         "namespace": "base",
         "id_name": "iron_ingot",
-        "count": 0.9
+        "count": 7
       },
-      "time": 6
+      "time": 48
     },
     {
       "type": "smelting",
       "id_name": "blister_copper_from_copper_concentrate",
       "input": {
         "namespace": "base",
-        "id_name": "copper_concentrate"
+        "id_name": "copper_concentrate",
+        "count": 2
       },
       "output": {
         "namespace": "base",
         "id_name": "blister_copper",
-        "count": 0.45
+        "count": 1
       },
-      "time": 8
+      "time": 16
     },
     {
       "type": "smelting",
@@ -159,42 +166,45 @@
       "id_name": "gold_ingot_from_anode_slime",
       "input": {
         "namespace": "base",
-        "id_name": "anode_slime"
+        "id_name": "anode_slime",
+        "count": 10
       },
       "output": {
         "namespace": "base",
         "id_name": "gold_ingot",
-        "count": 0.04
+        "count": 1
       },
-      "time": 6
+      "time": 60
     },
     {
       "type": "smelting",
       "id_name": "glass_from_sand",
       "input": {
         "namespace": "base",
-        "id_name": "sand"
+        "id_name": "sand",
+        "count": 5
       },
       "output": {
         "namespace": "base",
         "id_name": "glass",
-        "count": 0.6
+        "count": 3
       },
-      "time": 5
+      "time": 25
     },
     {
       "type": "smelting",
       "id_name": "stone_from_cobblestone",
       "input": {
         "namespace": "base",
-        "id_name": "cobblestone"
+        "id_name": "cobblestone",
+        "count": 6
       },
       "output": {
         "namespace": "base",
         "id_name": "stone",
-        "count": 0.85
+        "count": 5
       },
-      "time": 5
+      "time": 30
     },
     {
       "type": "smelting",
@@ -229,14 +239,15 @@
       "id_name": "lead_bullion_from_lead_concentrate",
       "input": {
         "namespace": "base",
-        "id_name": "lead_concentrate"
+        "id_name": "lead_concentrate",
+        "count": 3
       },
       "output": {
         "namespace": "base",
         "id_name": "lead_bullion",
-        "count": 0.7
+        "count": 2
       },
-      "time": 6
+      "time": 18
     },
     {
       "type": "smelting",
@@ -248,7 +259,7 @@
       "output": {
         "namespace": "base",
         "id_name": "copper_ingot",
-        "count": 0.4
+        "count": 1
       },
       "time": 12
     },
@@ -262,7 +273,7 @@
       "output": {
         "namespace": "base",
         "id_name": "copper_ingot",
-        "count": 0.4
+        "count": 1
       },
       "time": 12
     },
@@ -276,7 +287,7 @@
       "output": {
         "namespace": "base",
         "id_name": "tin_ingot",
-        "count": 0.3
+        "count": 1
       },
       "time": 12
     },
@@ -290,7 +301,7 @@
       "output": {
         "namespace": "base",
         "id_name": "lead_bullion",
-        "count": 0.45
+        "count": 1
       },
       "time": 12
     },
@@ -299,14 +310,15 @@
       "id_name": "silver_ingot_from_lead_bullion",
       "input": {
         "namespace": "base",
-        "id_name": "lead_bullion"
+        "id_name": "lead_bullion",
+        "count": 2
       },
       "output": {
         "namespace": "base",
         "id_name": "silver_ingot",
-        "count": 0.4
+        "count": 1
       },
-      "time": 12
+      "time": 24
     },
     {
       "type": "smelting",
@@ -318,7 +330,7 @@
       "output": {
         "namespace": "base",
         "id_name": "gold_ingot",
-        "count": 1.2
+        "count": 2
       },
       "time": 12
     },
@@ -332,7 +344,7 @@
       "output": {
         "namespace": "base",
         "id_name": "gold_ingot",
-        "count": 1.2
+        "count": 2
       },
       "time": 12
     },

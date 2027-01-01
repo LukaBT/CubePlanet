@@ -128,6 +128,18 @@
           }
         },
         {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 71,
+            "y": 51
+          },
+          "size": {
+            "width": 103
+          }
+        },
+        {
           "type": "slot",
           "id_name": "input",
           "name": "Input",
@@ -311,6 +323,18 @@
           }
         },
         {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 16
+          },
+          "size": {
+            "width": 162
+          }
+        },
+        {
           "type": "slot",
           "id_name": "input",
           "name": "Input",
@@ -390,6 +414,18 @@
           "position": {
             "x": 8,
             "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
           }
         },
         {
@@ -500,6 +536,18 @@
           "position": {
             "x": 8,
             "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
           }
         },
         {
@@ -681,6 +729,18 @@
           }
         },
         {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
+          }
+        },
+        {
           "type": "slot",
           "id_name": "input0",
           "name": "Input",
@@ -828,6 +888,18 @@
           "position": {
             "x": 8,
             "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
           }
         },
         {
@@ -981,6 +1053,18 @@
           }
         },
         {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
+          }
+        },
+        {
           "type": "slot",
           "id_name": "input0",
           "name": "Input",
@@ -1131,6 +1215,18 @@
           }
         },
         {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
+          }
+        },
+        {
           "type": "slot",
           "id_name": "input0",
           "name": "Input",
@@ -1278,6 +1374,18 @@
           "position": {
             "x": 8,
             "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 70,
+            "y": 5
+          },
+          "size": {
+            "width": 104
           }
         },
         {
@@ -1442,6 +1550,18 @@
           "position": {
             "x": 8,
             "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
           }
         },
         {
@@ -3241,6 +3361,18 @@
           }
         },
         {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
+          }
+        },
+        {
           "type": "slot",
           "id_name": "input0",
           "name": "Input",
@@ -3405,6 +3537,18 @@
           }
         },
         {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
+          }
+        },
+        {
           "type": "slot",
           "id_name": "input0",
           "name": "Input",
@@ -3566,6 +3710,18 @@
           "position": {
             "x": 8,
             "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
           }
         },
         {
@@ -4110,6 +4266,18 @@
           "position": {
             "x": 8,
             "y": 3
+          }
+        },
+        {
+          "type": "label",
+          "id_name": "batch",
+          "text": "{block.batch}",
+          "position": {
+            "x": 8,
+            "y": 14
+          },
+          "size": {
+            "width": 162
           }
         },
         {

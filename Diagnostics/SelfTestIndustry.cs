@@ -34,7 +34,7 @@ public static partial class SelfTest
               $"sealed faces follow the collision boxes ({(badSeal.Count == 0 ? "stone all, slab its flat side, plate its own face in all 6 facings, door closed / open, chest none" : string.Join("; ", badSeal))}; plate {string.Join(",", plateFaces)})");
         var made = new List<string>(); int nr = 0;
         bool Bad(double inKg, double outKg) => outKg > inKg * (1 + 1e-9) + 1e-6;
-        foreach (var r in GameAssets.RecipeReg.SmeltingRecipes) { nr++; if (Bad(Mass.OfItem(r.Input), Mass.OfItem(r.Output) * r.Count)) made.Add(r.IdName); }
+        foreach (var r in GameAssets.RecipeReg.SmeltingRecipes) { nr++; if (Bad(r.Batch.MassIn, r.Batch.MassOut)) made.Add(r.IdName); }
         for (int i = 1; i < DEFS.Length; i++)
             foreach (var r in ProcessorBehavior.RecipesOf(i).Concat(IndustryBehavior.RecipesOf(i))) { nr++; if (Bad(r.MassIn, r.MassOut)) made.Add($"{DEFS[i].IdName}: {r} ({r.MassIn:0.###} kg -> {r.MassOut:0.###} kg)"); }
         Check(made.Count == 0 && nr > 40, $"no recipe makes mass ({nr} recipes{(made.Count == 0 ? "" : "; makes mass: " + string.Join("; ", made.Take(6)))})");
@@ -42,7 +42,7 @@ public static partial class SelfTest
         Check(Math.Abs(plate - 4 * ingot) < 1e-6 && Math.Abs(16 * plate - 7850) < 1e-6 && Mass.OfItem(Item("stone")) == 2700 && Math.Abs(Mass.OfItem(Item("steel_rod")) * 4 - ingot) < 1e-6,
               $"a steel plate (1/16 of a block of steel, drawn 1/8 thick) is 4 ingots, 16 plates are a block of steel ({Mass.Text(plate)}, {Mass.Text(16 * plate)}); a rod is 1/4 ingot");
         var sawR = ProcessorBehavior.RecipesOf(Id("sawmill")).First(r => r.Uses(Item("oak_log")));
-        Check(sawR.Out.Any(o => o.item == Item("oak_planks") && o.count < 1), $"the sawmill makes less than one block of planks from a log ({sawR.Out.First().count} planks + wood chips)");
+        Check(sawR.Out.Any(o => o.item == Item("oak_planks") && o.count < sawR.In[0].count), $"the sawmill makes less than one block of planks from a log ({sawR.Out.First().count} of {sawR.In[0].count} logs, and wood chips)");
 
         // ----- a test site in the air
         var (_, _, g0) = SpotInFront(16); int bi = BlockAccess.P2b(g0.X, g0.Y, g0.Z); int f = PF, x0 = PX, y0 = PY + 24, z0 = PZ;
@@ -81,15 +81,15 @@ public static partial class SelfTest
         Clear(); SetCell(bi, f, x0, y0 + 5, z0 + 1, Stone); SetCell(bi, f, x0, y0 + 6, z0 + 1, Water, 8);
         foreach (var (wx, wz) in new[] { (1, 1), (-1, 1), (0, 2), (0, 0) }) SetCell(bi, f, x0 + wx, y0 + 6, z0 + wz, Stone);
         Put(0, 7, 1, "liquid_pipe"); Put(0, 8, 1, "liquid_pipe"); Put(0, 8, 0, "ore_concentrator", "north"); Coal(-1, 8, 0, 3);
-        var oc = E(0, 8, 0); oc.Inv("input")[0] = new ItemStack(Item("crushed_iron_ore"), 2); Ticks(200);
+        var oc = E(0, 8, 0); oc.Inv("input")[0] = new ItemStack(Item("crushed_iron_ore"), 3); Ticks(50); string three = BEH[oc.BlockId].UiText(oc, "batch"); bool still3 = oc.Num("progress") == 0; oc.Inv("input")[0].Count = 4; Ticks(700); int conc = CountIn(oc.Inv("output"), "iron_concentrate"), mud = CountIn(oc.Inv("output"), "tailings");
         int water = Wl(Wcell(bi, f, x0, y0 + 6, z0 + 1));
-        Check(CountIn(oc.Inv("output"), "iron_concentrate") == 1 && oc.Num("carry:iron_concentrate") > .39 && water == 6 && oc.Inv("input")[0] == null,
-              $"ore concentrator: 2 crushed iron ore + 2 units of water from a pipe -> {CountIn(oc.Inv("output"), "iron_concentrate")} concentrate (+{oc.Num("carry:iron_concentrate"):0.00} kept), water left {water}/8");
+        Check(three == "3 OF 4 CRUSHED IRON ORE" && still3 && conc == 3 && mud == 1 && water == 6 && oc.Inv("input")[0] == null,
+              $"ore concentrator: 3 crushed iron ore wait ({three}), 4 + 2 units of water from a pipe -> {conc} concentrate and {mud} tailings, water left {water}/8");
         // smelter: coal is the fuel and the carbon, limestone gives more iron; a raw gold ore block works too
-        var sm = Machine("smelter", 3, ("iron_concentrate", 3), ("coal", 6), ("crushed_limestone", 1)); Ticks(320);
-        Check(CountIn(sm.Inv("output"), "pig_iron") == 4 && sm.Inv("input").All(s => s == null), $"smelter: 3 iron concentrate + 6 coal + limestone -> {CountIn(sm.Inv("output"), "pig_iron")} pig iron ({sm.Num("power"):0.0} E/s)");
-        var sg = Machine("smelter", 3, ("gold_ore", 1), ("coal", 2)); Until(sg, "gold_ingot", 2);
-        Check(CountIn(sg.Inv("output"), "gold_ingot") == 2, $"smelter: a raw gold ore block + 2 coal -> {CountIn(sg.Inv("output"), "gold_ingot")} gold bars");
+        var sm = Machine("smelter", 3, ("iron_concentrate", 4), ("coal", 8), ("crushed_limestone", 1)); Until(sm, "pig_iron", 6);
+        Check(CountIn(sm.Inv("output"), "pig_iron") == 6 && sm.Inv("input").All(s => s == null), $"smelter: 4 iron concentrate + 8 coal + limestone -> {CountIn(sm.Inv("output"), "pig_iron")} pig iron ({sm.Num("power"):0.0} E/s)");
+        var sg = Machine("smelter", 3, ("gold_ore", 2), ("coal", 4)); Until(sg, "gold_ingot", 5);
+        Check(CountIn(sg.Inv("output"), "gold_ingot") == 5, $"smelter: 2 raw gold ore blocks + 4 coal -> {CountIn(sg.Inv("output"), "gold_ingot")} gold bars");
         // air separation unit: 100 E/s -> ~38 mol of oxygen a second into a tank
         Clear(); Put(0, 8, 0, "air_separator"); Coal(-1, 8, 0, 5); Put(0, 9, 0, "tank"); var at = E(0, 9, 0); Ticks(100);
         double expect = AirSeparatorBehavior.Power * 10 / AirSeparatorBehavior.EPerMol;
@@ -100,29 +100,43 @@ public static partial class SelfTest
         Check((int)nt.Num("gas") == Gas.Nitrogen && (int)ot2.Num("gas") == Gas.Oxygen && Math.Abs(nRatio - .78084 / .20946) < .01,
               $"air separation unit with a nitrogen tank: {ot2.Num("mol"):0} mol of oxygen and {nt.Num("mol"):0} mol of nitrogen ({nRatio:0.00} to 1, air has {.78084 / .20946:0.00})");
         Check((int)ar.Num("gas") == Gas.Argon && Math.Abs(ar.Num("mol") / Math.Max(1e-9, ot2.Num("mol")) - .00934 / .20946) < .001, $"and in a tank set to argon {ar.Num("mol"):0.0} mol of that: what an ion engine runs on");
-        // refiner: with 2,200 mol of oxygen on its tanks it makes steel in 10 s; with too little (one tank) it uses the arc furnace (30 s)
-        var ro = Machine("refiner", 4, ("pig_iron", 8), ("crushed_limestone", 1)); var t1 = O2Tank(1, 8, 0, 1200); var t2 = O2Tank(0, 9, 0, 1200); Ticks(110);
-        Check(CountIn(ro.Inv("output"), "steel_ingot") == 6 && Math.Abs(t1.Num("mol") + t2.Num("mol") - 200) < 1e-6,
-              $"refiner with oxygen: 8 pig iron -> {CountIn(ro.Inv("output"), "steel_ingot")} steel ingots (+{ro.Num("carry:steel_ingot"):0.0}) in 10 s, {t1.Num("mol") + t2.Num("mol"):0} mol of oxygen left");
-        var ra = Machine("refiner", 4, ("pig_iron", 8), ("crushed_limestone", 1)); var t3 = O2Tank(1, 8, 0, 1200); Ticks(110);
+        // refiner: with 1,925 mol of oxygen on its tanks it makes steel in 10 s; with too little (one tank) it uses the arc furnace (30 s)
+        var ro = Machine("refiner", 4, ("pig_iron", 7), ("crushed_limestone", 1)); var t1 = O2Tank(1, 8, 0, 1200); var t2 = O2Tank(0, 9, 0, 1200); Ticks(110);
+        Check(CountIn(ro.Inv("output"), "steel_ingot") == 6 && Math.Abs(t1.Num("mol") + t2.Num("mol") - 475) < 1e-6,
+              $"refiner with oxygen: 7 pig iron -> {CountIn(ro.Inv("output"), "steel_ingot")} steel ingots in 10 s, {t1.Num("mol") + t2.Num("mol"):0} mol of oxygen left");
+        var ra = Machine("refiner", 4, ("pig_iron", 7), ("crushed_limestone", 1)); var t3 = O2Tank(1, 8, 0, 1200); Ticks(110);
         bool slow = CountIn(ra.Inv("output"), "steel_ingot") == 0 && ra.Num("progress") > 0; Until(ra, "steel_ingot", 6);
         Check(slow && CountIn(ra.Inv("output"), "steel_ingot") == 6 && t3.Num("mol") == 1200, $"refiner without enough oxygen uses the arc furnace instead of waiting ({(slow ? "slower" : "not slower")}, {CountIn(ra.Inv("output"), "steel_ingot")} steel, oxygen untouched)");
         // plate mill
         var pm = Machine("plate_mill", 4, ("steel_ingot", 8)); Ticks(320);
         Check(CountIn(pm.Inv("output"), "steel_plate") == 2 && pm.Inv("input")[0] == null, $"plate mill: 8 steel ingots -> {CountIn(pm.Inv("output"), "steel_plate")} steel plates");
         // copper: smelter -> blister copper -> refiner (electrolysis) -> copper + anode slime
-        var cs = Machine("smelter", 3, ("copper_concentrate", 4), ("coal", 2)); Ticks(320);
-        Check(CountIn(cs.Inv("output"), "blister_copper") == 1 && cs.Num("carry:blister_copper") > .9, $"smelter: 4 copper concentrate + 2 coal -> {CountIn(cs.Inv("output"), "blister_copper")} blister copper (+{cs.Num("carry:blister_copper"):0.00})");
-        var er = Machine("refiner", 4, ("blister_copper", 2)); Ticks(620);
-        Check(CountIn(er.Inv("output"), "copper_ingot") == 1 && CountIn(er.Inv("output"), "anode_slime") == 1, $"refiner: 2 blister copper -> {CountIn(er.Inv("output"), "copper_ingot")} copper ingot (+{er.Num("carry:copper_ingot"):0.00}) + {CountIn(er.Inv("output"), "anode_slime")} anode slime");
+        var cs = Machine("smelter", 3, ("copper_concentrate", 4), ("coal", 2)); Until(cs, "blister_copper", 3);
+        Check(CountIn(cs.Inv("output"), "blister_copper") == 3, $"smelter: 4 copper concentrate + 2 coal -> {CountIn(cs.Inv("output"), "blister_copper")} blister copper");
+        var er = Machine("refiner", 4, ("blister_copper", 2)); Until(er, "copper_ingot", 2);
+        Check(CountIn(er.Inv("output"), "copper_ingot") == 2 && CountIn(er.Inv("output"), "anode_slime") == 2, $"refiner: 2 blister copper -> {CountIn(er.Inv("output"), "copper_ingot")} copper ingots + {CountIn(er.Inv("output"), "anode_slime")} anode slime");
         // aluminium: alumina + coal (carbon anodes) -> aluminium in the electrolysis cell (3.7 MW: 15 coal generators)
         var ec = Machine("electrolysis_cell", 15, ("alumina", 2), ("coal", 1)); Until(ec, "aluminium_ingot", 6);
         Check(CountIn(ec.Inv("output"), "aluminium_ingot") == 6, $"electrolysis cell: 2 alumina + 1 coal -> {CountIn(ec.Inv("output"), "aluminium_ingot")} aluminium ingots ({ec.Num("power"):0} E/s)");
         // alloys in the smelter, silver out of lead in the refiner
-        var bz = Machine("smelter", 3, ("copper_ingot", 7), ("tin_ingot", 1)); Until(bz, "bronze_ingot", 7);
-        Check(CountIn(bz.Inv("output"), "bronze_ingot") == 7 && bz.Inv("input").All(s => s == null), $"smelter: 7 copper + 1 tin -> {CountIn(bz.Inv("output"), "bronze_ingot")} bronze ingots (+{bz.Num("carry:bronze_ingot"):0.0})");
-        var pb = Machine("refiner", 4, ("lead_bullion", 2)); Ticks(420);
-        Check(CountIn(pb.Inv("output"), "lead_ingot") == 1 && CountIn(pb.Inv("output"), "silver_ingot") == 1, $"refiner: 2 lead bullion -> {CountIn(pb.Inv("output"), "lead_ingot")} lead ingot + {CountIn(pb.Inv("output"), "silver_ingot")} silver bar");
+        var bz = Machine("smelter", 3, ("copper_ingot", 7), ("tin_ingot", 1)); Until(bz, "bronze_ingot", 8);
+        Check(CountIn(bz.Inv("output"), "bronze_ingot") == 8 && bz.Inv("input").All(s => s == null), $"smelter: 7 copper + 1 tin -> {CountIn(bz.Inv("output"), "bronze_ingot")} bronze ingots");
+        var pb = Machine("refiner", 4, ("lead_bullion", 2)); Until(pb, "lead_ingot", 2);
+        Check(CountIn(pb.Inv("output"), "lead_ingot") == 2 && CountIn(pb.Inv("output"), "silver_ingot") == 2, $"refiner: 2 lead bullion -> {CountIn(pb.Inv("output"), "lead_ingot")} lead ingot + {CountIn(pb.Inv("output"), "silver_ingot")} silver bar");
+        // every recipe there is: with one thing too few it waits and its window says for what; with enough it gives all it says, whole, and uses up all it takes
+        {
+            var wrong = new List<string>(); int tried = 0; void Try(string where, ProcRecipe r, IReadOnlyList<ProcRecipe> all, int slots, int outs)
+            {
+                tried++; ItemStack[] In(int less) { var l = new List<ItemStack>(); for (int i = 0; i < r.In.Length; i++) { int n = r.In[i].count - (i == 0 ? less : 0), most = GameAssets.ItemReg.Get(r.In[i].item).StackSize; for (; n > 0; n -= most) l.Add(new ItemStack(r.In[i].item, Math.Min(n, most))); } while (l.Count < slots) l.Add(null); return l.ToArray(); }
+                var full = In(0); var output = new ItemStack[outs]; if (full.Length > slots) { wrong.Add($"{where} {r}: takes {full.Length} slots of {slots}"); return; } if (!Processing.Has(full, r) || !Processing.Fits(output, r)) { wrong.Add($"{where} {r}: does not fit"); return; }
+                string says = Processing.Tell(full, output, new[] { r }); Processing.Consume(full, r); Processing.Give(output, r); if (full.Any(s => s != null) || r.Out.Any(o => output.Where(s => s?.Item == o.item).Sum(s => s.Count) != o.count) || r.Out.Length > 0 && !says.Contains(" -> ")) wrong.Add($"{where} {r}: {says}");
+                var few = In(1); string wants = Processing.Tell(few, new ItemStack[outs], new[] { r }); if (Processing.Has(few, r) || few.Any(s => s != null) && !wants.Contains($"{r.In[0].count - 1} OF {r.In[0].count} ")) wrong.Add($"{where} {r}: one too few, and it says '{wants}'");
+            }
+            foreach (var s in GameAssets.RecipeReg.SmeltingRecipes) Try("furnace", s.Batch, new[] { s.Batch }, 1, 1); for (int i = 1; i < DEFS.Length; i++) foreach (var r in ProcessorBehavior.RecipesOf(i).Concat(IndustryBehavior.RecipesOf(i))) { var be = new BlockEntity(At(0, 8, 0), i, DEFS[i].State); Try(DEFS[i].IdName, r, null, be.Inv("input").Length, be.Inv("output").Length); }
+            Check(wrong.Count == 0 && tried > 300, $"all {tried} recipes of furnaces and machines take and give whole things, and say what they wait for ({string.Join("; ", wrong.Take(6))})");
+            // an ore block never goes in for nothing: in the furnace each gives a whole ingot or more
+            var none = new[] { "iron", "copper", "tin", "lead", "gold" }.Where(m => GameAssets.RecipeReg.SmeltingFor(Item(m + "_ore")) is not { Take: 1, Count: >= 1 }).ToList(); Check(none.Count == 0, $"each block of iron, copper, tin, lead and gold ore gives something in the furnace at once ({string.Join(", ", none)})");
+        }
         // extractor filter: concentrate and tailings in a machine's output, the extractor set to tailings moves only those into a chest
         Clear(); Put(0, 8, 0, "ore_concentrator", "north"); Coal(-1, 8, 0, 1); Put(0, 8, 1, "extractor", "south"); Put(0, 8, 2, "chest", "north");
         var ocx = E(0, 8, 0); ocx.Inv("output")[0] = new ItemStack(Item("iron_concentrate"), 5); ocx.Inv("output")[1] = new ItemStack(Item("tailings"), 3);

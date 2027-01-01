@@ -51,12 +51,14 @@ public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad, 
     static readonly (int, int, int)[] ports = { (1, 0, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
     public (int x, int y, int z)[] Ports(BlockEntity e) => ports;
+    string Wanting(BlockEntity e) => Processing.Tell(e.Inv("input"), e.Inv("output"), SpecOf(e.BlockId).Recipes);
+    public override string UiText(BlockEntity e, string key) => key == "batch" ? Wanting(e) : null;
     ProcRecipe Job(BlockEntity e) => Processing.Job(e, SpecOf(e.BlockId).Recipes);
     /// <summary>What one turn of the crank by hand is worth (E; a small crusher's batch takes 120): slow, but it needs nothing else.</summary>
     public const double Turn = 12;
     public override void UiSet(BlockEntity e, string key, double v)
     {
-        if (key != "crank") { base.UiSet(e, key, v); return; } var r = Job(e); if (r == null) { UI.Note("There is nothing in it to work on, or its output is full", 2); return; }
+        if (key != "crank") { base.UiSet(e, key, v); return; } var r = Job(e); if (r == null) { UI.Note(Wanting(e) is { Length: > 0 } w ? w : "There is nothing in it to work on", 2); return; }
         double was = e.Num("input_power"); Work(e, Turn / .1, .1); e.SetNum("input_power", was); Sounds.Of(e.BlockId, "hit", e.Pos, 6);
     }
     public double Wants(BlockEntity e) => Job(e) != null ? SpecOf(e.BlockId).Power : 0;
@@ -65,12 +67,12 @@ public sealed class ProcessorBehavior : BlockBehavior, IKinetic, IRotationLoad, 
         e.SetNum("input_power", power); var r = Job(e); if (r == null) { e.SetNum("progress", 0); return; }
         e.SetNum("cook_time", r.Time);
         double prog = e.Num("progress") + power * dt;
-        if (prog >= r.Time) { prog = 0; Processing.Consume(e.Inv("input"), r); Processing.GiveAll(e, e.Inv("output"), r); }
+        if (prog >= r.Time) { prog = 0; Processing.Consume(e.Inv("input"), r); Processing.Give(e.Inv("output"), r); }
         e.SetNum("progress", prog);
     }
     public override string Describe(BlockEntity e)
     {
-        var r = Job(e); if (r == null) return "IDLE (NOTHING IT CAN PROCESS, OR OUTPUT FULL)";
+        var r = Job(e); if (r == null) return Wanting(e) is { Length: > 0 } w ? "IDLE: " + w : "IDLE: NOTHING IN IT";
         if (e.Num("turbines") == 0) return e.Num("cable") > 0 ? $"WORKING {Units.E(e.Num("progress"))} / {Units.E(r.Time)}  {Units.P(e.Num("cable"))} / {Units.P(SpecOf(e.BlockId).Power)}" : "NOT DRIVEN: NEEDS POWER FROM A CABLE, OR A SHAFT ON ANY SIDE BUT THE TOP";
         return $"WORKING {Units.E(e.Num("progress"))} / {Units.E(r.Time)}  ROTATION IN {Units.P(e.Num("input_power"))} / {Units.P(SpecOf(e.BlockId).Power)}  {Kinetics.Rpm(e):0} RPM";
     }

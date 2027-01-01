@@ -132,17 +132,18 @@ public sealed class HeaterBehavior : BlockBehavior, IEnergyMachine
 public sealed class ElectricFurnaceBehavior : BlockBehavior, IEnergyMachine
 {
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
+    public override string UiText(BlockEntity e, string key) => key == "batch" ? GameAssets.RecipeReg.Tell(e) : null;
     double Speed(int id) => Electric.Key(this, id, "electric_furnace", "speed", 2);
-    /// <summary>0.5 kWh to heat and melt a kg, at up to 2 MW. Seconds for one item, E/s meanwhile.</summary>
+    /// <summary>0.5 kWh to heat and melt a kg, at up to 2 MW. Seconds for a batch, E/s meanwhile.</summary>
     (double time, double draw) Pace(BlockEntity e, RecipeRegistry.Smelting r)
     {
-        double quick = r.Time / Speed(e.BlockId); double work = EnergyRules.Work(.5 * Mass.OfItem(e.Inv("input")[0].Item)), T = Math.Max(quick, work / EnergyRules.Kw(2000)); return (T, work / T);
+        double quick = r.Time / Speed(e.BlockId); double work = EnergyRules.Work(.5 * Mass.OfItem(r.Input) * r.Take), T = Math.Max(quick, work / EnergyRules.Kw(2000)); return (T, work / T);
     }
     static RecipeRegistry.Smelting Job(BlockEntity e)
     {
         var input = e.Inv("input"); var output = e.Inv("output"); if (input == null || output == null) return null;
         var r = input[0] is { IsEmpty: false } ? GameAssets.RecipeReg.SmeltingFor(input[0].Item) : null;
-        bool canOut = r != null && Processing.Fits(e, output, r.Outs);
+        bool canOut = r != null && Processing.Has(input, r.Batch) && Processing.Fits(output, r.Batch);
         return canOut ? r : null;
     }
     public void Plan(BlockEntity e, double dt, ref EnergyPlan p) { if (Job(e) is { } r) p.Demand = Pace(e, r).draw * dt; }
@@ -156,12 +157,11 @@ public sealed class ElectricFurnaceBehavior : BlockBehavior, IEnergyMachine
         if (prog >= r.Time)
         {
             prog = 0; var input = e.Inv("input"); var output = e.Inv("output");
-            Processing.Give(e, output, r.Output, r.Count);
-            if (--input[0].Count <= 0) input[0] = null;
+            Processing.Consume(input, r.Batch); Processing.Give(output, r.Batch);
         }
         e.SetNum("progress", prog);
     }
-    public override string Describe(BlockEntity e) => Job(e) == null ? "IDLE (NOTHING TO SMELT OR OUTPUT FULL)" : $"SMELTING {e.Num("progress"):0.0} / {e.Num("cook_time"):0.0} S  {Units.P(e.Num("power"))}";
+    public override string Describe(BlockEntity e) => Job(e) == null ? "IDLE: " + (GameAssets.RecipeReg.Tell(e) is { Length: > 0 } w ? w : "NOTHING IN IT TO SMELT") : $"SMELTING {e.Num("progress"):0.0} / {e.Num("cook_time"):0.0} S  {Units.P(e.Num("power"))}";
 }
 
 /// <summary>

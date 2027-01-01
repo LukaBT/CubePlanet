@@ -54,7 +54,7 @@ public static partial class SelfTest
             Coal(I0, 1, K0 - 2); Coal(I0 + 1, 1, K0 - 2); Put(I0, 1, K0 - 1, "copper_cable"); Put(I0, 1, K0, "electric_motor", "south"); Put(I0, 1, K0 + 1, "shaft", "south"); Put(I0, 1, K0 + 2, "gearbox");
             Put(I0 + 1, 1, K0 + 2, "millstone"); Put(I0 - 1, 1, K0 + 2, "sawmill");
             var mill = E(I0 + 1, 1, K0 + 2); var saw = E(I0 - 1, 1, K0 + 2);
-            mill.Inv("input")[0] = new ItemStack(Item("iron_ore"), 2); saw.Inv("input")[0] = new ItemStack(Item("oak_log"), 2);
+            mill.Inv("input")[0] = new ItemStack(Item("iron_ore"), 2); saw.Inv("input")[0] = new ItemStack(Item("oak_log"), 3);
             // a coal furnace with iron ore and coal; a jaw crusher with two coal generators beside it
             Put(60, 1, 4, "furnace", "north"); var fur = E(60, 1, 4); fur.Inv("input")[0] = new ItemStack(Item("iron_ore"), 1); fur.Inv("fuel")[0] = new ItemStack(Item("coal"), 2);
             Put(80, 1, 4, "jaw_crusher", "north"); Coal(79, 1, 4); Coal(79, 2, 4); var cr = E(80, 1, 4); cr.Inv("input")[0] = new ItemStack(Item("iron_ore"), 1);
@@ -67,7 +67,7 @@ public static partial class SelfTest
             Ticks(220);
             int dust = Count(mill.Inv("output"), "crushed_iron_ore"), planks = Count(saw.Inv("output"), "oak_planks"), chips = Count(saw.Inv("output"), "wood_chips");
             Check(dust > 0 && planks > 0 && chips > 0 && E(I0, 1, K0 + 1).Num("speed") != 0,
-                  $"aboard, coal generators drive a motor, a shaft and a gearbox into a millstone (2 iron ore -> {dust} crushed iron ore) and a sawmill (2 oak logs -> {planks} planks, {chips} wood chips); the shaft at {Kinetics.Rpm(E(I0, 1, K0 + 1)):0} rpm");
+                  $"aboard, coal generators drive a motor, a shaft and a gearbox into a millstone (2 iron ore -> {dust} crushed iron ore) and a sawmill (3 oak logs -> {planks} planks, {chips} wood chips); the shaft at {Kinetics.Rpm(E(I0, 1, K0 + 1)):0} rpm");
             Check(Count(fur.Inv("output"), "iron_ingot") > 0 && Count(cr.Inv("output"), "crushed_iron_ore") > 0,
                   $"a coal furnace aboard smelts in the hall's air ({Count(fur.Inv("output"), "iron_ingot")} iron ingots from an iron ore), a jaw crusher crushes ({Count(cr.Inv("output"), "crushed_iron_ore")} crushed iron ore)");
             int arrived = Count(E(105, 1, 4).Inv("slots"), "iron_ore");

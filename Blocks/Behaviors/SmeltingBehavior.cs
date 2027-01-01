@@ -8,14 +8,16 @@ namespace CubePlanet;
 public sealed class SmeltingBehavior : BlockBehavior
 {
     public override void OnPlace(BlockPos p, int id) => BlockStates.EntityOrNew(p, id);
-    public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? Fire.Why(e.Pos) : e.Num("burn") > 0 ? e.Num("progress") > 0 ? $"SMELTING {e.Num("progress"):0} / {e.Num("cook_time"):0} S" : "BURNING, NOTHING IN IT TO SMELT (OR ITS OUTPUT IS FULL)" : e.Inv("fuel")?[0] is not { IsEmpty: false } ? "NO FUEL" : "NOTHING IN IT TO SMELT (OR ITS OUTPUT IS FULL)";
+    public override string Describe(BlockEntity e) => e.Num("no_air") > 0 ? Fire.Why(e.Pos) : e.Num("burn") > 0 ? e.Num("progress") > 0 ? $"SMELTING {e.Num("progress"):0} / {e.Num("cook_time"):0} S" : "BURNING, " + Wanting(e) : e.Inv("fuel")?[0] is not { IsEmpty: false } ? "NO FUEL" : Wanting(e);
+    static string Wanting(BlockEntity e) => GameAssets.RecipeReg.Tell(e) is { Length: > 0 } w ? w : "NOTHING IN IT TO SMELT";
+    public override string UiText(BlockEntity e, string key) => key == "batch" ? GameAssets.RecipeReg.Tell(e) : null;
 
     public override void OnTick(BlockEntity e, double dt)
     {
         var input = e.Inv("input"); var fuel = e.Inv("fuel"); var output = e.Inv("output");
         if (input == null || fuel == null || output == null) return;
         var r = input[0] is { IsEmpty: false } ? GameAssets.RecipeReg.SmeltingFor(input[0].Item) : null;
-        bool canOut = r != null && Processing.Fits(e, output, r.Outs);
+        bool canOut = r != null && Processing.Has(input, r.Batch) && Processing.Fits(output, r.Batch);
         double burn = e.Num("burn"); bool air = Fire.Can(e); e.SetNum("no_air", air ? 0 : 1);
         if (burn <= 0 && canOut && air && fuel[0] is { IsEmpty: false } f && f.Def?.FuelTime > 0)
         {   // light the next piece of fuel
@@ -32,8 +34,7 @@ public sealed class SmeltingBehavior : BlockBehavior
             if (prog >= r.Time)
             {
                 prog = 0;
-                Processing.Give(e, output, r.Output, r.Count);
-                if (--input[0].Count <= 0) input[0] = null;
+                Processing.Consume(input, r.Batch); Processing.Give(output, r.Batch);
             }
             e.SetNum("progress", prog);
             e.SetNum("cook_time", r.Time);

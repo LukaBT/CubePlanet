@@ -4193,7 +4193,7 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 139.0625,
+          "mass": 142,
           "about": "Copper that is not pure yet. The refiner cleans it."
         },
         "instance_state": {}
@@ -4640,7 +4640,7 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 176.5625,
+          "mass": 178.5,
           "about": "Lead with silver in it. The refiner parts them, or melt it once more in a furnace."
         },
         "instance_state": {}
@@ -4784,7 +4784,7 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 137.5,
+          "mass": 136.71875,
           "about": "Hard and slides well: for bearings."
         },
         "instance_state": {}
@@ -4800,7 +4800,7 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 132.8125,
+          "mass": 130.46875,
           "about": "For valves and fittings."
         },
         "instance_state": {}
@@ -5269,7 +5269,7 @@
       "properties": {
         "definition": {
           "stack_size": 64,
-          "mass": 68.75,
+          "mass": 68.359375,
           "about": "Lets things turn: in motors, wheels and turbines."
         },
         "instance_state": {}

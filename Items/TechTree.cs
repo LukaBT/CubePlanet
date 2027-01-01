@@ -37,14 +37,14 @@ public static class TechTree
         var l = new List<Way>(); int Block(string n) => items.Has(n) ? items.Id(n) : 0; CraftRecipe.Need One(int i, int n) => new(new[] { i }, n, items.Get(i)?.Name ?? "?");
         foreach (var r in reg.Crafts) l.Add(new(r.Station == "hand" ? 0 : Block(r.Station), r.In, new[] { (r.Out, (double)r.Count) }, 0, "", "", false));
         // (what the furnace does the electric one does as well: the plain one stands for both)
-        int fire = items.All.FirstOrDefault(d => d.PlacesBlockId > 0 && DEFS[d.PlacesBlockId].Behavior == "smelting")?.Id ?? 0; foreach (var s in reg.SmeltingRecipes) l.Add(new(fire, new[] { One(s.Input, 1) }, s.Outs, s.Time, "", "", false));
+        int fire = items.All.FirstOrDefault(d => d.PlacesBlockId > 0 && DEFS[d.PlacesBlockId].Behavior == "smelting")?.Id ?? 0; foreach (var s in reg.SmeltingRecipes) l.Add(new(fire, new[] { One(s.Input, s.Take) }, new[] { (s.Output, (double)s.Count) }, s.Time, "", "", false));
         for (int id = 1; id < DEFS.Length; id++)
         {
             int m = items.ItemForBlock(id); if (m == 0 || DEFS[id] == null) continue; bool hand = ProcessorBehavior.RecipesOf(id).Count > 0; // (those can be turned by hand; their "time" is work, not seconds)
             foreach (var r in ProcessorBehavior.RecipesOf(id).Concat(IndustryBehavior.RecipesOf(id)))
             {
                 var with = new List<string>(); var gives = new List<string>(); if (r.GasIn > 0) with.Add(Gas.Names[r.GasIn]); if (r.Water > 0) with.Add("water"); if (r.GasOut > 0) gives.Add(Gas.Names[r.GasOut]); if (r.LiquidOut > 0) gives.Add(DEFS[r.LiquidOut].Name.ToLowerInvariant());
-                l.Add(new(m, r.In.Select(i => One(i.item, i.count)).ToArray(), r.Out, hand ? 0 : r.Time, string.Join(" and ", with), string.Join(" and ", gives), !hand && DefinitionFile.Num(DEFS[id].Json, "properties.definition.industry.power") > 0));
+                l.Add(new(m, r.In.Select(i => One(i.item, i.count)).ToArray(), r.Out.Select(o => (o.item, (double)o.count)).ToArray(), hand ? 0 : r.Time, string.Join(" and ", with), string.Join(" and ", gives), !hand && DefinitionFile.Num(DEFS[id].Json, "properties.definition.industry.power") > 0));
             }
         }
         return l;

@@ -102,7 +102,7 @@ with `"storage": "entity"` live in the block's **entity** (saved with the chunk)
 Item icons (`properties.definition.icon`), like Minecraft: `"model"` = the game draws the placed block's 3D model live in the slot, like Minecraft (default for `cube` / `boxes` blocks; multiblocks such as beds show all parts), `"sprite"` = the block's texture drawn flat (default for `cross` / `attached` / `liquid` blocks: flowers, saplings, vines), `"texture"` = the item's own picture in the item atlas (default for items that place no block; the door uses it for its flat door picture). `icon_state` sets block state values for the icon, e.g. `{"east": true, "west": true}` shows a fence with bars; rotating blocks show their front unless `facing` is given.
 
 ## UI keys
-`window {width, height}` in UI units, `widgets`: `label` (`text`), `slot` (`storage {scope: block | player, key}`, `mode: output_only`),
+`window {width, height}` in UI units, `widgets`: `label` (`text`; with `size {width}`: small, in as many lines as it takes), `slot` (`storage {scope: block | player, key}`, `mode: output_only`),
 `slot_grid` (`rows`, `columns`, `slot_size`, `start_index`, `storage {scope, key_pattern}` with `{index}`), `progress_bar` (`size`,
 `current_from: block.<number field>`, `max` or `max_from`, `orientation: vertical`, `color [r,g,b]`, `label`), `ui_panel` (`ui_id`, embeds another UI),
 `number_input` (`key: block.<number field>`, `min`, `max`, `step`, `decimals`, `unit`, `name`, `size`: the player clicks it and types the exact value,

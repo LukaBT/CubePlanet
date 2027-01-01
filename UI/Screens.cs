@@ -94,7 +94,7 @@ public static partial class UI
             string type = Str(w, "type"); double x = ox + Num(w, "position.x"), y = oy + Num(w, "position.y");
             switch (type)
             {
-                case "label": s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, Text = Str(w, "text") }); break;
+                case "label": s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, W = Num(w, "size.width"), Text = Str(w, "text") }); break;
                 case "number_input":
                     s.Widgets.Add(new Widget { Type = type, Id = Str(w, "id_name"), X = x, Y = y, W = Num(w, "size.width", 70), H = Num(w, "size.height", 12), Key = KeyOf(Str(w, "key")), Min = Num(w, "min", 0), Hi = Num(w, "max", 1e9), Step = Num(w, "step", 1), Decimals = (int)Num(w, "decimals", 2), Unit = Str(w, "unit"), Text = Str(w, "name") });
                     break;
@@ -221,7 +221,7 @@ public static partial class UI
             double x = wx + w.X * k, y = wy + w.Y * k;
             switch (w.Type)
             {
-                case "label": Text(Fill(s, w.Text), x, y, k * .75, .9f, .9f, .9f); break;
+                case "label": if (w.W > 0) { var ls = Wrap(Fill(s, w.Text), (int)(w.W * k / (GW * k * .6))); for (int i = 0; i < ls.Count; i++) Text(ls[i], x, y + i * 7 * k, k * .6, .95f, .85f, .5f); } else Text(Fill(s, w.Text), x, y, k * .75, .9f, .9f, .9f); break; // (one with a width: small, in as many lines as it takes)
                 case "number_input":
                     {
                         double bw = w.W * k, bh = w.H * k, ew = Math.Min(10 * k, bw / 4); bool editing = numEdit == w;
@@ -293,7 +293,7 @@ public static partial class UI
                             var r = rs[i]; bool hv = In(cx, cy, cs, cs), can = CanMake(s, r);
                             if (i == sel) Rect(cx + k * .5, cy + k * .5, cs - k, cs - k, .9f, .7f, .2f, 1);
                             Rect(cx + k * 1.5, cy + k * 1.5, cs - 3 * k, cs - 3 * k, hv ? .34f : i == sel ? .22f : .14f, hv ? .34f : i == sel ? .2f : .14f, hv ? .38f : i == sel ? .14f : .16f, 1);
-                            ItemIcon(new ItemStack(r.Out[0].item, Math.Max(1, (int)Math.Round(r.Out[0].count))), cx + k * 1.5, cy + k * 1.5, cs - 3 * k);
+                            ItemIcon(new ItemStack(r.Out[0].item, r.Out[0].count), cx + k * 1.5, cy + k * 1.5, cs - 3 * k);
                             if (!can) Rect(cx + k * 1.5, cy + k * 1.5, cs - 3 * k, cs - 3 * k, 0, 0, 0, .55f);
                             if (hv) { recipeHover = (s, r); hotItem = r.Out[0].item; if (clicked && s.Entity != null) { ChooseRecipe(s, w, i, shift); clicked = false; } }
                         }
@@ -375,7 +375,7 @@ public static partial class UI
     static void RecipeTip(Screen s, ProcRecipe r)
     {
         string Name(int item) => GameAssets.ItemReg.Get(item)?.Name ?? "?";
-        var lines = new List<(string t, bool ok)> { ($"{string.Join(" + ", r.Out.Select(o => (o.count != 1 ? $"{o.count:0.##} " : "") + Name(o.item)))}  ({r.Time:0} S)", true) };
+        var lines = new List<(string t, bool ok)> { ($"{string.Join(" + ", r.Out.Select(o => (o.count != 1 ? $"{o.count} " : "") + Name(o.item)))}  ({r.Time:0} S)", true) };
         foreach (var (item, count) in r.In) { int h = Have(s, item); lines.Add(($"  {count} {Name(item)}  (HAVE {h})", h >= count)); }
         double ts = S, lh = 9 * ts, tw = lines.Max(l => TextW(l.t, ts)) + 8 * ts, th = lines.Count * lh + 4 * ts;
         double tx = Math.Min(mx + 14, W - tw - 4), ty = Math.Max(4, my - th - 6);
