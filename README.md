@@ -54,7 +54,7 @@ embedded and unpacked to a temp folder on first launch, no .pdb) plus the `Asset
 ## Controls
 WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift sneak / fly down,
 mouse wheel or 1-9 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
-Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level; the wheel sets its
+Shift + RMB places against them), MMB pick block, V free camera (in creative), F fly (free cam: level; the wheel sets its
 speed), M the map of the universe, E inventory + item palette, H the tech tree and the guide (in a window: the page of what the mouse is on), Esc or Tab the menu (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
 O watches the launch autopilot's rocket (the camera behind it, the mouse turns the view; O again back to where you were).
@@ -142,8 +142,9 @@ stops the game with a message naming the file and the problem, and so does an un
   of each shape are state_overrides. **Fences** (`behavior: connecting`, `connects_to: ["fence"]`): `north` / `east` / `south` / `west`
   arms towards fences and full solid blocks. The **bed** has a solid mattress and legs at the outer corners.
 
-## Game modes: creative and survival (2026-12-31, Worlds/GameMode.cs, Items/Digging.cs, Items/Crafting.cs, UI/CraftPanel.cs)
-Picked for a new world, and changed at any time (Esc, GAME MODE: the pockets stay as they are). **Creative**: everything is free. **Survival**: a new world begins with bare hands, on a planet with plants. No hunger, no health.
+## Game modes: survival, creative and the free camera (2026-12-31, Worlds/GameMode.cs, Items/Digging.cs, Items/Crafting.cs, UI/CraftPanel.cs)
+Every new world starts in survival, a copy of a ready-made one too; changed at any time (Esc, GAME MODE: the pockets stay as they are). **Survival**: one begins with bare hands. No hunger, no health. **Creative**: everything is free.
+**Free camera**: one flies through everything and only looks (nothing broken, placed or carried; V turns it on in creative and leads back to the mode one came from).
 * **Breaking takes time**: `hardness` (stone 1) x 4 s by hand, divided by the speed of the right tool (`tool`: pickaxe, axe, shovel). `needs` (stone, iron, steel): the least grade that breaks it at all; without it the screen says
   what it takes. What one breaks falls to the ground and is picked up by walking over it (also what the electric drill and the chainsaw take down), and placing uses it up. Batteries and tanks are put down empty; no flying by oneself, no free camera, no teleporting, no filling up for nothing.
 * **Tools** are items with `"tool": {"kind", "grade", "speed"}`: stone x4, iron x6, steel x9; the electric drill and the chainsaw x14.
@@ -154,7 +155,7 @@ Picked for a new world, and changed at any time (Esc, GAME MODE: the pockets sta
   stack. A **workbench** and an **anvil** within 4 blocks add theirs; a right click on them opens the same list. Recipes: `"type": "crafting"` in recipe_definitions.txt; `#planks` means any item with that group tag. None makes mass.
 * The furnace melts copper, tin, lead and gold ore too, whole or (a little more metal) crushed, and gets less out than the smelter; lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
 * **What one has had** in one's pockets is kept with the world (`had` in world.json): the tech tree shows it.
-* Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`, `wear=n` (the tool in the hand), `cave=depth` (the eyes into a long cave near by, with lamps). SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
+* Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`, `wear=n` (the tool in the hand), `cave=depth` (the eyes into a long cave near by, with lamps). `--drill METRES [--places N] [--bit 3|5|9] [--on PLANET]` (no window): what a real drill rig brings up at a few places; 200 m with the 5 m wide bit: some 4,000 blocks, 88 of them ore, in 35 minutes. SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
 
 ## The tech tree and the guide (2026-12-31, Items/TechTree.cs, UI/GuidePages.cs)
 H, GUIDE in the inventory's window, or TECH TREE AND GUIDE in the menu; in both game modes. It tells when it is opened and never puts anything on the screen by itself.

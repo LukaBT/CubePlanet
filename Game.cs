@@ -211,7 +211,7 @@ public class Game : GameWindow
             var planet = Program.PlanetArg ?? UI.PickedPlanet(out string noPlanet); if (planet == null && !UI.OnEarth || planet is { NoGround: true }) return; // (what is wrong stands on the start screen)
             double rad = double.TryParse(UI.radiusStr, out var r) ? r : 1200; int seed = int.TryParse(UI.seedStr, out var s) ? s : 1337; if (seed == 0) seed = 1337;
             rad = Math.Max(200, Math.Min(10000000, rad)); shown = planet ?? PlanetDef.Earth(rad, seed);
-            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Weather.Level = Program.WeatherArg >= 0 ? Program.WeatherArg : UI.weatherPick; GameMode.Begin(Program.SurvivalArg || Program.Bench <= 0 && UI.survivalPick); Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, planet));
+            EnergyRules.Mult = Program.Energy >= 0 ? Program.Energy : UI.EnergyPicks[UI.energyPick].mult; Reentry.Mult = Program.Heat >= 0 ? Program.Heat : Program.Bench > 0 ? 0 : UI.HeatPicks[UI.heatPick].mult; Weather.Level = Program.WeatherArg >= 0 ? Program.WeatherArg : UI.weatherPick; GameMode.Begin(Program.SurvivalArg || Program.Bench <= 0); Sky.Ahead = 0; l.AddRange(World.Making(rad, seed, planet));
             string name = UI.nameStr.Trim(), folder = null;
             if (Program.Bench <= 0)
             {
@@ -304,7 +304,7 @@ public class Game : GameWindow
         switch (key)
         {
             case Keys.F: if (PlayerPhysics.P.on) PlayerPhysics.ToggleFly(); else Camera.C.lvl = !Camera.C.lvl; break;
-            case Keys.V: PlayerPhysics.SetMode(!PlayerPhysics.P.on); break;
+            case Keys.V: GameMode.Camera(); break;
             case Keys.Space: if (PlayerPhysics.P.on && t - lastSpace < 300) PlayerPhysics.ToggleFly(); lastSpace = t; break;
             case Keys.W: if (t - lastW < 300) PlayerPhysics.sprint = true; lastW = t; wDown = true; break;
             case Keys.F3: Hud.Tech = !Hud.Tech; hudFrame = 9; break; // the technical numbers
@@ -316,9 +316,9 @@ public class Game : GameWindow
             case Keys.Period: TimeWarp.Faster(); break;
             case Keys.Comma: TimeWarp.Slower(); break;
             case Keys.Slash: TimeWarp.Stop(); break;
-            case Keys.E: UI.settingsOpen = false; UI.ToggleInventory(); break;
+            case Keys.E: UI.settingsOpen = false; if (UI.invOpen || GameMode.Hands(true)) UI.ToggleInventory(); break;
             case Keys.H: if (!UI.settingsOpen) UI.ToggleGuide(); break; // the tech tree and the guide; in a window the page of what the mouse is on
-            case Keys.Q: if (!UI.invOpen && !UI.settingsOpen) Entities.DropHeld(e.Control); break; // throw one held item (ctrl: the whole stack)
+            case Keys.Q: if (!UI.invOpen && !UI.settingsOpen && GameMode.Hands()) Entities.DropHeld(e.Control); break; // throw one held item (ctrl: the whole stack)
             case Keys.Tab: case Keys.Escape: ToggleSettings(); break;
         }
         if (e.Key >= Keys.D1 && e.Key <= Keys.D9) UI.Pick((int)e.Key - (int)Keys.D0);
@@ -343,7 +343,7 @@ public class Game : GameWindow
         if (e.Button == MouseButton.Left) UI.clicked = true; // the start screen needs clicks too (PLAY / DELETE / CREATE)
         if (e.Button == MouseButton.Right) UI.rclicked = true;
         if (UI.startScreen) return;
-        if (Captured && e.Button == MouseButton.Middle) BlockEditing.PickBlock();
+        if (Captured && e.Button == MouseButton.Middle && GameMode.Hands()) BlockEditing.PickBlock(); if (Captured && e.Button is MouseButton.Left or MouseButton.Right) GameMode.Hands(Captured);
     }
     protected override void OnMouseMove(MouseMoveEventArgs e)
     {
@@ -814,7 +814,7 @@ public class Game : GameWindow
         if (ChunkLoader.frameNo % 6 == 0 && BlockAccess.GetAt(Camera.C.x, Camera.C.y, Camera.C.z) is var eye) { V3 at = new(Camera.C.x, Camera.C.y, Camera.C.z); int pool = GasRooms.PoolAt(at); UI.underwater = (UI.underMethane = eye == Blocks.LiquidMethane || pool == Blocks.LiquidMethane) | (Blocks.Wet(eye) && !Buoyancy.DryAt(at) || pool > 0); }
         // block editing
         editT -= dt; bool L = Captured && Program.Bench == 0 && MouseState.IsButtonDown(MouseButton.Left), Rt = Captured && Program.Bench == 0 && MouseState.IsButtonDown(MouseButton.Right);
-        if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
+        if (!GameMode.Hands()) L = Rt = false; if (blockClick) { if (!MouseState.IsButtonDown(MouseButton.Left)) blockClick = false; L = false; }
         if (!Captured) Bow.DrawT = 0; // a window opened while drawing: no shot
         if (PlayScript.Digs) L = true; if (Program.Bench == 0 && Bow.Update(dt, Rt)) Rt = false; // a bow in hand: hold the right button to draw, let go to shoot
         if (!L) Digging.Stop(); Sheets.Sneaking = sneak; UpT(9); if ((L || Rt) && editT <= 0) { BlockEditing.Edit(L, Rt && !L, sneak, UI.rclicked); editT = .15; }

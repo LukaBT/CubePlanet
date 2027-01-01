@@ -61,12 +61,12 @@ public static class PlayerPhysics
         if (FreeFall && !P.fly) { UI.Note("No flying here: you float along" + (P.ride != null ? " with " + P.ride.Name : "") + " (W A S D / Space / Shift push you)", 3); return; }
         P.fly = !P.fly; P.vu = 0;
     }
-    /// <summary>V: player or free camera. Aboard a vessel or flying freely in space the body stays in that frame while the camera is free
+    /// <summary>Player or free camera (<see cref="GameMode"/>). Aboard a vessel or flying freely in space the body stays in that frame while the camera is free
     /// (it does not stop dead in space); back as the player, aboard: at the camera if that place is aboard and free, else back in the body;
     /// in free flight: at the camera with the body's velocity; elsewhere at the camera, as always.</summary>
     public static void SetMode(bool on)
     {
-        if (!on && P.ready && GameMode.Not("The free camera is for the creative game mode")) return; P.on = on; if (!P.on || !P.ready) return;
+        if (!on && P.ready && GameMode.Not("The free camera is a game mode of its own: Esc, GAME MODE")) return; P.on = on; if (!P.on || !P.ready) return;
         if (P.ride != null) Riding.FromCamera();
         else if (P.space) { P.p = new V3(C.x, C.y, C.z) - C.u * EYE; }
         else ToPlayer();

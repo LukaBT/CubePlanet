@@ -261,7 +261,7 @@ public static class WorldSave
             ["snow"] = SnowCover.Save(), // how deep it lay in the chunks written with what lies in them
             ["wind_clock"] = Kinetics.Clock, // the wind: where it is in its slow changes
             ["wind_set"] = Kinetics.IsNatural ? null : new JsonObject { ["speed"] = Kinetics.WindSpeed, ["from"] = Kinetics.FromBearing }, // a wind that was set (null = natural)
-            ["survival"] = GameMode.Survival, // the game mode (false: creative)
+            ["survival"] = GameMode.Survival, ["camera_from_survival"] = GameMode.CameraFromSurvival, // the game mode (false: creative, or with the player not "on" the free camera)
             ["had"] = new JsonArray(GameMode.Had.Select(i => GameAssets.ItemReg.Get(i)?.IdName).Where(n => n != null).Order().Select(n => (JsonNode)n).ToArray()), // what one has had in one's pockets (the tech tree)
             ["inventory"] = new JsonObject { ["hotbar"] = Stacks(PlayerInventory.Hotbar), ["main"] = Stacks(PlayerInventory.Main) },
             ["block_ids"] = blocks, ["item_ids"] = items, ["entity_ids"] = EntitySave.IdTable(), ["entity_next_uid"] = Entities.NextUid,
@@ -364,7 +364,7 @@ public static class WorldSave
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         V3 Vec(JsonNode a) => new((double)a[0], (double)a[1], (double)a[2]);
         var cam = j["camera"]; var cp = Vec(cam["pos"]); C.x = cp.X; C.y = cp.Y; C.z = cp.Z; C.f = Vec(cam["forward"]); C.u = Vec(cam["up"]);
-        GameMode.Survival = (bool?)j["survival"] ?? j["progress"] != null; /* ("progress": worlds of 2026-12-31) */ GameMode.Had.Clear(); if (j["had"] is JsonArray had) foreach (var n in had) if (GameAssets.ItemReg.Has((string)n)) GameMode.Had.Add(GameAssets.ItemReg.Id((string)n)); var pl = j["player"]; P.on = (bool)pl["on"]; P.fly = (bool)pl["fly"]; P.p = Vec(pl["pos"]); PlayerInventory.Selected = Math.Clamp((int)pl["selected"], 0, PlayerInventory.Hotbar.Length - 1);
+        GameMode.Survival = (bool?)j["survival"] ?? j["progress"] != null; /* ("progress": worlds of 2026-12-31) */ GameMode.CameraFromSurvival = (bool?)j["camera_from_survival"] ?? false; GameMode.Had.Clear(); if (j["had"] is JsonArray had) foreach (var n in had) if (GameAssets.ItemReg.Has((string)n)) GameMode.Had.Add(GameAssets.ItemReg.Id((string)n)); var pl = j["player"]; P.on = (bool)pl["on"]; P.fly = (bool)pl["fly"]; P.p = Vec(pl["pos"]); PlayerInventory.Selected = Math.Clamp((int)pl["selected"], 0, PlayerInventory.Hotbar.Length - 1);
         P.vh = new V3(); P.vu = 0; P.space = (bool?)pl["space"] ?? false; P.vel = pl["vel"] != null ? Vec(pl["vel"]) : new V3(); if (P.on) SyncCam();
         if (pl["ride"] is JsonObject rj && Vessels.ById((int)rj["vessel"]) is { } rv && P.on)
         {   // back aboard where they were

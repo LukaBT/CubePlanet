@@ -6,7 +6,7 @@ namespace CubePlanet;
 /// the string into the rig, and into the chests touching it. So it digs only where its string reaches: with no pipes left it stops, a pipe taken out of the shaft parts the bit from the rig till another
 /// is put in there, and what can't be cut stops it. Raising takes the pipes and the bit back up. Aboard a vessel it drills the ground under it, through a way down that must be open (a hole in the
 /// deck); taking off with the string in the ground tears it off. Set to no depth it stops where it comes through into water (the sea shut in under a moon's ice). The ground down there need not be loaded: a
-/// shaft of 900 m is dug from its top. <b>As a lift</b> the string comes up for good, a guide rail on the shaft's wall at each metre, and the rig becomes that shaft's lift. FREE: pipes, bit and rails out of nothing, what it
+/// shaft of 900 m is dug from its top, and brings up the ores that are there (<see cref="DeepGround"/>). <b>As a lift</b> the string comes up for good, a guide rail on the shaft's wall at each metre, and the rig becomes that shaft's lift. FREE: pipes, bit and rails out of nothing, what it
 /// cuts goes nowhere (creative rules), else all of it is taken from its slots and the chests touching it. Key "miner": {"power": E/s}; a bit's "drill_bit": {"radius"}.
 /// </summary>
 public sealed class DrillRigBehavior : BlockBehavior, IEnergyMachine
@@ -97,7 +97,7 @@ public sealed class DrillRigBehavior : BlockBehavior, IEnergyMachine
     enum Cell { Empty, Cut, Hard, Leave, Far }
     static Cell What(BlockPos c)
     {
-        int id = c.Id; if (id == 0 || LIQ[id]) return Cell.Empty; if (BlockStates.entities.ContainsKey(c.Key)) return Cell.Leave; return (DEFS[id]?.Hardness ?? 1) < 0 ? Cell.Hard : Cell.Cut;
+        int id = DeepGround.IdAt(c); if (id == 0 || LIQ[id]) return Cell.Empty; if (BlockStates.entities.ContainsKey(c.Key)) return Cell.Leave; return (DEFS[id]?.Hardness ?? 1) < 0 ? Cell.Hard : Cell.Cut;
     }
     /// <summary>What it has to do next: the block to cut, or none (c is null) and the string can go a metre on; false: it can't go on (status says why).</summary>
     bool Next(BlockEntity e, out BlockPos? cut)
@@ -152,7 +152,7 @@ public sealed class DrillRigBehavior : BlockBehavior, IEnergyMachine
             if (!Next(e, out var cut)) break;
             if (cut is { } c)
             {
-                double cost = DigCost(c.Id); most = Math.Max(most, cost); if (work < cost) break; if (!Keep(e, ItemsUtil.Drops(c))) { Hand(e); if (!Keep(e, ItemsUtil.Drops(c))) { e.SetNum("status", 3); break; } }
+                int id = DeepGround.IdAt(c); double cost = DigCost(id); most = Math.Max(most, cost); if (work < cost) break; var drops = c.Loaded ? ItemsUtil.Drops(c) : ItemsUtil.PlainDrops(id); if (!Keep(e, drops)) { Hand(e); if (!Keep(e, drops)) { e.SetNum("status", 3); break; } }
                 ItemsUtil.Remove(c); work -= cost; e.SetNum("mined", e.Num("mined") + 1); continue;
             }
             if (e.Num("wait") < 1 || !Down(e)) break;

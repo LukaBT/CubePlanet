@@ -20,7 +20,7 @@ public static partial class UI
     static void DrawThisWorld(double x0, double y0)
     {
         MRect(x0, y0, 612, 366, .05f, .08f, .14f, .88f); MRect(x0, y0, 612, 2, mnBlue.R, mnBlue.G, mnBlue.B, .7f); MText("THIS WORLD", x0 + 30, y0 + 20, mnGold); double x = x0 + 30, y = y0 + 58; const double r = 76; void Tell(string t) => MText(t, x, y + 36, mnGrey, -1, -1, OptW); void Says(string n, string v) { OName(n, x, y, false); MText(v, x + OptW, y + 9, mnBlue, 0, 1, 290); }
-        int p = OPick("GAME MODE", new[] { "CREATIVE", "SURVIVAL" }, GameMode.Survival ? 1 : 0, x, y); if (p >= 0) GameMode.Set(p == 1); Tell(GameMode.Survival ? "BLOCKS TAKE TIME, YOU MAKE WHAT YOU NEED" : "EVERYTHING IS FREE, BLOCKS BREAK AT ONCE"); y += r;
+        OName("GAME MODE", x, y, false); double bx = x + OptW; for (int i = GameMode.Names.Length - 1; i >= 0; i--) { double bw = MWide(GameMode.Names[i]) + 24; bx -= bw; if (MSmall(GameMode.Names[i], bx, y, bw, 28, mnGrey, (int)GameMode.Now == i)) GameMode.Set((GameMode.Kind)i); bx -= 5; } Tell(new[] { "BLOCKS TAKE TIME, YOU MAKE WHAT YOU NEED", "EVERYTHING IS FREE, BLOCKS BREAK AT ONCE", "FLY THROUGH EVERYTHING, ONLY LOOK" }[(int)GameMode.Now]); y += r;
         double lasts = Turning.DaySeconds; if (Orrery.AtStar || double.IsInfinity(lasts)) { Says("TIME OF DAY", Orrery.AtStar ? "NONE AT A STAR" : "ALWAYS THE SAME"); Tell(Orrery.AtStar ? "" : "ONE SIDE ALWAYS FACES THE STAR"); }
         else { double hour = Sky.LocalHour(); if (OSlide("TIME OF DAY", ref hour, 0, 23.99, .25, v => Sky.Clock(v / 24, lasts).Split(" OF")[0], x, y)) Sky.SetHour(hour); Tell("A DAY LASTS " + Turning.DayText(World.Planet)); } y += r;
         if (!Orrery.AtStar)

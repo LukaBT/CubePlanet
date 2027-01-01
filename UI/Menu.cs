@@ -164,8 +164,7 @@ public static partial class UI
     static void BringBack() { var w = mnGone; mnGone = null; try { WorldSave.BringBack(w, mnGoneAt); RefreshWorlds(); mnSel = worlds.FirstOrDefault(q => q.Folder == w.Folder); MenuSay($"{w.Name} is back", 5); } catch (Exception e) { MenuSay("It could not be brought back: " + e.Message); } }
 
     // ---- a new world
-    /// <summary>How a new world is played: false creative, true one starts with bare hands (<see cref="GameMode"/>).</summary>
-    public static bool survivalPick; static bool nwBack; static int nwWhere; static bool nwMore; static string nwFor; static PlanetDef nwDef; static string nwWhy; static List<(string, string, Col?)> nwFacts = new(); static string nwTitle = "";
+    static bool nwBack; static int nwWhere; static bool nwMore; static string nwFor; static PlanetDef nwDef; static string nwWhy; static List<(string, string, Col?)> nwFacts = new(); static string nwTitle = "";
     static void OpenNew(bool fromWorlds = false) { nwBack = fromWorlds; MenuPage = Page.New; field = 0; if (nwFor == null) Where(0); }
     static void Where(int i)
     {
@@ -174,9 +173,9 @@ public static partial class UI
     }
     static void DrawNew()
     {
-        string key = $"{universeStr}|{planetStr}|{radiusStr}|{seedStr}|{survivalPick}"; if (nwFor != key) Look(key); DrawSpace(nwDef ?? Earth(), 985, 218, 140); if (Back("NEW WORLD") || NewKind(false)) return;
-        MField("ITS NAME", nameStr, "the game picks one", field == 0, 64, 112, 295, () => field = 0);
-        MText("GAME MODE", 369, 92, mnGrey, -1); if (MSmall("CREATIVE", 369, 112, 143, 34, mnGrey, !survivalPick)) survivalPick = false; if (MSmall("SURVIVAL", 521, 112, 143, 34, mnGrey, survivalPick)) survivalPick = true; MText(survivalPick ? "YOU START WITH BARE HANDS" : "YOU HAVE EVERYTHING", 369, 154, mnGrey, -1);
+        string key = $"{universeStr}|{planetStr}|{radiusStr}|{seedStr}"; if (nwFor != key) Look(key); DrawSpace(nwDef ?? Earth(), 985, 218, 140); if (Back("NEW WORLD") || NewKind(false)) return;
+        MField("ITS NAME", nameStr, "the game picks one", field == 0, 64, 112, 600, () => field = 0);
+        MText("IT STARTS IN SURVIVAL. ESC IN THE GAME CHANGES THE GAME MODE", 64, 154, mnGrey, -1);
         MText("WHERE DO YOU BEGIN?", 64, 178, mnGrey, -1); (string t, string sub)[] places = { ("EARTH", "plants and animals"), ("THE MOON", "no air, low weight"), ("MARS", "cold, thin air"), ("A LIVING PLANET", "of another star"), ("ANY PLANET", "a surprise"), ("ON THE MAP", "look round and pick") };
         for (int i = 0; i < 6; i++) if (MBig(places[i].t, places[i].sub, 64 + i % 2 * 305, 200 + i / 2 * 66, 295, 58, false, nwWhere == i)) { if (i == 5) { nwWhere = 5; ToggleMap(); return; } Where(i); }
         double y = 402; MText("ELECTRICITY", 64, y, mnGrey, -1); for (int i = 0; i < EnergyPicks.Length; i++) if (MSmall(new[] { "AS IN REALITY", "NORMAL", "EASY" }[i], 64 + i * 203, y + 19, 194, 30, mnGrey, i == energyPick)) energyPick = i; MText(new[] { "SUN AND WIND GIVE LITTLE: BUILD POWER PLANTS", "SUN AND WIND GIVE 25 TIMES MORE THAN IN REALITY", "SUN AND WIND GIVE 100 TIMES MORE THAN THAT" }[energyPick], 64, y + 55, mnGrey, -1);
@@ -190,9 +189,9 @@ public static partial class UI
     }
     static void Look(string key)
     {
-        nwFor = key; nwDef = PickedPlanet(out nwWhy); if (nwWhy == null && nwDef == null) nwDef = PlanetDef.Earth(double.TryParse(radiusStr, out double er) && er >= 200 ? er : 300000, int.TryParse(seedStr, out int sd) ? sd : 1337); if (nwWhy == null && nwDef is { NoGround: true }) nwWhy = "there is no ground to stand on there"; if (nwWhy == null && survivalPick && nwDef is { Life: false }) nwWhy = "no trees grow there, and with bare hands you need them first: pick a place with plants, or the creative game mode"; nwFacts.Clear(); if (nwDef is not { } d) { nwTitle = ""; return; }
+        nwFor = key; nwDef = PickedPlanet(out nwWhy); if (nwWhy == null && nwDef == null) nwDef = PlanetDef.Earth(double.TryParse(radiusStr, out double er) && er >= 200 ? er : 300000, int.TryParse(seedStr, out int sd) ? sd : 1337); if (nwWhy == null && nwDef is { NoGround: true }) nwWhy = "there is no ground to stand on there"; nwFacts.Clear(); if (nwDef is not { } d) { nwTitle = ""; return; }
         bool real = d.At == null || d.At.Star == Universe.Sun; nwTitle = real ? d.Name == "Moon" ? "THE MOON" : d.Name.ToUpperInvariant() : $"{(d.IsMoon ? "MOON" : "PLANET")} {d.At.Planet}{(d.At.Moon > 0 ? "." + d.At.Moon : "")} OF STAR {d.At.Star}"; void F(string k, string v, Col? c = null) => nwFacts.Add((k, v, c)); double t = d.Temp - 273.15; bool fit = Universe.Habitable(d) || OnEarth;
-        F("LIFE", d.Life ? "PLANTS AND ANIMALS" : "NONE", d.Life ? mnGreen : null); F("AIR", d.Bar < 1e-4 ? "NONE" : d.Life ? $"TO BREATHE, {d.Bar.ToString("0.0", IC)} BAR" : $"{d.Bar.ToString(d.Bar < .1 ? "0.000" : "0.0", IC)} BAR, NOT TO BREATHE", d.Bar < 1e-4 || !d.Life ? mnRed : mnGreen); F("WARMTH, ON AVERAGE", $"{t.ToString("0", IC)}\u00B0C", t is > 0 and < 35 ? mnGreen : t < -60 || t > 60 ? mnRed : null);
+        F("LIFE", d.Life ? "PLANTS AND ANIMALS" : "NONE, SO NO WOOD TO MAKE TOOLS OF", d.Life ? mnGreen : mnRed); F("AIR", d.Bar < 1e-4 ? "NONE" : d.Life ? $"TO BREATHE, {d.Bar.ToString("0.0", IC)} BAR" : $"{d.Bar.ToString(d.Bar < .1 ? "0.000" : "0.0", IC)} BAR, NOT TO BREATHE", d.Bar < 1e-4 || !d.Life ? mnRed : mnGreen); F("WARMTH, ON AVERAGE", $"{t.ToString("0", IC)}\u00B0C", t is > 0 and < 35 ? mnGreen : t < -60 || t > 60 ? mnRed : null);
         { double g = d.Gravity / PlanetBody.G0; F("YOU WEIGH", g is > .97 and < 1.03 ? "AS MUCH AS ON EARTH" : g > 1 ? $"{((g - 1) * 100).ToString("0", IC)} % MORE THAN ON EARTH" : $"{(g * 100).ToString(g < .1 ? "0.0" : "0", IC)} % OF THAT ON EARTH"); } F("A DAY LASTS", Turning.DayText(d).Split(" (")[0]); F("SIZE", $"{(d.GameRadius * 2 / 1000).ToString("N0", IC)} KM ACROSS"); if (!real) { var st = Universe.StarOf(d.At.Universe, d.At.Star); F("ITS STAR", st.What.ToUpperInvariant()); } if (fit) F("", "A GOOD PLACE TO LIVE", mnGreen);
     }
 

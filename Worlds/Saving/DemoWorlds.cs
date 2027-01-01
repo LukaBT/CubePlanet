@@ -41,8 +41,8 @@ public static class DemoWorlds
         return WorldSave.List().First(w => w.Folder == to);
     }
     static void CopyAll(string from, string to) { Directory.CreateDirectory(to); foreach (string f in Directory.GetFiles(from)) File.WriteAllBytes(Path.Combine(to, Path.GetFileName(f)), File.ReadAllBytes(f)); foreach (string s in Directory.GetDirectories(from)) CopyAll(s, Path.Combine(to, Path.GetFileName(s))); }
-    /// <summary>Its name in it; it was never opened.</summary>
-    static void Head(string folder, string name) { var j = WorldSave.ReadInfo(folder).AsObject(); j["name"] = name; j.Remove("opened"); WorldSave.WriteAtomic(Path.Combine(folder, "world.json"), System.Text.Encoding.UTF8.GetBytes(j.ToJsonString())); }
+    /// <summary>Its name in it; it was never opened; played in survival, as every new world is.</summary>
+    static void Head(string folder, string name) { var j = WorldSave.ReadInfo(folder).AsObject(); j["name"] = name; j["survival"] = true; j.Remove("opened"); WorldSave.WriteAtomic(Path.Combine(folder, "world.json"), System.Text.Encoding.UTF8.GetBytes(j.ToJsonString())); }
 
     /// <summary>--makedemos FOLDER [NAME ...]: all of FOLDER's list.json (or those named) made anew by their commands, four at a time, each a run of the game of its own; one that fails leaves the old one as it is.</summary>
     public static int Make(string root, string[] only)
