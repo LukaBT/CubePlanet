@@ -68,7 +68,7 @@ public static class VesselEditing
             v.Engines.Remove(Vessel.CellKey(c.x, c.y, c.z)); v.Set(c.x, c.y, c.z, 0);
         }
         if (GridCache.IsGridId(id)) EnergyNet.Changed();
-        PlayerInventory.Take(drops); if (Entities.DropsOn) EntityRiding.DropAt(v, x, y, z, drops); // they ride the vessel
+        if (Entities.DropsOn) EntityRiding.DropAt(v, x, y, z, drops); // they ride the vessel
         Neighbours(v, cells);
         if (v.Count == 0) { Vessels.Remove(v); return; }
         // the bounds shrink only when a straight cell on them went (a ring cell's take in the whole ring); what came loose flies off

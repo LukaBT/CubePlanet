@@ -89,7 +89,7 @@ gp = ae.ui_problems(grid_ui, uis); asm = uis["assembler"]
 check(any("outside" in x for x in gp) and not ae.ui_problems(asm, uis) and sum(1 for s in ae.ui_preview(asm, uis) if s[0] == "rect" and s[3] == 17) == 72,
       f"a recipe grid wider than its window is found ({gp}); the assembler's 12 x 6 grid previews")
 pv = ae.ui_preview(uis["chest"], uis)
-check(sum(1 for s in pv if s[0] == "rect" and s[3] == 18) == 27 + 27 + 10, f"chest preview draws its 27 slots and the embedded player inventory ({len(pv)} shapes)")
+check(sum(1 for s in pv if s[0] == "rect" and s[3] == 18) == 27 + 27 + 9, f"chest preview draws its 27 slots and the embedded player inventory ({len(pv)} shapes)")
 
 # ---- the Block 3D tab offers every behaviour the game knows
 import re  # noqa: E402

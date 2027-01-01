@@ -312,13 +312,13 @@ public static partial class UI
         }
         if (clicked && numEdit != null) NumCommit(); // a click anywhere else sets what was typed
         Text(s.Title.ToUpperInvariant() + (numEdit != null ? "   (TYPE A NUMBER, ENTER: SET, ESC: CANCEL)" : "   (E / ESC: CLOSE)"), wx, wy - 10 * k, k * .7, .9f, .85f, .5f);
-        if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); if (GameMode.Survival) DrawCraft(wx - pw, (H - ph) / 2, 210 * k, ph, k); else DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); DrawCarried(wx, wy + s.H * k + 5 * k, s.W * k, k); }
+        if (s.Palette) { double ph = Math.Min(H * .85, Math.Max(s.H, 200) * k); DrawCarried(wx, wy + s.H * k + 5 * k, s.W * k, k); if (GameMode.Survival) DrawCraft(wx - pw, (H - ph) / 2, 210 * k, ph, k); else DrawPalette(wx - pw, (H - ph) / 2, 210 * k, ph, k); } // (last: what it says under the mouse lies over the rest)
         if (hover != null && (clicked || rclicked)) { SlotClick(s, hover, clicked); clicked = rclicked = false; }
         // tooltip and the stack on the mouse
         var hs = hover != null && hover.Index >= 0 ? hover.Store[hover.Index] : null; if (hs is { IsEmpty: false }) hotItem = hs.Item;
         if (s.Palette && PalButton($"GUIDE ({Keybinds.Name("guide")})", wx + s.W * k - 50 * k, wy - 12.5 * k, 50 * k, 10.5 * k, k, false, cBlue)) { OpenGuide(); return; }
         if (cursor != null && !cursor.IsEmpty) ItemIcon(cursor, mx - 8 * k, my - 8 * k, 16 * k);
-        else if (hs != null && !hs.IsEmpty) Text(StackName(hs), mx + 12, my - 12 * S, S, 1, 1, 1);
+        else if (hs != null && !hs.IsEmpty) StackTip(hs);
         else if (recipeHover is var (rsScreen, rh) && rsScreen == s) RecipeTip(s, rh);
         recipeHover = null;
         if (clicked && !In(wx, wy, s.W * k, s.H * k)) clicked = false; // clicks beside the window do nothing
@@ -479,10 +479,11 @@ public static partial class UI
         var w = screen.Widgets.FirstOrDefault(o => o.Type == "slot" && o.Store == arr && o.Index == index); if (w == null) return false;
         bool old = shift; shift = shiftKey; SlotClick(screen, w, left); shift = old; return true;
     }
-    static string StackName(ItemStack s)
+    /// <summary>What, how many, how heavy. fill: with how full a bucket is.</summary>
+    static string StackName(ItemStack s, bool fill = true)
     {
         var d = s.Def; string n = d?.Name ?? "?";
-        if (d?.Behavior == "bucket" && d.State.Find("fill") is { } f) n += $" ({f.Value(s.State)}/{Math.Max(1, d.Capacity)})";
+        if (fill && d?.Behavior == "bucket" && d.State.Find("fill") is { } f) n += $" ({f.Value(s.State)}/{Math.Max(1, d.Capacity)})";
         double kg = CubePlanet.Mass.OfItem(s.Item); string m = kg <= 0 ? "" : s.Count > 1 ? $"  {CubePlanet.Mass.Text(kg)} EACH, {CubePlanet.Mass.Text(kg * s.Count)}" : $"  {CubePlanet.Mass.Text(kg)}";
         return (s.Count > 1 ? $"{n} x{s.Count}" : n) + m;
     }

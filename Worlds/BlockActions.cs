@@ -103,7 +103,7 @@ public static class BlockActions
         BEH[id]?.OnBreak(p, id, state); foreach (var (q, _) in parts) Pouring.TankBroken(q);
         foreach (var (q, _) in parts) if (q.Id == id) { BlockStates.entities.Remove(q.Key); q.Set(0); }
         foreach (var (q, _) in parts) NotifyNeighbors(q);
-        PlayerInventory.Take(drops); Entities.DropAt(p, drops); // item entities popping out of the broken block (they join into stacks and are picked up by walking over them)
+        Entities.DropAt(p, drops); // item entities popping out of the broken block (they join into stacks and are picked up by walking over them)
     }
 
     /// <summary>Removes p if it is a multiblock part whose other parts are gone (e.g. the other door half was replaced).</summary>

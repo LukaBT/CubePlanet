@@ -75,14 +75,14 @@ public static partial class SelfTest
         Ticks(50); int charged = Tools.Charge(drill);
         Check(charged > 150 && charged < 200, $"the charger put {charged} E into the drill in 5 s (40 E/s x 95 %)");
         for (int z = 2; z <= 4; z++) for (int y = 9; y <= 11; y++) SetCell(bi, f, x0 + 5, y0 + y, z0 + z, Stone);
-        var (ax2, _, _) = At(5, 10, 3).Axes(); int dug = Tools.Drill(drill, At(5, 10, 3), ax2); int left2 = 0;
+        bool falls = Entities.DropsOn; Entities.DropsOn = true; int Lying(int item) { int n = Entities.All.Where(e => !e.Removed && e.Item?.Item == item).Sum(e => e.Item.Count); Entities.All.RemoveAll(e => e.Item != null); return n; } Lying(0); var (ax2, _, _) = At(5, 10, 3).Axes(); int dug = Tools.Drill(drill, At(5, 10, 3), ax2); int left2 = 0;
         for (int z = 2; z <= 4; z++) for (int y = 9; y <= 11; y++) if (At(5, y, z).Id != 0) left2++;
-        Check(dug == 9 && left2 == 0 && Math.Abs(charged - Tools.Charge(drill) - 9 * DrillRigBehavior.Cost(Stone)) < 9.5, $"the drill digs 3x3 ({dug} blocks) for {charged - Tools.Charge(drill)} E");
+        int stones = Lying(Item("stone")); Check(dug == 9 && left2 == 0 && stones == 9 && Math.Abs(charged - Tools.Charge(drill) - 9 * DrillRigBehavior.Cost(Stone)) < 9.5, $"the drill digs 3x3 ({dug} blocks, {stones} on the ground) for {charged - Tools.Charge(drill)} E");
         int log = BEH.Length > 0 ? Enumerable.Range(1, DEFS.Length - 1).First(i => LOGID[i]) : 0, leaf = Enumerable.Range(1, DEFS.Length - 1).First(i => LEAFS[i]);
         for (int y = 8; y <= 11; y++) SetCell(bi, f, x0 + 7, y0 + y, z0, log); for (int z = -1; z <= 1; z++) for (int x = 6; x <= 8; x++) SetCell(bi, f, x0 + x, y0 + 12, z0 + z, leaf);
         var saw = new ItemStack(Item("chainsaw"), 1); Tools.SetCharge(saw, 1000); int cut = Tools.Chainsaw(saw, At(7, 8, 0)); int treeLeft = 0;
         for (int y = 8; y <= 12; y++) for (int z = -1; z <= 1; z++) for (int x = 6; x <= 8; x++) if (At(x, y, z).Id != 0) treeLeft++;
-        Check(cut == 13 && treeLeft == 0 && Tools.Charge(saw) == 1000 - 26, $"the chainsaw fells a whole tree ({cut} blocks, {1000 - Tools.Charge(saw)} E)");
+        int logs = Lying(GameAssets.ItemReg.ItemForBlock(log)); Entities.DropsOn = falls; Check(cut == 13 && treeLeft == 0 && logs == 4 && Tools.Charge(saw) == 1000 - 26, $"the chainsaw fells a whole tree ({cut} blocks, {logs} logs on the ground, {1000 - Tools.Charge(saw)} E)");
         // ----- grow light: lit and powered, crops within 4 blocks grow twice as fast
         Clear(); Coal(-1, 8, 0); Put(0, 8, 0, "grow_light"); E(0, 8, 0).SetNum("mode", 1); Ticks(5);
         Check(GrowLights.Boost(At(3, 8, 2)) == 2 && GrowLights.Boost(At(6, 8, 0)) == 1, "a lit grow light makes crops within 4 blocks grow twice as fast");

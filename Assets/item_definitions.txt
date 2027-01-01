@@ -3015,7 +3015,14 @@
           "mass": 1.2,
           "about": "Right click dirt or grass to make farmland of it."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 80,
+            "default": 80
+          }
+        }
       }
     },
     {
@@ -3626,6 +3633,12 @@
             "min": 0,
             "max": 4000,
             "default": 0
+          },
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 8000,
+            "default": 8000
           }
         }
       }
@@ -3655,6 +3668,12 @@
             "min": 0,
             "max": 4000,
             "default": 0
+          },
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 8000,
+            "default": 8000
           }
         }
       }
@@ -5313,7 +5332,14 @@
           "mass": 0.8,
           "about": "Hold the right button to draw it, let go to shoot. It needs arrows."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 400,
+            "default": 400
+          }
+        }
       }
     },
     {
@@ -10128,7 +10154,14 @@
           "mass": 0.05,
           "about": "Right click a block that burns to set fire to it. It also lights explosives."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 100,
+            "default": 100
+          }
+        }
       }
     },
     {
@@ -10166,7 +10199,14 @@
           },
           "about": "Breaks rock four times as fast as a hand, and coal, iron, copper, tin, lead and zinc ore, which a hand can't."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 130,
+            "default": 130
+          }
+        }
       }
     },
     {
@@ -10187,7 +10227,14 @@
           },
           "about": "Breaks wood four times as fast as a hand."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 130,
+            "default": 130
+          }
+        }
       }
     },
     {
@@ -10208,7 +10255,14 @@
           },
           "about": "Digs soil, sand and snow four times as fast as a hand."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 130,
+            "default": 130
+          }
+        }
       }
     },
     {
@@ -10229,7 +10283,14 @@
           },
           "about": "Six times as fast as a hand. It also breaks gold, nickel, titanium and diamond ore."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 500,
+            "default": 500
+          }
+        }
       }
     },
     {
@@ -10250,7 +10311,14 @@
           },
           "about": "Breaks wood six times as fast as a hand."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 500,
+            "default": 500
+          }
+        }
       }
     },
     {
@@ -10271,7 +10339,14 @@
           },
           "about": "Digs soil, sand and snow six times as fast as a hand."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 500,
+            "default": 500
+          }
+        }
       }
     },
     {
@@ -10292,7 +10367,14 @@
           },
           "about": "Nine times as fast as a hand. It breaks everything: obsidian and uranium ore too."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 1500,
+            "default": 1500
+          }
+        }
       }
     },
     {
@@ -10313,7 +10395,14 @@
           },
           "about": "Breaks wood nine times as fast as a hand."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 1500,
+            "default": 1500
+          }
+        }
       }
     },
     {
@@ -10334,7 +10423,14 @@
           },
           "about": "Digs soil, sand and snow nine times as fast as a hand."
         },
-        "instance_state": {}
+        "instance_state": {
+          "durability": {
+            "type": "integer",
+            "min": 0,
+            "max": 1500,
+            "default": 1500
+          }
+        }
       }
     },
     {

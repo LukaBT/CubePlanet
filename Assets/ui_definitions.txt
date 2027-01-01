@@ -7,7 +7,7 @@
       "id": 1,
       "name": "Player Inventory",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 96,
         "background": ""
       },
@@ -45,7 +45,7 @@
             "y": 72
           },
           "rows": 1,
-          "columns": 10,
+          "columns": 9,
           "slot_size": 18,
           "id_name_pattern": "hotbar_{index}",
           "storage": {
@@ -62,7 +62,7 @@
       "id": 2,
       "name": "Chest",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -113,7 +113,7 @@
       "id": 3,
       "name": "Furnace",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -132,7 +132,7 @@
           "id_name": "input",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 13
           },
           "storage": {
@@ -144,7 +144,7 @@
           "type": "progress_bar",
           "id_name": "burn",
           "position": {
-            "x": 58,
+            "x": 49,
             "y": 33
           },
           "size": {
@@ -165,7 +165,7 @@
           "id_name": "fuel",
           "name": "Fuel",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 49
           },
           "storage": {
@@ -177,7 +177,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -198,7 +198,7 @@
           "id_name": "output",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -228,7 +228,7 @@
       "id": 5,
       "name": "Coal Generator",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -246,7 +246,7 @@
           "type": "progress_bar",
           "id_name": "burn",
           "position": {
-            "x": 82,
+            "x": 73,
             "y": 15
           },
           "size": {
@@ -267,7 +267,7 @@
           "id_name": "fuel",
           "name": "Fuel",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "storage": {
@@ -296,7 +296,7 @@
       "id": 6,
       "name": "Electric Furnace",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -315,7 +315,7 @@
           "id_name": "input",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -327,7 +327,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -348,7 +348,7 @@
           "id_name": "output",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -378,7 +378,7 @@
       "id": 7,
       "name": "Small Crusher",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -397,7 +397,7 @@
           "id_name": "input",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -409,7 +409,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -430,7 +430,7 @@
           "id_name": "output",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -444,7 +444,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -459,7 +459,7 @@
           "text": "TURN IT BY HAND",
           "action": "set:crank=1",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 52
           },
           "size": {
@@ -488,7 +488,7 @@
       "id": 8,
       "name": "Sawmill",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -507,7 +507,7 @@
           "id_name": "input",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -519,7 +519,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -540,7 +540,7 @@
           "id_name": "output",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -554,7 +554,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -569,7 +569,7 @@
           "text": "TURN IT BY HAND",
           "action": "set:crank=1",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 52
           },
           "size": {
@@ -598,7 +598,7 @@
       "id": 9,
       "name": "Charger",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -617,7 +617,7 @@
           "id_name": "slot",
           "name": "Tool",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "storage": {
@@ -629,7 +629,7 @@
           "type": "progress_bar",
           "id_name": "charge",
           "position": {
-            "x": 102,
+            "x": 93,
             "y": 33
           },
           "size": {
@@ -666,7 +666,7 @@
       "id": 10,
       "name": "Crusher",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -685,7 +685,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 29
           },
           "storage": {
@@ -698,7 +698,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 29,
             "y": 29
           },
           "storage": {
@@ -711,7 +711,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -723,7 +723,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -744,7 +744,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -758,7 +758,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -772,7 +772,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 143,
             "y": 29
           },
           "storage": {
@@ -787,7 +787,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -816,7 +816,7 @@
       "id": 11,
       "name": "Ore Concentrator",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -835,7 +835,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 29
           },
           "storage": {
@@ -848,7 +848,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 29,
             "y": 29
           },
           "storage": {
@@ -861,7 +861,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -873,7 +873,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -894,7 +894,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -908,7 +908,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -922,7 +922,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 143,
             "y": 29
           },
           "storage": {
@@ -937,7 +937,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -966,7 +966,7 @@
       "id": 13,
       "name": "Smelter",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -985,7 +985,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 29
           },
           "storage": {
@@ -998,7 +998,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 29,
             "y": 29
           },
           "storage": {
@@ -1011,7 +1011,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -1023,7 +1023,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -1044,7 +1044,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -1058,7 +1058,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -1072,7 +1072,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 143,
             "y": 29
           },
           "storage": {
@@ -1087,7 +1087,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -1116,7 +1116,7 @@
       "id": 14,
       "name": "Refiner",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -1135,7 +1135,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 29
           },
           "storage": {
@@ -1148,7 +1148,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 29,
             "y": 29
           },
           "storage": {
@@ -1161,7 +1161,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -1173,7 +1173,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -1194,7 +1194,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -1208,7 +1208,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -1222,7 +1222,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 143,
             "y": 29
           },
           "storage": {
@@ -1237,7 +1237,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -1266,7 +1266,7 @@
       "id": 17,
       "name": "Rolling Mill",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -1285,7 +1285,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 29
           },
           "storage": {
@@ -1298,7 +1298,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 29,
             "y": 29
           },
           "storage": {
@@ -1311,7 +1311,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -1323,7 +1323,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -1344,7 +1344,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -1358,7 +1358,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -1372,7 +1372,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 143,
             "y": 29
           },
           "storage": {
@@ -1387,7 +1387,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -1401,7 +1401,7 @@
           "text": "{block.rolls_text}",
           "action": "set:do_rolls=1",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 14
           },
           "size": {
@@ -1430,7 +1430,7 @@
       "id": 19,
       "name": "Electrolysis Cell",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -1449,7 +1449,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 29
           },
           "storage": {
@@ -1462,7 +1462,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 29,
             "y": 29
           },
           "storage": {
@@ -1475,7 +1475,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -1487,7 +1487,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -1508,7 +1508,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -1522,7 +1522,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -1536,7 +1536,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 143,
             "y": 29
           },
           "storage": {
@@ -1551,7 +1551,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -2031,7 +2031,7 @@
           "type": "ui_panel",
           "id_name": "player",
           "position": {
-            "x": 27,
+            "x": 36,
             "y": 220
           },
           "ui_id": {
@@ -3226,7 +3226,7 @@
       "id": 28,
       "name": "Regolith Cell",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -3245,7 +3245,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 5,
             "y": 29
           },
           "storage": {
@@ -3258,7 +3258,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 23,
             "y": 29
           },
           "storage": {
@@ -3271,7 +3271,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 41,
             "y": 29
           },
           "storage": {
@@ -3283,7 +3283,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 65,
             "y": 33
           },
           "size": {
@@ -3304,7 +3304,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 101,
             "y": 29
           },
           "storage": {
@@ -3318,7 +3318,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 119,
             "y": 29
           },
           "storage": {
@@ -3332,7 +3332,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 137,
             "y": 29
           },
           "storage": {
@@ -3346,7 +3346,7 @@
           "id_name": "output3",
           "name": "Output",
           "position": {
-            "x": 170,
+            "x": 155,
             "y": 29
           },
           "storage": {
@@ -3361,7 +3361,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -3390,7 +3390,7 @@
       "id": 29,
       "name": "Hydrogen Furnace",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -3409,7 +3409,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 5,
             "y": 29
           },
           "storage": {
@@ -3422,7 +3422,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 23,
             "y": 29
           },
           "storage": {
@@ -3435,7 +3435,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 41,
             "y": 29
           },
           "storage": {
@@ -3447,7 +3447,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 65,
             "y": 33
           },
           "size": {
@@ -3468,7 +3468,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 101,
             "y": 29
           },
           "storage": {
@@ -3482,7 +3482,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 119,
             "y": 29
           },
           "storage": {
@@ -3496,7 +3496,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 137,
             "y": 29
           },
           "storage": {
@@ -3510,7 +3510,7 @@
           "id_name": "output3",
           "name": "Output",
           "position": {
-            "x": 170,
+            "x": 155,
             "y": 29
           },
           "storage": {
@@ -3525,7 +3525,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -3554,7 +3554,7 @@
       "id": 30,
       "name": "Volatile Oven",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -3573,7 +3573,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 5,
             "y": 29
           },
           "storage": {
@@ -3586,7 +3586,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 23,
             "y": 29
           },
           "storage": {
@@ -3599,7 +3599,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 41,
             "y": 29
           },
           "storage": {
@@ -3611,7 +3611,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 65,
             "y": 33
           },
           "size": {
@@ -3632,7 +3632,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 101,
             "y": 29
           },
           "storage": {
@@ -3646,7 +3646,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 119,
             "y": 29
           },
           "storage": {
@@ -3660,7 +3660,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 137,
             "y": 29
           },
           "storage": {
@@ -3674,7 +3674,7 @@
           "id_name": "output3",
           "name": "Output",
           "position": {
-            "x": 170,
+            "x": 155,
             "y": 29
           },
           "storage": {
@@ -3689,7 +3689,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -4098,7 +4098,7 @@
       "id": 35,
       "name": "Enrichment Centrifuges",
       "window": {
-        "width": 196,
+        "width": 178,
         "height": 166,
         "background": ""
       },
@@ -4117,7 +4117,7 @@
           "id_name": "input0",
           "name": "Input",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 29
           },
           "storage": {
@@ -4130,7 +4130,7 @@
           "id_name": "input1",
           "name": "Input",
           "position": {
-            "x": 38,
+            "x": 29,
             "y": 29
           },
           "storage": {
@@ -4143,7 +4143,7 @@
           "id_name": "input2",
           "name": "Input",
           "position": {
-            "x": 56,
+            "x": 47,
             "y": 29
           },
           "storage": {
@@ -4155,7 +4155,7 @@
           "type": "progress_bar",
           "id_name": "cook",
           "position": {
-            "x": 80,
+            "x": 71,
             "y": 33
           },
           "size": {
@@ -4176,7 +4176,7 @@
           "id_name": "output0",
           "name": "Output",
           "position": {
-            "x": 116,
+            "x": 107,
             "y": 29
           },
           "storage": {
@@ -4190,7 +4190,7 @@
           "id_name": "output1",
           "name": "Output",
           "position": {
-            "x": 134,
+            "x": 125,
             "y": 29
           },
           "storage": {
@@ -4204,7 +4204,7 @@
           "id_name": "output2",
           "name": "Output",
           "position": {
-            "x": 152,
+            "x": 143,
             "y": 29
           },
           "storage": {
@@ -4219,7 +4219,7 @@
           "text": "{block.boost_text}",
           "action": "cycle:boost:3",
           "position": {
-            "x": 20,
+            "x": 11,
             "y": 52
           },
           "size": {
@@ -4794,7 +4794,7 @@
           "type": "ui_panel",
           "id_name": "player",
           "position": {
-            "x": 38,
+            "x": 47,
             "y": 116
           },
           "ui_id": {

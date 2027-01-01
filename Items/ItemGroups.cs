@@ -16,7 +16,7 @@ public static class ItemGroups
     public static string Of(ItemDefinition d)
     {
         string n = d.IdName; int id = d.PlacesBlockId; if (d.HasTag("food") || n.EndsWith("_spawner") || n.EndsWith("_seeds") || n is "wheat" or "beetroot" or "wooden_hoe" or "raw_meat" or "raw_fish" or "hide" or "feather" or "grow_light") return "FARM"; if (n is "wire_spool") return "POWER"; if (n == "bucket") return "FLUIDS";
-        if (id <= 0) return d.Behavior.Length > 0 || n is "arrow" or "detonator" or "multimeter" ? "TOOLS" : "PARTS"; var b = DEFS[id]; string h = b.Behavior; var v = b.Vessel;
+        if (id <= 0) return d.Behavior.Length > 0 || d.ToolKind.Length > 0 || n is "arrow" or "detonator" or "multimeter" ? "TOOLS" : "PARTS"; var b = DEFS[id]; string h = b.Behavior; var v = b.Vessel;
         if (In(h, "farmland crop sprinkler")) return "FARM"; if (h == "charge") return "TOOLS";
         if (h == "connecting") return EnergyNet.IsCable(id) ? "POWER" : n == BlockKinds.Pipe ? "FLUIDS" : "BUILD";
         if (In(h, "wheel propeller rotor control_fin coupler pivot ballast_tank catapult balloon gas_turbine") || n is "wing" or "rail" or "arresting_wire" or "tail_hook" or "helm" or "wicker" or "light_panel" || n.StartsWith("envelope")) return n == "gas_turbine" ? "POWER" : "DRIVE";

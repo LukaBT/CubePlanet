@@ -2,7 +2,7 @@ namespace CubePlanet;
 
 /// <summary>
 /// The player's game mode, picked for a new world and changed whenever one likes (Esc, GAME MODE). CREATIVE: everything is free, blocks break at once. SURVIVAL: a new world begins with bare hands, blocks take time to break
-/// (<see cref="Digging"/>), go into the pockets and are used up when placed, and things are made of others (<see cref="Crafting"/>). No hunger, no health.
+/// (<see cref="Digging"/>), fall to the ground to be picked up and are used up when placed, tools wear out (<see cref="ItemState"/>), and things are made of others (<see cref="Crafting"/>). No hunger, no health.
 /// </summary>
 public static class GameMode
 {

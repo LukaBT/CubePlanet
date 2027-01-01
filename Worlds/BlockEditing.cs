@@ -64,8 +64,8 @@ public static class BlockEditing
                 return;
             }
             if ((brk || plc) && held is { IsEmpty: false } && held.Def?.Behavior == "bucket") { WaterSim.VesselBucketUse(held, vh, brk, plc); return; } // water aboard
-            if (brk) { if (Digging.Through(v.At(vh.X, vh.Y, vh.Z))) { PlayerInventory.Taking = true; try { VesselEditing.Break(v, vh.X, vh.Y, vh.Z); } finally { PlayerInventory.Taking = false; } } return; }
-            if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (useClick && !Farming.Till(v.At(vh.X, vh.Y, vh.Z))) UI.Note("A hoe tills dirt or grass with air above it", 1.5); return; } // farming aboard
+            if (brk) { if (Digging.Through(v.At(vh.X, vh.Y, vh.Z))) { VesselEditing.Break(v, vh.X, vh.Y, vh.Z); Digging.Worn(vh.Id, held); } return; }
+            if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (useClick) { if (Farming.Till(v.At(vh.X, vh.Y, vh.Z))) ItemState.Use(held); else UI.Note("A hoe tills dirt or grass with air above it", 1.5); } return; } // farming aboard
             if (!plc) return;
             if (held is { IsEmpty: false } && held.Def?.Behavior == "spawn_entity") { if (useClick && !Entities.SpawnOnVessel(held, v, vh.X, vh.Y, vh.Z, vh.Point)) UI.Note("Nothing can appear there", 1.5); return; } // an animal aboard
             int put = PlayerInventory.HeldBlock; if (put == 0) return;
@@ -100,12 +100,12 @@ public static class BlockEditing
         if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "wire_spool") { if (T != null && useClick) Wires.Use(BlockPos.Of(T)); return; }
         if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "spawn_entity") { if (T != null && useClick && !Entities.SpawnFromItem(held, T)) UI.Note("Nothing can appear there", 1.5); return; }
         if (brk && Entities.Attack(P.on ? 6 : 10)) return; // an animal in front of the block: hit it
-        if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (T != null && useClick) { if (!Farming.Till(BlockPos.Of(T))) UI.Note("A hoe tills dirt or grass with air above it", 1.5); } return; }
+        if (plc && held is { IsEmpty: false } && held.Def?.Behavior == "hoe") { if (T != null && useClick) { if (Farming.Till(BlockPos.Of(T))) ItemState.Use(held); else UI.Note("A hoe tills dirt or grass with air above it", 1.5); } return; }
         if (T == null) return;
         if (brk)
         {
             int old0 = T.id; if (!Digging.Through(BlockPos.Of(T))) return;
-            PlayerInventory.Taking = true; try { BlockActions.Break(BlockPos.Of(T)); } finally { PlayerInventory.Taking = false; }
+            BlockActions.Break(BlockPos.Of(T)); Digging.Worn(old0, held);
             if (UWP[old0]) PlaceWater(T.x, T.y, T.z); // underwater plants leave water behind, not an air pocket
             V3 g = M.Nrm(new V3(T.x, T.y, T.z));
             for (int k = 1; k < 6; k++)

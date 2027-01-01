@@ -98,7 +98,7 @@ public static partial class SelfTest
         for (int y = 0; y <= 2; y++) for (int z = 4; z <= 8; z++) for (int x = 4; x <= 8; x++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0);
         WaterSim.WAct.Clear(); WaterSim.wactQ.Clear();
 
-        Entities.Clear(); P.on = keepOn; P.p = keepP; Array.Clear(PlayerInventory.Main); for (int i = 0; i < 10; i++) PlayerInventory.Hotbar[i] = keepHot[i]; PlayerInventory.Selected = keepSel;
+        Entities.Clear(); P.on = keepOn; P.p = keepP; Array.Clear(PlayerInventory.Main); keepHot.CopyTo(PlayerInventory.Hotbar, 0); PlayerInventory.Selected = keepSel;
         C.x = kx; C.y = ky; C.z = kz; C.f = kf; Bow.DrawT = 0;
         for (int y = -1; y <= 6; y++) for (int z = -12; z <= 12; z++) for (int x = -12; x <= 12; x++) SetCell(bi, f, x0 + x, y0 + y, z0 + z, 0);
         foreach (var c in made) FreeChunk(c);

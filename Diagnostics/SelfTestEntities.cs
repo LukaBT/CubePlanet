@@ -75,7 +75,7 @@ public static partial class SelfTest
         Check(waited && near.Removed && PlayerInventory.Hotbar[0]?.Item == Item("coal") && PlayerInventory.Hotbar[0].Count == 7 && !far.Removed,
               $"items are picked up after their delay (2 s) when the player is close, not from 6 blocks away (slot 1: {PlayerInventory.Hotbar[0]})");
         // a full inventory leaves the rest on the ground
-        for (int i = 0; i < 10; i++) PlayerInventory.Hotbar[i] = new ItemStack(Item("dirt"), 64);
+        for (int i = 0; i < PlayerInventory.Hotbar.Length; i++) PlayerInventory.Hotbar[i] = new ItemStack(Item("dirt"), 64);
         for (int i = 0; i < 27; i++) PlayerInventory.Main[i] = new ItemStack(Item("dirt"), i == 0 ? 60 : 64);
         var many = Entities.DropItem(new ItemStack(Item("dirt"), 10), P.p, new V3(), 0);
         Run(.3);
@@ -86,7 +86,7 @@ public static partial class SelfTest
         Entities.DropHeld(false); var thrown = Entities.All.LastOrDefault(e => e.Item?.Item == Item("coal") && !e.Removed && e != far);
         Run(1);
         Check(PlayerInventory.Hotbar[0]?.Count == 2 && thrown != null && !thrown.Removed && M.Dot(thrown.Pos - P.p, a1) > 2, $"Q throws one held item forward ({(thrown == null ? 0 : M.Dot(thrown.Pos - P.p, a1)):0.0} blocks), not picked up again at once");
-        Array.Clear(PlayerInventory.Hotbar); for (int i = 0; i < 10; i++) PlayerInventory.Hotbar[i] = keepHot[i];
+        Array.Clear(PlayerInventory.Hotbar); keepHot.CopyTo(PlayerInventory.Hotbar, 0);
         P.on = keepOn; P.p = keepP; Entities.Clear();
 
         // ---- items float up in water

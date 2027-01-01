@@ -1,13 +1,13 @@
 namespace CubePlanet;
 
 /// <summary>
-/// The player's items: a 10-slot hotbar (keys 1-9, 0 and the mouse wheel select) and 27 more slots. In creative placing blocks does
+/// The player's items: a hotbar of 9 slots, as wide as the rows over it (keys 1-9 and the mouse wheel select) and 27 more slots. In creative placing blocks does
 /// not use them up and the E palette hands out any item; in a <see cref="GameMode"/> world one starts with none, and each counts.
 /// </summary>
 public static class PlayerInventory
 {
-    public static readonly ItemStack[] Hotbar = new ItemStack[10], Main = new ItemStack[27];
-    /// <summary>Selected hotbar slot, 0..9.</summary>
+    public static readonly ItemStack[] Hotbar = new ItemStack[9], Main = new ItemStack[27];
+    /// <summary>Selected hotbar slot, 0..8.</summary>
     public static int Selected = 1;
     public static ItemStack Held => Hotbar[Selected];
     /// <summary>Block the held item places (0 if none).</summary>
@@ -16,8 +16,8 @@ public static class PlayerInventory
     /// <summary>Starting hotbar: the same blocks the old block hotbar had, plus the bucket.</summary>
     public static void Init()
     {
-        string[] start = { "grass", "stone", "dirt", "oak_log", "oak_leaves", "ice", "sand", "snow", "bucket", "water" };
-        for (int i = 0; i < start.Length; i++)
+        string[] start = { "grass", "stone", "dirt", "oak_log", "oak_leaves", "ice", "sand", "snow", "bucket" };
+        for (int i = 0; i < Math.Min(start.Length, Hotbar.Length); i++)
             if (GameAssets.ItemReg.Has(start[i])) { var d = GameAssets.ItemReg.Get(GameAssets.ItemReg.Id(start[i])); Hotbar[i] = new ItemStack(d.Id, d.StackSize); }
     }
     public static ItemStack[] Slots(string name) => name switch { "hotbar" => Hotbar, "main" => Main, _ => null };
@@ -35,9 +35,6 @@ public static class PlayerInventory
     }
     /// <summary>One of what is held was used up (not in creative).</summary>
     public static void UseOne() { if (GameMode.Survival && Held is { IsEmpty: false } h && --h.Count <= 0) Hotbar[Selected] = null; }
-    /// <summary>What a player's own hands break goes into the pockets; what does not fit stays in the list, and falls.</summary>
-    public static bool Taking;
-    public static void Take(List<ItemStack> drops) { if (!Taking || !GameMode.Survival) return; int n = drops.Count; foreach (var s in drops) Add(s); drops.RemoveAll(s => s.IsEmpty); if (drops.Count > 0 && n > 0) UI.Note("Your pockets are full", 2); }
     public static bool Empty => Hotbar.Concat(Main).All(s => s == null || s.IsEmpty);
     /// <summary>Throws everything away.</summary>
     public static void Clear() { Array.Clear(Hotbar); Array.Clear(Main); }

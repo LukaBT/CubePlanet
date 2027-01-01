@@ -232,27 +232,28 @@ public static class Tools
     public static int Charge(ItemStack s) { var f = ChargeField(s); return f == null ? 0 : f.Value(s.State); }
     public static int MaxCharge(ItemStack s) { var f = ChargeField(s); return f == null ? 0 : f.Min + f.Count - 1; }
     public static void SetCharge(ItemStack s, int c) { var f = ChargeField(s); if (f != null) s.State = f.With(s.State, Math.Clamp(c, f.Min, f.Min + f.Count - 1) - f.Min); }
-    static void Give(BlockPos p) { foreach (var d in ItemsUtil.Drops(p)) PlayerInventory.Add(d); ItemsUtil.Remove(p); }
+    /// <summary>Breaks it; what it gives is added to what will fall, same things in one stack.</summary>
+    static void Take(BlockPos p, List<ItemStack> all) { foreach (var d in ItemsUtil.Drops(p)) { var s = all.FirstOrDefault(d.Stacks); if (s != null) s.Count += d.Count; else all.Add(d); } ItemsUtil.Remove(p); }
     static bool Diggable(BlockPos c) { if (!c.Loaded) return false; int id = c.Id; return id != 0 && !LIQ[id] && !BlockStates.entities.ContainsKey(c.Key) && (DEFS[id]?.Hardness ?? 1) >= 0; }
     /// <summary>Drill: 3 x 3 across the axis you look along, centred on the hit block. Returns blocks dug.</summary>
     public static int Drill(ItemStack tool, BlockPos hit, V3 look)
     {
         var (ax, ay, az) = hit.Axes(); double x = Math.Abs(M.Dot(look, ax)), y = Math.Abs(M.Dot(look, ay)), z = Math.Abs(M.Dot(look, az));
         (int, int, int) u, v; if (x >= y && x >= z) { u = (0, 1, 0); v = (0, 0, 1); } else if (y >= z) { u = (1, 0, 0); v = (0, 0, 1); } else { u = (1, 0, 0); v = (0, 1, 0); }
-        int dug = 0, ch = Charge(tool);
+        int dug = 0, ch = Charge(tool); var falls = new List<ItemStack>();
         for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
             {
                 if (!hit.TryOffset(u.Item1 * a + v.Item1 * b, u.Item2 * a + v.Item2 * b, u.Item3 * a + v.Item3 * b, out var c) || !Diggable(c)) continue;
                 int cost = (int)Math.Ceiling(DrillRigBehavior.Cost(c.Id)); if (ch < cost) { UI.Note("Drill: out of charge (charge it in a charger)", 2); goto done; }
-                ch -= cost; Give(c); dug++;
+                ch -= cost; Take(c, falls); dug++;
             }
-        done: SetCharge(tool, ch); return dug;
+        done: SetCharge(tool, ch); Entities.DropAt(hit, falls); ItemState.Use(tool, dug); return dug;
     }
     /// <summary>Chainsaw: the logs and leaves joined to the hit log (up to 400 blocks).</summary>
     public static int Chainsaw(ItemStack tool, BlockPos hit)
     {
         if (!LOGID[hit.Id]) { UI.Note("Chainsaw: hit a log", 1.5); return 0; }
-        int ch = Charge(tool), cut = 0; var seen = new HashSet<long> { hit.Key }; var q = new Queue<BlockPos>(); q.Enqueue(hit); var list = new List<BlockPos>();
+        int ch = Charge(tool), cut = 0; var seen = new HashSet<long> { hit.Key }; var q = new Queue<BlockPos>(); q.Enqueue(hit); var list = new List<BlockPos>(); var falls = new List<ItemStack>();
         while (q.Count > 0 && list.Count < 400)
         {
             var p = q.Dequeue(); list.Add(p);
@@ -262,8 +263,8 @@ public static class Tools
                         if (LOGID[id] || LEAFS[id]) { seen.Add(n.Key); q.Enqueue(n); }
                     }
         }
-        foreach (var p in list.OrderBy(p => LEAFS[p.Id] ? 1 : 0)) { if (ch < 2) { UI.Note("Chainsaw: out of charge", 2); break; } ch -= 2; Give(p); cut++; }
-        SetCharge(tool, ch); return cut;
+        foreach (var p in list.OrderBy(p => LEAFS[p.Id] ? 1 : 0)) { if (ch < 2) { UI.Note("Chainsaw: out of charge", 2); break; } ch -= 2; Take(p, falls); cut++; }
+        SetCharge(tool, ch); Entities.DropAt(hit, falls); ItemState.Use(tool, cut); return cut;
     }
     public static string Hud(ItemStack held) => held?.Def?.Behavior is "drill" or "chainsaw" ? $"\n{held.Def.Name.ToUpperInvariant()}: {Units.E(Charge(held))} / {Units.E(MaxCharge(held))}" : "";
 }

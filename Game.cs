@@ -321,7 +321,7 @@ public class Game : GameWindow
             case Keys.Q: if (!UI.invOpen && !UI.settingsOpen) Entities.DropHeld(e.Control); break; // throw one held item (ctrl: the whole stack)
             case Keys.Tab: case Keys.Escape: ToggleSettings(); break;
         }
-        if (e.Key >= Keys.D0 && e.Key <= Keys.D9) UI.Pick(e.Key == Keys.D0 ? 10 : (int)e.Key - (int)Keys.D0);
+        if (e.Key >= Keys.D1 && e.Key <= Keys.D9) UI.Pick((int)e.Key - (int)Keys.D0);
     }
     protected override void OnKeyUp(KeyboardKeyEventArgs e)
     {
@@ -334,7 +334,7 @@ public class Game : GameWindow
         if (UI.startScreen && !UI.mapOpen) { UI.scroll += e.OffsetY; return; }
         double deltaY = -e.OffsetY * 100;
         if (UI.settingsOpen || UI.invOpen || UI.fcOpen || UI.mapOpen || UI.guideOpen) UI.scroll += e.OffsetY; // the menu / item palette scroll; the hotbar stays put
-        else if (PlayerPhysics.P.on) UI.Pick((PlayerInventory.Selected + (deltaY > 0 ? 1 : 9)) % 10 + 1);
+        else if (PlayerPhysics.P.on) { int n = PlayerInventory.Hotbar.Length; UI.Pick((PlayerInventory.Selected + (deltaY > 0 ? 1 : n - 1)) % n + 1); }
         else Camera.spd = Math.Max(.05, Math.Min(500, Camera.spd * Math.Pow(1.2, -Math.Sign(deltaY))));
     }
     protected override void OnMouseDown(MouseButtonEventArgs e)

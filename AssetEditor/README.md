@@ -96,7 +96,7 @@ with `"storage": "entity"` live in the block's **entity** (saved with the chunk)
 
 ## Item keys
 `type` "item", `namespace`, `id_name`, `id`, `name`, `group_tags`, `properties.definition`: `stack_size` (64), `places_block`
-`{namespace, id_name}`, `fuel_time` (seconds in a furnace), `behavior` (`bucket`, `hoe`, `multimeter`, `drill`, `chainsaw` (instance state `charge`: integer E), `wire_spool` with key `wire`: `{"capacity": E/s of current at LV, "loss", "max_voltage", "max_length": blocks, "texture": block texture of the drawn wire}`), `capacity`; `properties.instance_state`: packed fields only
+`{namespace, id_name}`, `fuel_time` (seconds in a furnace), `behavior` (`bucket`, `hoe`, `multimeter`, `drill`, `chainsaw` (instance state `charge`: integer E; `durability`: how many uses a tool has, its greatest value as the default), `wire_spool` with key `wire`: `{"capacity": E/s of current at LV, "loss", "max_voltage", "max_length": blocks, "texture": block texture of the drawn wire}`), `capacity`; `properties.instance_state`: packed fields only
 (32 bits per stack, e.g. the bucket's `fill`).
 
 Item icons (`properties.definition.icon`), like Minecraft: `"model"` = the game draws the placed block's 3D model live in the slot, like Minecraft (default for `cube` / `boxes` blocks; multiblocks such as beds show all parts), `"sprite"` = the block's texture drawn flat (default for `cross` / `attached` / `liquid` blocks: flowers, saplings, vines), `"texture"` = the item's own picture in the item atlas (default for items that place no block; the door uses it for its flat door picture). `icon_state` sets block state values for the icon, e.g. `{"east": true, "west": true}` shows a fence with bars; rotating blocks show their front unless `facing` is given.
@@ -114,7 +114,7 @@ dimmed = parts missing, hovering lists the parts; a search box above it (13 high
 Texts of labels, buttons and number inputs may hold placeholders `{block.key}` or `{block.key:0.00}`: the block behaviour's text for that key, or else its
 entity number, formatted. The UI tab draws a **preview** of the window as the game does (embedded panels too) and lists **problems** (unknown widget
 types, missing keys, min not below max, bad button actions, unbalanced braces, repeated id_names, widgets outside the window, unknown UIs).
-Player storage keys: `hotbar[i]` (0..9), `main[i]` (0..26). Block storage keys: an inventory field, `name` or `name[i]`.
+Player storage keys: `hotbar[i]` (0..8), `main[i]` (0..26). Block storage keys: an inventory field, `name` or `name[i]`.
 
 ## Recipes, sounds, entities
 ```json

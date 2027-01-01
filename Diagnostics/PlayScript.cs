@@ -244,6 +244,15 @@ public static class PlayScript
                 case "tanks": foreach (var r in GasRooms.All.Values.Where(r => r.Propellant)) Say(el, $"tank y {r.BottomY} to {r.BottomY + (r.LayerY?.Length ?? 0)}: {r.Free:0} m3, {DEFS[r.Holds]?.IdName} {r.Water:0} units to {r.SurfaceY:0.0}, {r.Bar:0.00} bar, {r.Outside:0.00} outside{(r.Leaking ? $", open: {string.Join(" ", r.HoleCells?.Select(h => $"{h.X},{h.Y},{h.Z}") ?? Array.Empty<string>())}" : "")}; {Pouring.InAir} lumps falling, {Pouring.Landed:0} units landed, {Pouring.Lost:0} boiled in the air, {Particles.Count} bits"); break;
                 case "dig": Digs = arg != "off"; break; // (the left button held)
                 case "give": { var kv = arg.Split(','); PlayerInventory.Add(new ItemStack(GameAssets.ItemReg.Id(kv[0]), kv.Length > 1 ? int.Parse(kv[1]) : 1)); break; } // (give=item,n)
+                case "wear": ItemState.Use(PlayerInventory.Held, int.Parse(arg)); Say(el, string.Join("; ", ItemState.Tell(PlayerInventory.Held).Select(q => q.text))); break; // (the tool in the hand, used so often)
+                case "cave":
+                    {   // the eyes into the longest cave round here (from so deep), a light beside them: what one sees of the rock
+                        V3 from = new(C.x, C.y, C.z), up = M.Nrm(from), best = new(), way = new(); double far = 0; var (ga, gb) = Collision.GridAx(from, up); var r = new Random(7); for (int i = 0; i < 60000; i++)
+                        {
+                            V3 q = from - up * (double.Parse(arg) + r.NextDouble() * 30) + ga * (r.NextDouble() * 120 - 60) + gb * (r.NextDouble() * 120 - 60); if (!BlockPos.TryAt(q.X, q.Y, q.Z, out var c) || !c.Loaded || c.Id != 0) continue; double turn = r.NextDouble() * 6.283; V3 d = M.Nrm(ga * Math.Cos(turn) + gb * Math.Sin(turn) - up * .15); double s = 0; while (s < 24 && BlockPos.TryAt(q.X + d.X * s, q.Y + d.Y * s, q.Z + d.Z * s, out var n) && n.Loaded && n.Id == 0) s += .5; if (s < 24 && s > far) { far = s; best = q; way = d; }
+                        }
+                        if (far > 0) { PlayerPhysics.P.on = false; (C.x, C.y, C.z) = (best.X, best.Y, best.Z); C.f = way; C.u = up; int lamp = GameAssets.BlockReg.Id("sea_lantern"); for (double s = -1; s < far; s += 7) for (int k = 0; k < 9; k++) { V3 q = best + way * s + up * k; if (BlockPos.TryAt(q.X, q.Y, q.Z, out var c) && c.Id != 0) { if (k > 1) c.Set(lamp); break; } } } Say(el, $"a cave {far:0.0} m long"); break;
+                    }
                 case "have": Say(el, string.Join(", ", PlayerInventory.Hotbar.Concat(PlayerInventory.Main).Where(s => s is { IsEmpty: false }).Select(s => s.ToString()))); break;
                 case "slot": PlayerInventory.Selected = int.Parse(arg); break;
                 case "use": BlockEditing.Edit(false, true, false, true); Say(el, $"right click ({PlayerInventory.Held?.Def?.IdName ?? "empty hand"}): {UI.NoteText}"); break;

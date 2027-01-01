@@ -3,42 +3,48 @@ namespace CubePlanet;
 /// <summary>Ore veins placed into freshly generated chunk data.</summary>
 public static class Ores
 {
-    // ore veins: (ore in stone, ore in deepslate, min depth, max depth below the local surface, veins per 32^3 chunk, vein size, mountains only)
+    // ore veins: (ore in stone, ore in deepslate, min depth, max depth below the local surface, veins per 32^3 chunk, blocks in a vein, mountains only); all
+    // together about one in fifty of the rock one sees in a cave is ore (OreTest)
     internal static readonly (int id, int deep, int dpMin, int dpMax, double tries, int size, bool mtn)[] ORES =
     {
-        (CoalOre, DeepslateCoalOre, 4, 200, 3.4, 9, false),
-        (CopperOre, DeepslateCopperOre, 6, 120, 2.2, 8, false),
-        (IronOre, DeepslateIronOre, 8, 240, 2.8, 6, false),
-        (GoldOre, DeepslateGoldOre, 30, 280, 1.1, 5, false),
-        (RedstoneOre, DeepslateRedstoneOre, 55, 500, 1.3, 5, false),
-        (LapisOre, DeepslateLapisOre, 22, 320, 1.0, 5, false),
-        (DiamondOre, DeepslateDiamondOre, 70, 700, 0.9, 4, false),
-        (EmeraldOre, DeepslateEmeraldOre, 3, 70, 1.6, 2, true),     // mountains only
+        (CoalOre, DeepslateCoalOre, 4, 200, 11.5, 16, false),
+        (CopperOre, DeepslateCopperOre, 6, 120, 8.5, 14, false),
+        (IronOre, DeepslateIronOre, 8, 240, 10.5, 12, false),
+        (GoldOre, DeepslateGoldOre, 30, 280, 3.4, 9, false),
+        (RedstoneOre, DeepslateRedstoneOre, 55, 500, 3.6, 9, false),
+        (LapisOre, DeepslateLapisOre, 22, 320, 2.7, 8, false),
+        (DiamondOre, DeepslateDiamondOre, 70, 700, 2.2, 6, false),
+        (EmeraldOre, DeepslateEmeraldOre, 3, 70, 5, 3, true),     // mountains only
         // added later (after the others, so the older ores stay where they were): one kind of rock in stone and deepslate
-        (TinOre, TinOre, 10, 150, 1.2, 6, false),         // cassiterite
-        (LeadOre, LeadOre, 15, 200, 1.0, 6, false),       // galena (with some silver)
-        (ZincOre, ZincOre, 15, 200, 1.2, 6, false),       // sphalerite
-        (NickelOre, NickelOre, 60, 400, 0.8, 5, false),   // pentlandite, deep
-        (IlmeniteOre, IlmeniteOre, 20, 300, 0.9, 6, false),
-        (Bauxite, Bauxite, 1, 14, 1.5, 10, false),        // aluminium ore: weathered rock just under the soil, in big patches
+        (TinOre, TinOre, 10, 150, 4.4, 12, false),         // cassiterite
+        (LeadOre, LeadOre, 15, 200, 3.6, 11, false),       // galena (with some silver)
+        (ZincOre, ZincOre, 15, 200, 3.8, 11, false),       // sphalerite
+        (NickelOre, NickelOre, 60, 400, 2.6, 9, false),   // pentlandite, deep
+        (IlmeniteOre, IlmeniteOre, 20, 300, 3, 11, false),
+        (Bauxite, Bauxite, 1, 14, 4, 18, false),        // aluminium ore: weathered rock just under the soil, in big patches
     };
+    /// <summary>A vein has no more blocks than this.</summary>
+    internal const int MostBlocks = 32;
     /// <summary>The veins of this world (<see cref="OreRules"/>).</summary>
     internal static OreRules.Vein[] Here;
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)] internal static void ApplyOres(Chunk ch, ushort[] d, Col c, double r0, int f)
     {
         uint st = unchecked((uint)(HH(ch.band * 6 + f, ch.cx, ch.cy * 3 + 1, ch.cz * 5 + 2) * 4294967296.0)) | 1u; int upper = Strata.Upper, lower = Strata.Lower;
         double Rn() { st ^= st << 13; st ^= st >> 17; st ^= st << 5; return st / 4294967296.0; }
+        Span<int> vein = stackalloc int[MostBlocks];
         foreach (var o in Here)
         {
             int n = (int)o.Tries; if (Rn() < o.Tries - n) n++;
             for (int t = 0; t < n; t++)
             {
-                int x = (int)(Rn() * CS), y = (int)(Rn() * CS), z = (int)(Rn() * CS), i = x + CS * z; double dp = R + c.h[i] - (r0 + y + .5); if (dp < o.Min || dp > o.Max || o.Mountains && c.b[i] != 11 && c.b[i] != 13 && c.b[i] != 20) continue; int cx = x, cy = y, cz = z;
-                for (int k = 0; k < o.Size; k++)
+                int x = (int)(Rn() * CS), y = (int)(Rn() * CS), z = (int)(Rn() * CS), i = x + CS * z; double dp = R + c.h[i] - (r0 + y + .5); if (dp < o.Min || dp > o.Max || o.Mountains && c.b[i] != 11 && c.b[i] != 13 && c.b[i] != 20) continue;
+                // it grows from one block: each next one beside one that is there already, so a vein is one lump (what would lie in the next chunk is left out)
+                int has = 1; vein[0] = x + CS * (z + CS * y); Put(vein[0]); for (int k = 0; k < o.Size * 4 && has < o.Size; k++)
                 {
-                    int j = cx + CS * (cz + CS * cy), b = d[j]; if (b == Deepslate && b == lower) d[j] = (ushort)o.Deep; else if (b == upper || b == lower || o.Dust && (b == Regolith || b == DarkRegolith || b == IronRegolith)) d[j] = (ushort)o.Id;
-                    cx += (int)(Rn() * 3) - 1; cy += (int)(Rn() * 3) - 1; cz += (int)(Rn() * 3) - 1; if (cx < 0 || cx >= CS || cy < 0 || cy >= CS || cz < 0 || cz >= CS) break;
+                    int q = vein[(int)(Rn() * has)], cx = q & 31, cz = q >> 5 & 31, cy = q >> 10; switch ((int)(Rn() * 6)) { case 0: cx++; break; case 1: cx--; break; case 2: cy++; break; case 3: cy--; break; case 4: cz++; break; default: cz--; break; }
+                    if (cx < 0 || cx >= CS || cy < 0 || cy >= CS || cz < 0 || cz >= CS) continue; int j = cx + CS * (cz + CS * cy); if (vein[..has].IndexOf(j) >= 0) continue; vein[has++] = j; Put(j);
                 }
+                void Put(int j) { int b = d[j]; if (b == Deepslate && b == lower) d[j] = (ushort)o.Deep; else if (b == upper || b == lower || o.Dust && (b == Regolith || b == DarkRegolith || b == IronRegolith)) d[j] = (ushort)o.Id; }
             }
         }
     }

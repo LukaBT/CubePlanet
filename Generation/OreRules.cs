@@ -42,8 +42,8 @@ public static class OreRules
     {
         var much = Of(p); double M(int id) => much.FirstOrDefault(q => q.id == id).much; var l = new List<Vein>(); bool small = Composition.Of(p).Kind is Composition.CrustKind.Raw or Composition.CrustKind.Dark;
         foreach (var o in Ores.ORES) if (M(o.id) is > 0 and var k) l.Add(new(o.id, o.deep, o.dpMin, o.dpMax, o.tries * k, o.size, o.mtn, false));
-        if (M(Blocks.Sulphur) is > 0 and var s) l.Add(new(Blocks.Sulphur, Blocks.Sulphur, 3, 120, .5 * s, 8, false, false)); if (M(CarbonStone) is > 0 and var c) l.Add(new(CarbonStone, CarbonStone, 1, 400, 1.2 * c, 12, false, false));
-        if (M(MeteoricIron) is > 0 and var m) l.Add(small ? new(MeteoricIron, MeteoricIron, 1, 700, .9 * m, 7, false, true) : new(MeteoricIron, MeteoricIron, 0, 40, .9 * m, 4, false, true)); if (M(UraniumOre) is > 0 and var u) l.Add(new(UraniumOre, UraniumOre, 18, 260, .7 * u, 5, false, false)); return l.ToArray();
+        if (M(Blocks.Sulphur) is > 0 and var s) l.Add(new(Blocks.Sulphur, Blocks.Sulphur, 3, 120, 1.7 * s, 14, false, false)); if (M(CarbonStone) is > 0 and var c) l.Add(new(CarbonStone, CarbonStone, 1, 400, 2.8 * c, 20, false, false));
+        if (M(MeteoricIron) is > 0 and var m) l.Add(small ? new(MeteoricIron, MeteoricIron, 1, 700, 2.2 * m, 12, false, true) : new(MeteoricIron, MeteoricIron, 0, 40, 2 * m, 7, false, true)); if (M(UraniumOre) is > 0 and var u) l.Add(new(UraniumOre, UraniumOre, 18, 260, 2.2 * u, 8, false, false)); return l.ToArray();
     }
     /// <summary>The same for a loose moon: how often each comes, and how many places in a hundred hold a vein.</summary>
     public static ((int id, int often)[] ores, int places) Loose(PlanetDef p)

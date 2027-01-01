@@ -364,7 +364,7 @@ public static class WorldSave
         itemMap = BuildMap(j["item_ids"] as JsonObject, n => GameAssets.ItemReg.Has(n) ? GameAssets.ItemReg.Id(n) : 0);
         V3 Vec(JsonNode a) => new((double)a[0], (double)a[1], (double)a[2]);
         var cam = j["camera"]; var cp = Vec(cam["pos"]); C.x = cp.X; C.y = cp.Y; C.z = cp.Z; C.f = Vec(cam["forward"]); C.u = Vec(cam["up"]);
-        GameMode.Survival = (bool?)j["survival"] ?? j["progress"] != null; /* ("progress": worlds of 2026-12-31) */ GameMode.Had.Clear(); if (j["had"] is JsonArray had) foreach (var n in had) if (GameAssets.ItemReg.Has((string)n)) GameMode.Had.Add(GameAssets.ItemReg.Id((string)n)); var pl = j["player"]; P.on = (bool)pl["on"]; P.fly = (bool)pl["fly"]; P.p = Vec(pl["pos"]); PlayerInventory.Selected = Math.Clamp((int)pl["selected"], 0, 9);
+        GameMode.Survival = (bool?)j["survival"] ?? j["progress"] != null; /* ("progress": worlds of 2026-12-31) */ GameMode.Had.Clear(); if (j["had"] is JsonArray had) foreach (var n in had) if (GameAssets.ItemReg.Has((string)n)) GameMode.Had.Add(GameAssets.ItemReg.Id((string)n)); var pl = j["player"]; P.on = (bool)pl["on"]; P.fly = (bool)pl["fly"]; P.p = Vec(pl["pos"]); PlayerInventory.Selected = Math.Clamp((int)pl["selected"], 0, PlayerInventory.Hotbar.Length - 1);
         P.vh = new V3(); P.vu = 0; P.space = (bool?)pl["space"] ?? false; P.vel = pl["vel"] != null ? Vec(pl["vel"]) : new V3(); if (P.on) SyncCam();
         if (pl["ride"] is JsonObject rj && Vessels.ById((int)rj["vessel"]) is { } rv && P.on)
         {   // back aboard where they were
@@ -373,17 +373,18 @@ public static class WorldSave
         }
         Sky.Lost = (double?)j["sky_lost"] ?? 0;
         Orrery.Season(false);
+        var more = new List<ItemStack>(); // (saved with more slots than there are: to where there is room, or at one's feet)
         void Stacks(JsonNode a, ItemStack[] into)
         {
-            if (a is not JsonArray arr) return;
-            for (int i = 0; i < into.Length && i < arr.Count; i++)
+            if (a is not JsonArray arr) return; Array.Clear(into);
+            for (int i = 0; i < arr.Count; i++)
             {
-                into[i] = null; var s = arr[i]; if (s == null) continue;
-                string n = (string)s["item"]; if (!GameAssets.ItemReg.Has(n)) continue;
-                into[i] = new ItemStack(GameAssets.ItemReg.Id(n), (int)s["count"], (uint)s["state"]);
+                var s = arr[i]; if (s == null) continue; string n = (string)s["item"]; if (!GameAssets.ItemReg.Has(n)) continue;
+                var it = new ItemStack(GameAssets.ItemReg.Id(n), (int)s["count"], (uint)s["state"]); if (i < into.Length) into[i] = it; else more.Add(it);
             }
         }
         Stacks(j["inventory"]?["hotbar"], PlayerInventory.Hotbar); Stacks(j["inventory"]?["main"], PlayerInventory.Main);
+        foreach (var s in more) if (!PlayerInventory.Add(s)) Entities.DropAt(P.p, new[] { s });
         itemMap = null;
     }
 

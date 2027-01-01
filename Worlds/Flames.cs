@@ -126,7 +126,7 @@ public static class Flames
     public static void ByHand(RayHit t, Vessels.Hit vh)
     {
         BlockPos p; if (vh != null) { V3 q = vh.Point - C.f * .06; vh.V.CellAtLocal(vh.V.ToLocal(q), out int x, out int y, out int z); p = vh.V.At(x, y, z); } else if (t == null) return; else if (Plant(t.id)) p = BlockPos.Of(t); else if (!BlockPos.TryAt(t.px, t.py, t.pz, out p)) return;
-        if (Light(p, true) is { } why) UI.Note(why, 2);
+        if (Light(p, true) is { } why) UI.Note(why, 2); else ItemState.Use(PlayerInventory.Held);
     }
 
     /// <summary>Each frame: the flames of rockets near the ground.</summary>

@@ -53,7 +53,7 @@ embedded and unpacked to a temp folder on first launch, no .pdb) plus the `Asset
 
 ## Controls
 WASD walk, Space jump (double-tap = fly), Ctrl / double-tap W sprint, Shift sneak / fly down,
-mouse wheel or 1-9,0 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
+mouse wheel or 1-9 hotbar, LMB break (hold repeats), RMB place / use (doors, beds, chests, furnaces: one use per click;
 Shift + RMB places against them), MMB pick block, V player / free camera, F fly (free cam: level; the wheel sets its
 speed), M the map of the universe, E inventory + item palette, H the tech tree and the guide (in a window: the page of what the mouse is on), Esc or Tab the menu (Esc closes an open window first),
 F11 fullscreen, arrow keys also look, Q drops one held item (Ctrl + Q the whole stack), LMB on an animal hits it, with a bow in hand hold RMB to draw and let go to shoot.
@@ -145,19 +145,22 @@ stops the game with a message naming the file and the problem, and so does an un
 ## Game modes: creative and survival (2026-12-31, Worlds/GameMode.cs, Items/Digging.cs, Items/Crafting.cs, UI/CraftPanel.cs)
 Picked for a new world, and changed at any time (Esc, GAME MODE: the pockets stay as they are). **Creative**: everything is free. **Survival**: a new world begins with bare hands, on a planet with plants. No hunger, no health.
 * **Breaking takes time**: `hardness` (stone 1) x 4 s by hand, divided by the speed of the right tool (`tool`: pickaxe, axe, shovel). `needs` (stone, iron, steel): the least grade that breaks it at all; without it the screen says
-  what it takes. What one breaks goes into the pockets (what does not fit falls), and placing uses it up. Batteries and tanks are put down empty; no flying by oneself, no free camera, no teleporting, no filling up for nothing.
+  what it takes. What one breaks falls to the ground and is picked up by walking over it (also what the electric drill and the chainsaw take down), and placing uses it up. Batteries and tanks are put down empty; no flying by oneself, no free camera, no teleporting, no filling up for nothing.
 * **Tools** are items with `"tool": {"kind", "grade", "speed"}`: stone x4, iron x6, steel x9; the electric drill and the chainsaw x14.
+* **Tools wear out** (Items/ItemState.cs): `instance_state.durability` of an item counts down from its greatest value, which is its default, so a new tool is state 0. One less for each block broken (not for flowers), each shot of a bow, each
+  tilling, each fire lit; at 0 it is gone. Not in creative. A bar along the foot of the slot shows what is left once it is not new (a blue one how full an electric tool is), and under the mouse an item says all it remembers: durability, charge, what
+  is in a bucket.
 * **Making things**: the blocks key opens the inventory with a list of all that can be made in place of the creative window: what one can make now first, each with what it takes (green: one has it). Click: one, shift and click: a
   stack. A **workbench** and an **anvil** within 4 blocks add theirs; a right click on them opens the same list. Recipes: `"type": "crafting"` in recipe_definitions.txt; `#planks` means any item with that group tag. None makes mass.
 * The furnace melts copper, tin, lead and gold ore too, whole or (a little more metal) crushed, and gets less out than the smelter; lead melted twice gives silver. The small crusher and the sawmill can be turned by hand (a button in their window).
 * **What one has had** in one's pockets is kept with the world (`had` in world.json): the tech tree shows it.
-* Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`. SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
+* Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`, `wear=n` (the tool in the hand), `cave=depth` (the eyes into a long cave near by, with lamps). SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
 
 ## The tech tree and the guide (2026-12-31, Items/TechTree.cs, UI/GuidePages.cs)
 H, GUIDE in the inventory's window, or TECH TREE AND GUIDE in the menu; in both game modes. It tells when it is opened and never puts anything on the screen by itself.
 * **TECH TREE**: every thing there is on one page, in ten steps from bare hands to other worlds. Under the mouse a thing lights up all it takes, down to the first tree (blue), and what it leads to (green); a click holds it, another opens
   its page. Gold: what opens a new step. In survival a green line under what one has had.
-* **ALL THINGS**: a page for each: what it is for, its weight and what breaks it, how to get it (where nature has it; every way to make it, with the station and what goes in), all it takes from the beginning, what is made of it or at it.
+* **ALL THINGS**: a list that says under each name what makes it (the machines, by hand, or nature), and a page for each: what it is for, its weight and what breaks it, how to get it (where nature has it; every way to make it, with the station and what goes in), all it takes from the beginning, what is made of it or at it.
   Everything on a page is a link. Looked through by name, and by what things are for (`ItemGroups`).
 * **Nothing of it is written twice**: ways and steps come from the recipes and machines themselves, so a new recipe finds its own step. A thing belongs to the first step that has all it takes; its station has to come from a step before.
   By hand are only, per item in item_definitions.txt: `about` (what it is for), `found` (where nature has it), `away` (only on other worlds), `with` (items needed to get it: a bucket); and in recipe_definitions.txt the `steps`:
@@ -340,7 +343,7 @@ Tested by dropping the player into dug shafts at 780 positions on radius 800 / 1
 ## Water
 Finite water flow is back, ported from the original: every water block is 8 units, water falls, spreads and equalises, smooths slopes, and
 equalises through pressure (U-tubes, tunnels). Oceans and lakes cost nothing until disturbed. Hotbar slot 9 is the bucket again
-(break = scoop up to 8 units, place = pour). The water block (slot 10) places 8 units that flow.
+(break = scoop up to 8 units, place = pour). The water block (in the creative window) places 8 units that flow.
 Water surfaces are closed everywhere: where a full-height water cell (under water, ice or a block) meets open water whose surface sits
 lower (~0.8), the step between them gets a face, and underwater plants (seagrass, kelp, ...) count as water for all surface checks and
 get water faces themselves, so they no longer leave holes or gaps in the surface. Waves only move surface vertices, so every surface corner that touches
