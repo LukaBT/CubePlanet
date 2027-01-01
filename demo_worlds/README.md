@@ -17,6 +17,7 @@ anew (no window, some 5 minutes): do it when a change should show in them. A new
 | Starship Landing | from an orbit back to the pad | `--demolanding` |
 | Moon Flight | a Starship on Earth, a base on the Moon to fly to | `--demomoonbase` |
 | Moon Base | that base, just landed | `--demomoonbase` |
+| Ore to Ingots | nine ores into one chest, every kind of ingot out | `--demoingots` |
 | Steel Works | iron ore in, steel plates out | `--demosteel` |
 | Nuclear Power | a nuclear power station, a small reactor, an RTG | `--demonuclear` |
 | Farm | crops with and without water | `--demofarm` |

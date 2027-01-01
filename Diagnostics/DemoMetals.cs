@@ -161,6 +161,7 @@ public static partial class DemoWorld
             {
                 int src = east ? i : i + 1; Ex(lx + 2 * i + 1, 0, z, east ? "east" : "west");
                 if (k < S && src < Count(k)) E(lx + 2 * i + 1, 0, z).SetNum("keep", 8);
+                if (k < S) E(lx + 2 * i + 1, 0, z).SetNum("limit", 64); // (what is waiting waits at the start of the row, not all of it at the last machine)
             }
             if (k == S) for (int i = 0; i < n; i++) b.Products.Add((lx + 2 * i, z));
         }

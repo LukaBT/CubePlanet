@@ -8,7 +8,7 @@ public static partial class DemoWorld
 {
     // ---------- how many machines a line needs ----------
     /// <summary>What a line's ore gives and takes, a second.</summary>
-    sealed class Flow { public readonly Dictionary<string, double> Out = new(), Fed = new(); public double Watts; }
+    sealed class Flow { public readonly Dictionary<string, double> Out = new(), Fed = new(); public double Watts; /* each stage's machines: what they do, batches for a block of ore */ public readonly List<(string block, double batches, ProcRecipe recipe)> Steps = new(); }
     /// <summary>The line with as many machines at each stage (at x4) as so much ore a second needs, at most <paramref name="cap"/> of the kinds named there (what the power allows).</summary>
     static Line Sized(Line l, double ore, Dictionary<string, int> cap, out Flow flow)
     {
@@ -25,7 +25,7 @@ public static partial class DemoWorld
                 int n = Math.Max(1, (int)Math.Ceiling(per * time * 1.15)); if (cap != null && cap.TryGetValue(g.Block, out int most) && n > most) { n = most; per = Math.Min(per, n / time); }
                 foreach (var (item, count) in r.In) if (!have.ContainsKey(Name(item))) flow.Fed[Name(item)] = flow.Fed.GetValueOrDefault(Name(item)) + per * count;
                 foreach (var (item, count) in r.Out) if (Name(item) != "tailings" && (g.Out == null || Name(item) == g.Out)) next[Name(item)] = next.GetValueOrDefault(Name(item)) + per * count;
-                flow.Watts += per * time * draw * WaterMachines.JoulesPerE; made.Add(g with { N = n });
+                flow.Steps.Add((g.Block, per / ore, r)); flow.Watts += per * time * draw * WaterMachines.JoulesPerE; made.Add(g with { N = n });
             }
             stages.Add(made.ToArray()); have = next;
         }
@@ -53,6 +53,29 @@ public static partial class DemoWorld
         return e;
     }
 
+    /// <summary>A station of coal ore and coral sand (so many stacks of each) at x head, and from it, under the walkway, a row that fills the chests on top of every row of machines that takes coal or limestone.</summary>
+    static (BlockEntity coal, BlockEntity lime) BuildSupply(List<CoalBranch> branches, int head, int stacks)
+    {
+        int It(string n) => GameAssets.ItemReg.Id(n);
+        // the coal and limestone station and its row under the walkway (as in the metal works), on cable instead of generators
+        Superline(branches.Min(b => b.Col) - 1, head + 6, -2, 1, 1); foreach (var b in branches) Superline(b.Col, b.Col, -2, b.D < 0 ? 0 : 1, b.D < 0 ? 1 : 2); Superline(head, head + 4, -2, 0, 0); for (int x = head; x <= head + 4; x++) Superline(x, x, -2, -1, -1);
+        PutAt(head + 4, -1, -1, "chest", "south"); for (int i = 0; i < stacks; i++) E(head + 4, -1, -1).Inv("slots")[i] = new ItemStack(It("coal_ore"), 64);
+        Extract(head + 3, -1, -1, "west"); PutAt(head + 2, -1, -1, "jaw_crusher", "south"); var coal = E(head + 2, -1, -1); coal.SetNum("boost", 2); Extract(head + 2, 0, -1, "up", "tailings"); PutAt(head + 2, 1, -1, "chest", "south");
+        Extract(head + 1, -1, -1, "west", "coal"); PutAt(head, -1, -1, "chest", "south"); Extract(head, -1, 0, "south", limit: 512);
+        PutAt(head + 4, -1, 1, "chest", "south"); for (int i = 0; i < stacks; i++) E(head + 4, -1, 1).Inv("slots")[i] = new ItemStack(It("coral_sand"), 64);
+        Extract(head + 3, -1, 1, "west"); PutAt(head + 2, -1, 1, "jaw_crusher", "south"); var lime = E(head + 2, -1, 1); lime.SetNum("boost", 2); Extract(head + 1, -1, 1, "west", limit: 256); PutAt(head, -1, 1, "chest", "south");
+        int west = branches.Min(b => b.Col); var feeds = branches.Select(b => b.Col).ToHashSet(); for (int x = head - 2; x >= west; x -= 2) PutAt(x, -1, 1, "chest", "south"); for (int x = head - 1; x > west; x -= 2) Extract(x, -1, 1, "west", keep: feeds.Contains(x + 1) ? 16 : 0, limit: 512);
+        foreach (var b in branches)
+        {
+            int d = b.D, c = b.Col, ez = d < 0 ? 0 : 2; string dir = d < 0 ? "north" : "south"; Extract(c, -1, ez, dir, b.Filter, limit: 256); int z0b = ez + d; PutAt(c, -1, z0b, "conveyor_belt", dir); if (d < 0) { z0b += d; PutAt(c, -1, z0b, "conveyor_belt", dir); }
+            for (int z = z0b + d; z != b.Zm; z += d) PutAt(c, 0, z, "conveyor_belt", dir); PutAt(c, 0, b.Zm, "chest", "south"); Extract(c, 1, b.Zm, "up", limit: 64); PutAt(c, 2, b.Zm, "chest", "south");
+            for (int x = c + 1; x < b.Lx; x += 2) { Extract(x, 2, b.Zm, "east", limit: 64); if (x + 1 < b.Lx) PutAt(x + 1, 2, b.Zm, "chest", "south"); }
+            for (int x = c + 1; x <= b.Lx - 1; x++) PutAt(x, 1, b.Zm, Super); PutAt(b.Lx - 1, 0, b.Zm, Super);
+            for (int i = 0; i + 1 < b.N; i++) { int x = b.Lx + 2 * i + 1; Extract(x, 2, b.Zm, "east", limit: 64); PutAt(x, 1, b.Zm, Super); if (At(x, 0, b.Zm).Id == 0) PutAt(x, 0, b.Zm, Super); }
+        }
+        return (coal, lime);
+    }
+
     static Works BuildWorks()
     {
         var w = new Works(); int It(string n) => GameAssets.ItemReg.Id(n); var cap = new Dictionary<string, int> { ["electrolysis_cell"] = 4 }; var branches = new List<CoalBranch>();
@@ -74,22 +97,7 @@ public static partial class DemoWorld
         }
         Row(WorksA, RowA, BusA, -1); Row(WorksB, RowB, BusB, 1);
         int last = 1 + (Math.Max(WorksA.Length, WorksB.Length) - 1) * Pitch + 10, head = w.Head = last % 2 == 0 ? last + 1 : last;
-        // the coal and limestone station and its row under the walkway (as in the metal works), on cable instead of generators
-        Superline(branches.Min(b => b.Col) - 1, head + 6, -2, 1, 1); foreach (var b in branches) Superline(b.Col, b.Col, -2, b.D < 0 ? 0 : 1, b.D < 0 ? 1 : 2); Superline(head, head + 4, -2, 0, 0); for (int x = head; x <= head + 4; x++) Superline(x, x, -2, -1, -1);
-        PutAt(head + 4, -1, -1, "chest", "south"); for (int i = 0; i < 4; i++) E(head + 4, -1, -1).Inv("slots")[i] = new ItemStack(It("coal_ore"), 64);
-        Extract(head + 3, -1, -1, "west"); PutAt(head + 2, -1, -1, "jaw_crusher", "south"); w.CoalCrusher = E(head + 2, -1, -1); w.CoalCrusher.SetNum("boost", 2); Extract(head + 2, 0, -1, "up", "tailings"); PutAt(head + 2, 1, -1, "chest", "south");
-        Extract(head + 1, -1, -1, "west", "coal"); PutAt(head, -1, -1, "chest", "south"); Extract(head, -1, 0, "south", limit: 512);
-        PutAt(head + 4, -1, 1, "chest", "south"); for (int i = 0; i < 4; i++) E(head + 4, -1, 1).Inv("slots")[i] = new ItemStack(It("coral_sand"), 64);
-        Extract(head + 3, -1, 1, "west"); PutAt(head + 2, -1, 1, "jaw_crusher", "south"); w.LimeCrusher = E(head + 2, -1, 1); w.LimeCrusher.SetNum("boost", 2); Extract(head + 1, -1, 1, "west", limit: 256); PutAt(head, -1, 1, "chest", "south");
-        int west = w.West = branches.Min(b => b.Col); var feeds = branches.Select(b => b.Col).ToHashSet(); for (int x = head - 2; x >= west; x -= 2) PutAt(x, -1, 1, "chest", "south"); for (int x = head - 1; x > west; x -= 2) Extract(x, -1, 1, "west", keep: feeds.Contains(x + 1) ? 16 : 0, limit: 512);
-        foreach (var b in branches)
-        {
-            int d = b.D, c = b.Col, ez = d < 0 ? 0 : 2; string dir = d < 0 ? "north" : "south"; Extract(c, -1, ez, dir, b.Filter, limit: 256); int z0b = ez + d; PutAt(c, -1, z0b, "conveyor_belt", dir); if (d < 0) { z0b += d; PutAt(c, -1, z0b, "conveyor_belt", dir); }
-            for (int z = z0b + d; z != b.Zm; z += d) PutAt(c, 0, z, "conveyor_belt", dir); PutAt(c, 0, b.Zm, "chest", "south"); Extract(c, 1, b.Zm, "up", limit: 64); PutAt(c, 2, b.Zm, "chest", "south");
-            for (int x = c + 1; x < b.Lx; x += 2) { Extract(x, 2, b.Zm, "east", limit: 64); if (x + 1 < b.Lx) PutAt(x + 1, 2, b.Zm, "chest", "south"); }
-            for (int x = c + 1; x <= b.Lx - 1; x++) PutAt(x, 1, b.Zm, Super); PutAt(b.Lx - 1, 0, b.Zm, Super);
-            for (int i = 0; i + 1 < b.N; i++) { int x = b.Lx + 2 * i + 1; Extract(x, 2, b.Zm, "east", limit: 64); PutAt(x, 1, b.Zm, Super); if (At(x, 0, b.Zm).Id == 0) PutAt(x, 0, b.Zm, Super); }
-        }
+        int west = w.West = branches.Min(b => b.Col); (w.CoalCrusher, w.LimeCrusher) = BuildSupply(branches, head, 4);
         // their mines, east of the station: coal north, limestone sand south; belts to its two chests
         int rx = head + 14; foreach (var (z, ore, s) in new[] { (-11, "coal_ore", -1), (11, "coral_sand", 1) })
         {
@@ -229,9 +237,10 @@ public static partial class DemoWorld
         x0 = bx; z0 = bz; WaterSim.WAct.Clear(); WaterSim.wactQ.Clear(); WaterSim.Reservoir = WaterSim.DefaultReservoir; Kinetics.Clock = 300; return (w, f, rs);
     }
     /// <summary>A dry, fairly level site of that size near the equator, made level.</summary>
-    static bool PortSite(out LandingSite.Spot spot)
+    static bool PortSite(out LandingSite.Spot spot) => LevelSite(-PortHx, PortHx, PortZa, PortZb, out spot);
+    static bool LevelSite(int xa, int xb, int za, int zb, out LandingSite.Spot spot)
     {
-        spot = null; int mid = (PortZa + PortZb) / 2; for (int i = 0; i < 6000; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (!spot.Ok || spot.Alt <= 3 || !FieldSite(M.Nrm(spot.Top), PortHx, (PortZb - PortZa) / 2, 16)) continue; z0 -= mid; LoadBox(-PortHx - 4, PortHx + 4, -18, 40, PortZa - 4, PortZb + 4); Level(-PortHx, PortHx, PortZa, PortZb, "stone", 16); int pave = Id("concrete_grey"); for (int x = -PortHx; x <= PortHx; x++) for (int z = PortZa; z <= PortZb; z++) Cell(x, -1, z, pave); return true; } return false;
+        spot = null; int midX = (xa + xb) / 2, midZ = (za + zb) / 2; for (int i = 0; i < 6000; i++) { spot = LandingSite.Find(.03 + .004 * (i % 60), i * .37); if (!spot.Ok || spot.Alt <= 3 || !FieldSite(M.Nrm(spot.Top), (xb - xa) / 2, (zb - za) / 2, 16)) continue; x0 -= midX; z0 -= midZ; LoadBox(xa - 4, xb + 4, -18, 40, za - 4, zb + 4); Level(xa, xb, za, zb, "stone", 16); int pave = Id("concrete_grey"); for (int x = xa; x <= xb; x++) for (int z = za; z <= zb; z++) Cell(x, -1, z, pave); return true; } return false;
     }
     /// <summary>--demoworks [--demosecs S]: the works alone, nothing saved: does every machine get what it needs?</summary>
     public static int RunWorksTest(double secs, string part)

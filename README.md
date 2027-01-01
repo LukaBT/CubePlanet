@@ -972,7 +972,9 @@ The other metals go by the same steps, whole ingots out of one ore block and not
   places blocks against it). Right click one that moves any item with an empty hand: how many of each item it **leaves in its source**
   (0 / 8 / 16 / 32): in a row of chests joined by extractors, each chest keeps some for the machine beside it and passes only the surplus on;
   then how many of each item it **fills its destination up to** (64 / 256 / 1024; the chest in front, or the one at the end of its belt): a
-  long supply line goes on past a big chest instead of filling it first.
+  long supply line goes on past a big chest instead of filling it first. Of two extractors at the same chest the one set to an item goes
+  first: one that moves anything leaves it that item while there is room where it goes. So a row of chests joined by extractors **sorts**:
+  beside each chest one set to a thing, and what none of them takes ends in the last chest.
 * `--demosteel NAME [--demosecs S]` (no window) builds an automatic steel works: an ore chest -> jaw crusher -> ore concentrator (water
   from a basin a spring keeps full; its tailings go to a chest through an extractor set to tailings) -> smelter (coal from a chest, limestone from a second crusher grinding coral) -> refiner (oxygen tanks
   filled by an air separation unit) -> plate mill -> a chest of steel plates; coal generators under the floor. It runs 420 s before saving
@@ -984,6 +986,11 @@ The other metals go by the same steps, whole ingots out of one ore block and not
   rows of chests joined by extractors (leaving 8 in each chest for the machine beside it, pushing toward the stage they feed), concentrators
   share a water pipe down to a spring-fed cell and put tailings in a chest on top, coal / limestone come from chests on top, coal
   generators under each line. In 20 minutes it makes ~210 steel plates and 670 rods, ~310 gold, ~210 tin, ~210 aluminium, ~200 zinc, ~170 lead, ~120 copper, ~100 nickel and ~60 titanium ingots.
+* `--demoingots NAME` (no window, some 3 minutes) builds the ready-made world **Ore to Ingots**: nine kinds of ore into one start chest, a row of chests
+  that sorts them to nine lines (each with as many machines at x4 as its pace takes, coal and limestone brought to them, seven reactors), and
+  small stations for plain iron, bronze, brass and nickel steel. Two stacks of every ore go through first; what the second gave, and how long
+  it took, is on the lines' signs and in the report (also how long one machine of each kind would take). `CP_ALONE=iron_ore,...`: those alone as well;
+  `CP_WHERE=iron_ore`: where what is left of it is; `CP_NET=x,y,z;...`: what is at those cells.
 * `--demoaddgas NAME [--demosecs S]` (no window, default 2400 s) adds a gas yard to a metal works world, south of the factory (a door in
   its south wall): three big gas tanks (4 x 6 x 4 inside, 96 m^3) filled with **air** (6 gas compressors taking in the open air), **oxygen**
   (2 vacuum pumps empty it first, since a tank closes full of air, then 6 air separation units) and **hydrogen** (2 vacuum pumps, then 14

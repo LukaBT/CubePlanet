@@ -695,7 +695,9 @@ public static class Elevator
 
 /// <summary>
 /// Extractor: takes items out of the inventory at its back (a machine's output or a chest) and puts them onto the conveyor belt at its front
-/// (at the belt's start, when there is room), or straight into a chest / machine in front. 4 items a second, 0.2 E each.
+/// (at the belt's start, when there is room), or straight into a chest / machine in front. 4 items a second, 0.2 E each. Of two at the same
+/// chest the one set to an item goes first: one that moves anything leaves it that item while where it goes has room, so that a row of chests
+/// with an extractor for each thing beside them sorts what comes along.
 /// </summary>
 public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
 {
@@ -725,15 +727,30 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         int f = (int)e.Num("filter"); if (f != 0 && s.Item != f) return false;
         int keep = (int)e.Num("keep"); return keep <= 0 || src.Where(x => x is { IsEmpty: false } && x.Item == s.Item && x.State == s.State).Sum(x => x.Count) > keep;
     }
+    /// <summary>The other extractors that take out of the same source and are set to one item (for one that moves anything; else none).</summary>
+    static List<BlockEntity> Choosy(BlockEntity e, BlockEntity src)
+    {
+        if (e.Num("filter") != 0) return null; List<BlockEntity> res = null;
+        foreach (var (dx, dy, dz) in Sides) if (src.Pos.TryOffset(dx, dy, dz, out var q) && BlockStates.entities.TryGetValue(q.Key, out var o) && o != e && BEH[o.BlockId] is ExtractorBehavior && o.Num("filter") != 0 && Source(o) == src) (res ??= new()).Add(o);
+        return res;
+    }
+    static readonly (int, int, int)[] Sides = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
+    /// <summary>One of those takes this item, and there is room for it where that one takes it (its belt may be full for a moment): it is theirs.</summary>
+    static bool Theirs(List<BlockEntity> choosy, ItemStack s, ItemStack[] src) { if (choosy != null) foreach (var o in choosy) if ((int)o.Num("filter") == s.Item && Allowed(o, s, src) && Takes(o, Front(o), s)) return true; return false; }
     static BlockEntity Source(BlockEntity e) { var (dx, dy, dz) = WaterMachines.Dir(e); return e.Pos.TryOffset(-dx, -dy, -dz, out var b) && BlockStates.entities.TryGetValue(b.Key, out var s) && !Conveyor.IsBelt(s.BlockId) && ItemsUtil.OutputOf(s) != null ? s : null; }
     static BlockEntity Front(BlockEntity e) { var (dx, dy, dz) = WaterMachines.Dir(e); return e.Pos.TryOffset(dx, dy, dz, out var f) && f.Loaded && BlockStates.entities.TryGetValue(f.Key, out var t) ? t : null; }
+    /// <summary>Is there room for it in front, or at the end of the belt there (one that ends in the open takes anything)?</summary>
+    static bool Takes(BlockEntity e, BlockEntity front, ItemStack s)
+    {
+        if (front == null) return false; var dest = Conveyor.IsBelt(front.BlockId) ? Conveyor.Destination(front) : front;
+        return dest == null || ItemsUtil.InputFor(dest, s) != null && ItemsUtil.Feed(dest, s, false) && UnderLimit(e, dest, s);
+    }
     static bool Give(BlockEntity e, BlockEntity front, ItemStack s, bool really)
     {
         if (front == null) return false;
         if (Conveyor.IsBelt(front.BlockId))
         {   // only what the machine at the end of the belt takes (a chest takes everything; a line ending in the open takes anything)
-            var dest = Conveyor.Destination(front);
-            return Conveyor.CanTake(front) && (dest == null || ItemsUtil.InputFor(dest, s) != null && ItemsUtil.Feed(dest, s, false) && UnderLimit(e, dest, s)) && (!really || Conveyor.Put(front, s, 0));
+            return Conveyor.CanTake(front) && Takes(e, front, s) && (!really || Conveyor.Put(front, s, 0));
         }
         return UnderLimit(e, front, s) && ItemsUtil.Feed(front, s, really);
     }
@@ -749,17 +766,17 @@ public sealed class ExtractorBehavior : BlockBehavior, IEnergyMachine
         var src = Source(e); var outInv = src == null ? null : ItemsUtil.OutputOf(src);
         if (outInv == null || outInv.All(s => s == null || s.IsEmpty)) { e.SetNum("status", src == null ? 1 : 2); return; }
         // the first stack the block in front can take (an ore concentrator's iron concentrate goes on to the smelter, items the next machine has no use for stay)
-        var front = Front(e); var s0 = outInv.FirstOrDefault(s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(e, front, s, false));
+        var front = Front(e); var choosy = Choosy(e, src); var s0 = outInv.FirstOrDefault(s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(e, front, s, false) && !Theirs(choosy, s, outInv));
         if (s0 == null) { e.SetNum("status", front == null ? 4 : 3); return; }
         e.SetNum("status", 0); p.Demand = PerItem * ItemsPerSecond * dt;
     }
     public void Settle(BlockEntity e, double dt, double made, double got)
     {
         if (got <= 0) return; double acc = e.Num("acc") + got / PerItem; int n = (int)acc; e.SetNum("acc", Math.Min(acc - n, 1));
-        var src = Source(e); if (src == null) return; var outInv = ItemsUtil.OutputOf(src); var front = Front(e);
+        var src = Source(e); if (src == null) return; var outInv = ItemsUtil.OutputOf(src); var front = Front(e); var choosy = n > 0 ? Choosy(e, src) : null;
         for (int k = 0; k < n; k++)
         {
-            int si = Array.FindIndex(outInv, s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(e, front, s, false)); if (si < 0) break; var s = outInv[si];
+            int si = Array.FindIndex(outInv, s => s != null && !s.IsEmpty && Allowed(e, s, outInv) && Give(e, front, s, false) && !Theirs(choosy, s, outInv)); if (si < 0) break; var s = outInv[si];
             if (!Give(e, front, s, true)) break;
             if (--s.Count <= 0) outInv[si] = null;
             e.SetNum("moved", e.Num("moved") + 1);

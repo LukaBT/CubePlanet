@@ -3939,7 +3939,7 @@
             "namespace": "base",
             "id_name": "extractor"
           },
-          "about": "Takes things out of the chest or machine behind it and puts them on the belt or into the chest before it. Click it with a thing to move only that."
+          "about": "Takes things out of the chest or machine behind it and puts them on the belt or into the chest before it. Click it with a thing to move only that: it then takes that first, before others at the same chest."
         },
         "instance_state": {}
       }
