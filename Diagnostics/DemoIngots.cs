@@ -112,7 +112,11 @@ public static partial class DemoWorld
             if (start[0] == null) { int k = 0; foreach (var b in built) start[k++] = new ItemStack(It(b.L.Ore), 64); for (int i = 0; i < 600; i++) Tick(); }
             var c = q.Split(',').Select(int.Parse).ToArray(); var p = At(c[0], c[1], c[2]); Console.WriteLine($"NET {q}: {DEFS[p.Id]?.IdName} {(EnergyNet.IsCable(p.Id) ? EnergyNet.DescribeCable(p) : BlockStates.entities.TryGetValue(p.Key, out var pe) ? BEH[pe.BlockId].Describe(pe) + " holds " + string.Join(" / ", pe.Inventories.Select(v => v.Key + ": " + Holds(v.Value))) : "")}");
         }
-        var runs = Through(built); foreach (var b in built) Console.WriteLine($"INGOTS first stack of {b.L.Ore}: {All(runs[b].made)}, all out after {Time(runs[b].all)}"); runs = Through(built);
+        // (the small stations meanwhile: three batches each, taken out again)
+        string[][] feeds = { new[] { "3 iron_ore" }, new[] { "21 copper_ingot", "3 tin_ingot" }, new[] { "6 copper_ingot", "3 zinc_ingot" }, new[] { "30 steel_ingot", "3 nickel_ingot" } };
+        for (int i = 0; i < SideWorks.Length; i++) for (int k = 0; k < feeds[i].Length; k++) { var c = feeds[i][k].Split(' '); E(sideX + SidePitch * i, 0, South).Inv("slots")[k] = new ItemStack(It(c[1]), int.Parse(c[0])); }
+        var runs = Through(built); for (int i = 0; i < SideWorks.Length; i++) { var got = E(sideX + SidePitch * i, 0, South + 4).Inv("slots"); Console.WriteLine($"INGOTS station {SideWorks[i].title}: {string.Join(" + ", feeds[i])} -> {Holds(got)}"); Array.Clear(got); }
+        foreach (var b in built) Console.WriteLine($"INGOTS first stack of {b.L.Ore}: {All(runs[b].made)}, all out after {Time(runs[b].all)}"); runs = Through(built);
         if (Environment.GetEnvironmentVariable("CP_ALONE") is { Length: > 0 } al) foreach (var b in built.Where(b => al.Split(',').Contains(b.L.Ore))) { var r = Through(new[] { b })[b]; Console.WriteLine($"INGOTS alone: {b.L.Ore}: {All(r.made)}, first after {Time(r.first)}, all after {Time(r.all)}"); }
         var rep = new System.Text.StringBuilder("INGOTS one stack (64) of each ore, all put in at once:\n");
         foreach (var (l, fl, _, _) in plan)
