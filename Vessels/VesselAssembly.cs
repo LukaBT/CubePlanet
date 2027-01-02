@@ -27,6 +27,7 @@ public static class VesselAssembly
         // under a landed vessel), water machines (the vessel's water: a drain into its store, a spring out of it, turbines)
         "shaft", "gearbox", "motor", "generator", "spring", "processor", "wind_turbine", "coal_generator", "smelting",
         "industry", "transformer", "conveyor", "extractor", "miner", "drain", "turbine",
+        "scanner", "builder", // saved structures: a part of a ship saved, one built onto it
         "reactor", "reactor_fuel", "reactor_pump", "isotope_target", "spent_fuel", "melted_core", "steam_turbine", "cooling_intake", "cooling_tower", "small_reactor", "rtg" /* nuclear power */ }; // a ring to live in (section 22) // pressure hatches and the airlock panel (section 16) // liquid pumps and the pipe valve (4b): water in tanks moved by pressure (and felt gravity)
 
     public sealed class Plan

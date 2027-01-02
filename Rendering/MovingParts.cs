@@ -788,9 +788,9 @@ public static class MovingParts
     {
         V3 cam = new(C.x, C.y, C.z); double t = Renderer.NowMs / 1000; var lays = boxLays; foreach (var e in Hologram.Builders)
         {
-            if (!e.Pos.Loaded || (e.Pos.Center - cam).Len > 260) continue; var j = BuilderBehavior.Of(e); var (ax, up, az) = e.Pos.Axes(); LightWorld(); int n = Math.Max(4, j.Drones.Count); for (int i = 0; i < n; i++)
+            if (!e.Pos.Loaded || (e.Pos.Center - cam).Len > 260) continue; var j = BuilderBehavior.Of(e); var (ax, up, az) = e.Pos.Axes(); if (e.Pos.Vessel is { } on) LightAboard(on, on.Point(e.Pos.X + .5, e.Pos.Y + 1.5, e.Pos.Z + .5)); else LightWorld(); int n = Math.Max(4, j.Drones.Count); for (int i = 0; i < n; i++)
             {
-                var d = i < j.Drones.Count ? j.Drones[i] : null; if (i >= BuilderBehavior.CrewOf(e) && d == null) continue; if (d is { Out: false } && i >= 4) continue; V3 at = d is { Out: true } ? d.At : Hologram.Pad(e, i); if (TooFar(at - org, 3)) continue; if (QN + 200 > MaxQuads) Flush(org); bool flies = d is { Out: true };
+                var d = i < j.Drones.Count ? j.Drones[i] : null; if (i >= BuilderBehavior.CrewOf(e) && d == null) continue; if (d is { Out: false } && i >= 4) continue; V3 at = d is { Out: true } ? d.Seen(e) : Hologram.Pad(e, i); if (TooFar(at - org, 3)) continue; if (QN + 200 > MaxQuads) Flush(org); bool flies = d is { Out: true };
                 double big = flies ? 1 + Math.Min(1.3, (at - Hologram.Pad(e, i)).Len * .5) : 1; /* (folded on its pad: 36 cm across; 80 in the air) */ void Box(V3 o, V3 x, V3 y, V3 z, double x0, double y0, double z0, double x1, double y1, double z1, string tex) { float l = LayTex(0, GameAssets.BlockTex(tex)); for (int k = 0; k < 6; k++) lays[k] = l; FrameBox(o, x, y, z, x0 * big, y0 * big, z0 * big, x1 * big, y1 * big, z1 * big, lays, org); }
                 double a = flies ? .35 * Math.Sin(t * 1.7 + i) : 0, c = Math.Cos(a), s = Math.Sin(a); V3 x = ax * c + az * s, z = az * c - ax * s; x = M.Nrm(x - up * M.Dot(x, up)); z = M.Cross(x, up);
                 Box(at, x, up, z, -.09, -.03, -.09, .09, .05, .09, "steel"); Box(at, x, up, z, -.05, -.07, -.05, .05, -.03, .05, "drone_eye"); Box(at, x, up, z, -.17, 0, -.012, .17, .02, .012, "steel_dark"); Box(at, x, up, z, -.012, 0, -.17, .012, .02, .17, "steel_dark");

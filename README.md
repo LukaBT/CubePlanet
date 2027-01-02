@@ -172,10 +172,14 @@ A building or a vessel can be saved and built again, in any world: one file each
   layer from the ground. With less power it is slower, what lacks is left out until it is there, what stands is not built twice: it also mends a damaged building. Turned by quarters, farther, sideways, higher. A vessel is one from its
   first block on and is held still until it is whole (`Vessel.Build`).
 - **What one sees**: the structure as blue light with a bright line going up through it (red: something is in the way), drones over the place they work, each with a beam to the block that grows under it. The outline is there all the time, or only with the page open (`show`); what one picks in a builder's list is shown at once.
-- Not in it: a builder aboard a vessel or in space, two vessels joined (a train, both halves of a ring station: each is saved by itself).
+- **Aboard a vessel** (landed, flying, in an orbit) both work too. The scanner saves the part of the ship in its box (`Blueprint.Part`), cells of the ship's straight grid, its round skin not. The builder builds onto its own ship: what it builds is part of
+  that ship from the first block on. It takes its parts from every chest aboard and its power from the ship's network, starts where the structure touches the ship and grows outward (`BuilderBehavior.Reach`), so it holds together at every moment. Left out, and shown
+  red: what has no room (the ground, a hull's skin: `VesselEditing.Room`), what can't be on a vessel, and what would touch nothing with a whole face (the edges of a house's roof). A vessel with a round hull is only built on the ground. Scanner and
+  builder always stand upright in the ship's grid. Outline and drones are kept in the ship's frame.
+- Not in it: a shipyard (a new vessel built beside a station), two vessels joined (a train, both halves of a ring station: each is saved by itself).
 - `Built.Is` also mended an old fault: after a world was opened again nothing in it counted as built, so a rocket begun in an earlier session could not be assembled.
 
-Tests: StructureTest, StructureVesselTest. Looking at it in a bench: CP_PLAY `structure=site`, `structure=build,Name,drones`, `structure=page,scanner` (Diagnostics/PlayStructures.cs).
+Tests: StructureTest, StructureVesselTest, ReadyStructuresTest, StructureAboardTest. Looking at it in a bench: CP_PLAY `structure=site`, `structure=build,Name,drones`, `structure=page,scanner` (Diagnostics/PlayStructures.cs).
 
 **Mending tools** (Items/Repair.cs): where a tool is made (out of a machine: at the anvil), with the thing most of it is made of; each piece gives back its share of the uses. Worn tools stand first in the list of what can be made.
 

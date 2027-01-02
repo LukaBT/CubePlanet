@@ -14,7 +14,7 @@ public sealed class Blueprint
     public readonly record struct Cell(int X, int Y, int Z, int Id, int St);
     /// <summary>The blocks put down at once: one, or all parts of a big one. Item: what that takes; More: what hangs on it besides (an elevator motor's car, which is no block; 0: nothing).</summary>
     public sealed record Piece(int[] Cells, int Item, double Mass, int More = 0);
-    public string Name = "", File; /** <summary>One that came with the game: it can't be deleted, and one's own of the same name stands before it.</summary> */ public bool Ready; public bool Ship; public DateTime Saved;
+    public string Name = "", File; /** <summary>One that came with the game: it can't be deleted, and one's own of the same name stands before it.</summary> */ public bool Ready; public bool Ship; /** <summary>A part taken out of a vessel by a scanner aboard (built again it is part of another, or stands on the ground).</summary> */ public bool Part; public DateTime Saved;
     /// <summary>How big: the cells it reaches over (of a vessel with a round hull: what it measures).</summary>
     public int W, H, L; public int X0, Y0, Z0; public int Blocks; public double Kg;
     public double M3 => (double)W * H * L;
@@ -66,21 +66,21 @@ public sealed class Blueprint
     /// <summary>What stands in a box of the ground round a cell. all: the ground in it too, else only what was built.</summary>
     public static Blueprint Of(string name, BlockPos mid, int x0, int x1, int y0, int y1, int z0, int z1, bool all, out string why)
     {
-        why = null; var l = new List<(Cell, BlockEntity)>(); var at = new Dictionary<long, int>(); var whole = new List<(BlockPos pos, int part)>(); bool In(BlockPos q) => q.B == mid.B && q.F == mid.F && q.X - mid.X >= x0 && q.X - mid.X <= x1 && q.Y - mid.Y >= y0 && q.Y - mid.Y <= y1 && q.Z - mid.Z >= z0 && q.Z - mid.Z <= z1;
+        why = null; var l = new List<(Cell, BlockEntity)>(); var at = new Dictionary<long, int>(); var whole = new List<(BlockPos pos, int part)>(); bool In(BlockPos q) => q.V == mid.V && q.B == mid.B && q.F == mid.F && q.X - mid.X >= x0 && q.X - mid.X <= x1 && q.Y - mid.Y >= y0 && q.Y - mid.Y <= y1 && q.Z - mid.Z >= z0 && q.Z - mid.Z <= z1;
         foreach (var (p, id) in Inside(mid, x0, x1, y0, y1, z0, z1, all))
         {
             if (DEFS[id].Parts.Length > 0) { BlockActions.Parts(p, id, p.State, whole); if (whole.Any(q => !In(q.pos) || q.pos.Id != id)) continue; } if (l.Count >= Most) { why = $"Too big: more than {Most:N0} blocks"; return null; }
             at[p.Key] = l.Count; l.Add((new Cell(p.X - mid.X, p.Y - mid.Y, p.Z - mid.Z, id, p.State), BlockStates.Entity(p)));
         }
         if (l.Count == 0) { why = all ? "There is nothing in the box" : "Nothing in the box was built by anybody"; return null; }
-        var b = new Blueprint { Name = name }; b.Take(l); foreach (var w in CubePlanet.Wires.Links) if (at.TryGetValue(w.A.Key, out int i) && at.TryGetValue(w.B.Key, out int j)) b.Wires.Add((i, j)); return b;
+        var b = new Blueprint { Name = name, Part = mid.V != 0 }; b.Take(l); foreach (var w in CubePlanet.Wires.Links) if (at.TryGetValue(w.A.Key, out int i) && at.TryGetValue(w.B.Key, out int j)) b.Wires.Add((i, j)); return b;
     }
     /// <summary>The cells of a box with something in them that can be saved.</summary>
     public static IEnumerable<(BlockPos p, int id)> Inside(BlockPos mid, int x0, int x1, int y0, int y1, int z0, int z1, bool all)
     {
         for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
                 {
-                    if (!mid.TryOffset(x, y, z, out var p) || p.B != mid.B || p.F != mid.F || !p.Loaded) continue; int id = p.Id; if (id <= 0 || LIQ[id] || SnowCover.Is(id) || BEH[id] is ScannerBehavior or BuilderBehavior || ItemOf(id) <= 0) continue; if (all || CubePlanet.Built.Is(p)) yield return (p, id);
+                    if (!mid.TryOffset(x, y, z, out var p) || p.V != mid.V || p.B != mid.B || p.F != mid.F || !p.Loaded) continue; int id = p.Id; if (id <= 0 || LIQ[id] || SnowCover.Is(id) || BEH[id] is ScannerBehavior or BuilderBehavior || ItemOf(id) <= 0) continue; if (all || CubePlanet.Built.Is(p)) yield return (p, id);
                 }
     }
     /// <summary>A vessel as it is now.</summary>
@@ -134,6 +134,8 @@ public sealed class Blueprint
     {
         if (Find(name) is not { } b) return null; if (b.Cells.Length > 0) return b; if (whole.TryGetValue(b.File, out var w)) return w; try { if (whole.Count > 6) whole.Clear(); var all = Read(b.File, true); all.Ready = b.Ready; return whole[b.File] = all; } catch (Exception e) { Console.WriteLine($"structure {b.File}: {e.Message}"); return null; }
     }
+    /// <summary>What it is, in a word.</summary>
+    public string Kind => Ship ? "VESSEL" : Part ? "PART OF A SHIP" : "BUILDING";
     public static string Clean(string name) { name = (name ?? "").Trim(); return name.Length > 32 ? name[..32] : name; }
     /// <summary>Written down under its name (over another of that name).</summary>
     public void Save()
@@ -146,14 +148,14 @@ public sealed class Blueprint
     void Write(BinaryWriter w)
     {
         w.Write(Magic); var ids = Cells.Select(c => c.Id).Distinct().ToList(); var no = ids.Select((id, i) => (id, i)).ToDictionary(q => q.id, q => q.i);
-        w.Write(new JsonObject { ["name"] = Name, ["vessel"] = Ship, ["size"] = new JsonArray(W, H, L), ["from"] = new JsonArray(X0, Y0, Z0), ["blocks"] = Blocks, ["kg"] = Kg, ["saved"] = Saved.ToString("o") }.ToJsonString()); w.Write(new JsonObject { ["ids"] = new JsonArray(ids.Select(i => (JsonNode)DEFS[i].IdName).ToArray()), ["ship"] = Extra?.DeepClone() }.ToJsonString());
+        w.Write(new JsonObject { ["name"] = Name, ["vessel"] = Ship, ["part"] = Part ? true : null, ["size"] = new JsonArray(W, H, L), ["from"] = new JsonArray(X0, Y0, Z0), ["blocks"] = Blocks, ["kg"] = Kg, ["saved"] = Saved.ToString("o") }.ToJsonString()); w.Write(new JsonObject { ["ids"] = new JsonArray(ids.Select(i => (JsonNode)DEFS[i].IdName).ToArray()), ["ship"] = Extra?.DeepClone() }.ToJsonString());
         w.Write(Cells.Length); foreach (var c in Cells) { w.Write(c.X); w.Write(c.Y); w.Write(c.Z); w.Write((ushort)no[c.Id]); w.Write((ushort)c.St); }
         w.Write(Set.Count); foreach (var (i, l) in Set) { w.Write(i); w.Write(l.Length); foreach (var (k, v) in l) if (k[0] == '#' && !k.StartsWith("#txt:")) { w.Write(k + "=" + (GameAssets.ItemReg.Get((int)v)?.IdName ?? "")); w.Write(1.0); } else { w.Write(k); w.Write(v); } } w.Write(Wires.Count); foreach (var (a, b) in Wires) { w.Write(a); w.Write(b); }
     }
     static Blueprint Read(string file, bool all)
     {
         using var fs = System.IO.File.OpenRead(file); using var z = new GZipStream(fs, CompressionMode.Decompress); using var r = new BinaryReader(new BufferedStream(z, 1 << 16), Encoding.UTF8); if (r.ReadInt32() != Magic) throw new InvalidDataException("not a structure"); var j = JsonNode.Parse(r.ReadString());
-        var b = new Blueprint { File = file, Name = (string)j["name"], Ship = (bool)j["vessel"], W = (int)j["size"][0], H = (int)j["size"][1], L = (int)j["size"][2], Blocks = (int)j["blocks"], Kg = (double)j["kg"], Saved = DateTime.Parse((string)j["saved"], null, System.Globalization.DateTimeStyles.RoundtripKind) }; (int, int, int, int, int, int) box = (b.W, b.H, b.L, (int)j["from"][0], (int)j["from"][1], (int)j["from"][2]); if (!all) return b;
+        var b = new Blueprint { File = file, Name = (string)j["name"], Ship = (bool)j["vessel"], Part = (bool?)j["part"] ?? false, W = (int)j["size"][0], H = (int)j["size"][1], L = (int)j["size"][2], Blocks = (int)j["blocks"], Kg = (double)j["kg"], Saved = DateTime.Parse((string)j["saved"], null, System.Globalization.DateTimeStyles.RoundtripKind) }; (int, int, int, int, int, int) box = (b.W, b.H, b.L, (int)j["from"][0], (int)j["from"][1], (int)j["from"][2]); if (!all) return b;
         var h = JsonNode.Parse(r.ReadString()); b.Extra = h["ship"]?.DeepClone() as JsonObject; var ids = h["ids"].AsArray().Select(n => GameAssets.BlockReg.Has((string)n) ? GameAssets.BlockReg.Id((string)n) : 0).ToArray(); int n = r.ReadInt32(); if (n is < 0 or > Most * 4) throw new InvalidDataException("damaged"); var cells = new List<Cell>(n); var to = new int[n];
         for (int i = 0; i < n; i++) { int x = r.ReadInt32(), y = r.ReadInt32(), q = r.ReadInt32(), id = ids[r.ReadUInt16()], st = r.ReadUInt16(); to[i] = id > 0 ? cells.Count : -1; if (id > 0) cells.Add(new Cell(x, y, q, id, st)); } b.Cells = cells.ToArray(); // (a block the game no longer has is left out)
         for (int i = r.ReadInt32(); i > 0; i--) { int at = r.ReadInt32(), m = r.ReadInt32(); var l = new (string, double)[m]; for (int k = 0; k < m; k++) { string key = r.ReadString(); double v = r.ReadDouble(); int eq = key.IndexOf('='); if (key[0] == '#' && !key.StartsWith("#txt:") && eq > 0) { v = GameAssets.ItemReg.Has(key[(eq + 1)..]) ? GameAssets.ItemReg.Id(key[(eq + 1)..]) : 0; key = key[..eq]; } l[k] = (key, v); } if (at >= 0 && at < n && to[at] >= 0) b.Set[to[at]] = l; }

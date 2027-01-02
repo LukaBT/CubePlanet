@@ -2,15 +2,16 @@ namespace CubePlanet;
 
 /// <summary>
 /// CP_PLAY structure=...: looking at the scanner, the builder and burning leaks in a bench, with a folder of saved structures of its own (never the player's).
-/// site: level ground before the eyes, a small house with a scanner against it, a builder that always has power; save=Name: a ready-made vessel saved; build,Name,drones,turn: the builder begins; page=scanner / builder / off; eye,m ahead of the
+/// site: level ground before the eyes, a small house with a scanner against it, a builder that always has power; save=Name: a ready-made vessel saved; build,Name,drones,turn: the builder begins; page=scanner / builder / off; aboard,Name / see / up: a builder on a station in an orbit; eye,m ahead of the
 /// builder,m right,m up,at ahead,at up: from there; skip=s: the builder's time alone goes on; leak,Name,height: that vessel with a hole in its methane tank and a torch under it.
 /// </summary>
 static class PlayStructures
 {
-    static BlockPos at; static BlockEntity builder, scanner; static (Vessel v, int x, int y, int z) hole; static int Id(string n) => GameAssets.BlockReg.Id(n);
+    static V3[] from; static BlockPos battery; static BlockPos at; static BlockEntity builder, scanner; static (Vessel v, int x, int y, int z) hole; static int Id(string n) => GameAssets.BlockReg.Id(n);
     static BlockPos Cell(int x, int y, int z) { at.TryOffset(x, y, z, out var p); return p; }
     /// <summary>Each frame: the builder has power.</summary>
-    public static void Step() { if (builder == null) return; for (int i = 2; i <= 5; i++) if (BlockStates.Entity(Cell(i, 0, 1)) is { } b) b.SetNum("energy", BatteryBehavior.Capacity); }
+    public static void Step() { if (from != null && builder?.Pos.Vessel is { } v) { V3 w(V3 q) => v.ToWorld(new V3(builder.Pos.X + .5, builder.Pos.Y + .5, builder.Pos.Z + .5) + q); V3 e = w(from[0]); C.x = e.X; C.y = e.Y; C.z = e.Z; C.f = M.Nrm(w(from[1]) - e); C.u = v.Ey; if (BlockStates.Entity(battery) is { } ab) ab.SetNum("energy", BatteryBehavior.Capacity); return; } if (builder == null) return; for (int i = 2; i <= 5; i++) if (BlockStates.Entity(Cell(i, 0, 1)) is { } b) b.SetNum("energy", BatteryBehavior.Capacity); }
+    static Vessel Joined(List<Vessel> l) { foreach (var v in l) VesselEditing.Reconnect(v); return l[0]; }
     public static string Do(string arg)
     {
         var a = arg.Split(','); double N(int i, double or = 0) => a.Length > i ? double.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture) : or; switch (a[0])
@@ -22,6 +23,13 @@ static class PlayStructures
                     Sky.SetHour(N(2, 10)); Orrery.Step(new V3(C.x, C.y, C.z)); var (ax, _, az) = at.Axes(); DemoWorld.House((x, y, z, b, look, up) => BlockActions.Place(Cell(x - 16, y, z - 6), Id(b), look switch { "south" => az, "east" => ax, "west" => ax * -1, _ => az * -1 }, out _, up)); var sp = Cell(-16 + 9, 0, -3); sp.Set(Id("structure_scanner")); scanner = BlockStates.EntityOrNew(sp, Id("structure_scanner")); ScannerBehavior.Fit(scanner); ScannerBehavior.Take(scanner, "Small House", out _).Save();
                     at.Set(Id("structure_builder"), (int)DEFS[Id("structure_builder")].State.Find("facing").With(0, 0)); builder = BlockStates.EntityOrNew(at, Id("structure_builder")); builder.SetNum("free", 1); for (int i = 1; i <= 5; i++) { Cell(i, 0, i == 1 ? 0 : 1).Set(i == 1 ? Id("gold_cable") : Id("battery")); BlockStates.EntityOrNew(Cell(i, 0, 1), Id("battery")); } Cell(1, 0, 1).Set(Id("gold_cable")); foreach (int i in new[] { 0, 1 }) BEH[Id("gold_cable")].OnPlace(Cell(1, 0, i), Id("gold_cable")); EnergyNet.Changed(); return "level ground, a house with a scanner, a builder";
                 }
+            case "aboard":
+                {   // aboard,Lunar Station: that one in an orbit, a builder on its back with a battery, turning slowly; the eyes go along (see)
+                    Blueprint.Root = Path.Combine(Path.GetTempPath(), "cubeplanet_structures_bench"); Blueprint.Forget(); V3 up = M.Nrm(new V3(C.x, C.y, C.z)), along = M.Nrm(M.Cross(new V3(0, 1, 0), up)); var v = Joined(Hangar.Find(a[1]).Orbit(up, along, 250000)); int top = v.SMaxY; var spot = v.Cells().Where(c => c.y == top && v.Get(c.x, top + 1, c.z) == 0 && !v.InRing(c.x)).OrderBy(c => Math.Abs(c.x - (v.SMinX + v.SMaxX) / 2) + Math.Abs(c.z - (v.SMinZ + v.SMaxZ) / 2)).First(); bool was = PlayerPhysics.P.on; PlayerPhysics.P.on = false;
+                    bool put = VesselEditing.Place(v, spot.x, top + 1, spot.z, Id("structure_builder"), v.DirToWorld(new V3(0, 0, -1)), out string why); if (!put) return why; builder = v.Entity(spot.x, top + 1, spot.z); builder.SetNum("free", 1); VesselEditing.Place(v, spot.x, top + 2, spot.z, Id("battery"), v.Ex, out _); battery = v.At(spot.x, top + 2, spot.z); BlockStates.EntityOrNew(battery, Id("battery")); v.AngVel = v.Ey * .03; v.Sas = false; v.Asleep = false; from = new[] { new V3(14, 9, 14), new V3(0, 0, -5) }; return $"{v.Name}: {v.Count} blocks, a builder at {spot.x}, {top + 1}, {spot.z}, size {v.SMinX}..{v.SMaxX} {v.SMinY}..{top} {v.SMinZ}..{v.SMaxZ}";
+                }
+            case "see": from = new[] { new V3(N(1), N(2), N(3)), new V3(N(4), N(5), N(6)) }; return "seen from there";
+            case "up": builder.SetNum("up", N(1)); builder.SetNum("far", N(2)); builder.SetNum("side", N(3)); return BuilderBehavior.State(builder);
             case "save": { string name = a[1]; var old = Hangar.Raw(Hangar.Find(name), M.Nrm(at.Center), M.Nrm(at.Axes().z) * -1)[0]; Blueprint.Of(name, old, out _)?.Save(); foreach (var v in Vessels.All.ToArray()) { GasRooms.Drop(v); Vessels.Remove(v); } return name + " saved"; }
             case "build": BuilderBehavior.Choose(builder, a[1]); builder.SetNum("drones", N(2, 4)); builder.SetNum("turn", N(3)); builder.SetNum("far", N(4)); builder.SetNum("side", N(5)); return BuilderBehavior.Start(builder) ?? $"builds {a[1]}";
             case "show": BuilderBehavior.Choose(builder, a[1]); builder.SetNum("turn", N(2)); builder.SetNum("far", N(3)); return a[1] + " chosen";

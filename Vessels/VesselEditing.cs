@@ -48,6 +48,14 @@ public static class VesselEditing
         return o;
     }
 
+    /// <summary>Can a block be in this cell of a vessel: in a ring's band only what is bent with it, in a hull only what its skin leaves room for (blocks cut to it, or none), and no ground there.</summary>
+    public static bool Room(Vessel v, int x, int y, int z, BlockDefinition d)
+    {
+        if (v.InRing(x)) { if (y < 0 || y >= v.Ring.T || z < 0 || z >= v.Ring.W || v.Ring.Hull && (y != 0 || !d.HasTag("hull_skin"))) return false; }
+        else if (v.Ring is { Hull: true } && v.CutBySkin(x, y, z) && Vessel.CutsToSkin(d)) { if (!v.CutFits(x, y, z)) return false; } else if (v.InBand(x, y, z)) return false;
+        V3 w = v.ToWorld(v.Point(x + .5, y + .5, z + .5)); return !Collision.TerrainSolidAt(w.X, w.Y, w.Z);
+    }
+
     static int noseId = -1, thickNose = -1;
     /// <summary>The same of thick walls (HullFrameBehavior: a crew space's that hold 100 bar).</summary>
     public static int ThickNoseId => thickNose >= 0 ? thickNose : thickNose = GameAssets.BlockReg.Has("hull_nose_thick") ? GameAssets.BlockReg.Id("hull_nose_thick") : 0;
