@@ -7,7 +7,7 @@ namespace CubePlanet;
 /// mass and <see cref="DroneKw"/> of power a drone; with less power it takes longer. The parts come out of the builder and the chests that touch it (and those that touch those); in creative they can be free. What lacks is left out till it is there,
 /// what is there already is not built twice: so it also mends a building that lost some blocks.
 /// <para>A building goes into the ground's grid; a vessel becomes a vessel from its first block on, held still till it is whole (<see cref="Vessel.Build"/>). Tanks, chests and batteries are empty.</para>
-/// Numbers of its state: "build" (on), "next", "done", "turn" (quarters), "far", "side", "up" (blocks), "drones", "free", "vessel" (the one it is at); its text: the structure's name.
+/// Numbers of its state: "build" (on), "next", "done", "turn" (quarters), "far", "side", "up" (blocks), "drones", "free", "vessel" (the one it is at), "show" (what it is to build is seen in the world all the time, not only with its page open); its text: the structure's name.
 /// </summary>
 public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
 {
@@ -21,7 +21,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     /// <summary>What it is at: worked out from its numbers, not saved.</summary>
     internal sealed class Job
     {
-        public string Name; public (int turn, int far, int side, int up) Key; public Blueprint B; public string Why; public Site On; public List<Drone> Drones = new(); public double Share, Look, Idle; public bool Any; public int Built, Blocked, Lacks; public HashSet<int> Busy = new(); public int Ver;
+        public string Name; public (int turn, int far, int side, int up) Key; public Blueprint B; public string Why; public Site On; public List<Drone> Drones = new(); public double Share, Look, Idle; public bool Any; public int Built, Blocked, Away; public HashSet<int> Busy = new(); public int Ver;
         /// <summary>Which pieces stand, and which can't: something is in their way.</summary>
         public bool[] There = Array.Empty<bool>(), Shut = Array.Empty<bool>(); public Dictionary<int, int> Short = new(); public double Shown;
     }
@@ -76,10 +76,10 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     /// <summary>All of it looked through: what stands, what is in the way, what it lacks.</summary>
     static void Survey(BlockEntity e, Job j)
     {
-        j.Shown = Environment.TickCount64; j.Built = j.Blocked = 0; for (int i = 0; i < j.B.Pieces.Count; i++) { var s = See(e, j, j.B.Pieces[i]); j.There[i] = s == Look.There; j.Shut[i] = s is Look.Shut or Look.Far; if (j.There[i]) j.Built++; else if (j.Shut[i]) j.Blocked++; } j.Ver++; Wants(e, j);
+        j.Shown = Environment.TickCount64; j.Built = j.Blocked = j.Away = 0; for (int i = 0; i < j.B.Pieces.Count; i++) { var s = See(e, j, j.B.Pieces[i]); j.There[i] = s == Look.There; j.Shut[i] = s == Look.Shut; if (j.There[i]) j.Built++; else if (j.Shut[i]) j.Blocked++; else if (s == Look.Far) j.Away++; } j.Ver++; Wants(e, j);
     }
     /// <summary>For the page and the picture in the world: looked through again every now and then while nothing is built.</summary>
-    internal static Job Fresh(BlockEntity e) { var j = Of(e); if (j.B != null && Environment.TickCount64 - j.Shown > (j.B.Cells.Length > 5000 ? 4000 : 1000)) Survey(e, j); return j; }
+    internal static Job Fresh(BlockEntity e, bool open = true) { var j = Of(e); if (j.B != null && Environment.TickCount64 - j.Shown > (j.B.Cells.Length > 2000 ? 4000 : 1000) * (open ? 1 : 5)) Survey(e, j); return j; }
 
     // ---------- its parts ----------
     public static bool Free(BlockEntity e) => e.Num("free") > .5 && !GameMode.Survival;
@@ -134,7 +134,8 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     {
         if (e.Num("build") < .5 || !e.Pos.Loaded) return; var j = Of(e); if (j.B == null) { if (j.Why != null) e.SetNum("build", 0); return; } if (ShipOf(e) is { } mine && mine.Build == null && e.Num("done") < .5) mine.Build = e; // (loaded again in the middle of it)
         int crew = Crew(e); while (j.Drones.Count < crew) j.Drones.Add(new Drone { At = e.Pos.Center }); while (j.Drones.Count > crew) { if (j.Drones[^1].Piece >= 0) j.Busy.Remove(j.Drones[^1].Piece); j.Drones.RemoveAt(j.Drones.Count - 1); }
-        bool free = Free(e); Dictionary<int, int> has = null; bool work = false; if (j.Idle > 0) { j.Idle -= dt; if (j.Idle > 0) return; Survey(e, j); } foreach (var d in j.Drones)
+        bool free = Free(e); Dictionary<int, int> has = null; bool work = false; if (Environment.TickCount64 - j.Shown > (j.B.Cells.Length > 2000 ? 10000 : 3000)) Survey(e, j); // (what was in the way may be gone, land far off loaded)
+        if (j.Idle > 0) { j.Idle -= dt; if (j.Idle > 0) return; Survey(e, j); } foreach (var d in j.Drones)
         {
             if (d.Piece >= 0)
             {
@@ -150,7 +151,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     {
         int n = (int)e.Num("next"); for (int look = 0; n < j.B.Pieces.Count && look < 3000; n++, look++)
         {
-            if (j.There[n] || j.Busy.Contains(n)) continue; var p = j.B.Pieces[n]; if (See(e, j, p) is var s && s != Look.Free) { if (s == Look.There) { j.There[n] = true; j.Built++; j.Ver++; } else if (!j.Shut[n]) { j.Shut[n] = true; j.Ver++; } continue; } if (j.Shut[n]) { j.Shut[n] = false; j.Ver++; }
+            if (j.There[n] || j.Busy.Contains(n)) continue; var p = j.B.Pieces[n]; if (See(e, j, p) is var s && s != Look.Free) { if (s == Look.There) { j.There[n] = true; j.Built++; j.Ver++; } else if (s == Look.Shut && !j.Shut[n]) { j.Shut[n] = true; j.Ver++; } continue; } if (j.Shut[n]) { j.Shut[n] = false; j.Ver++; }
             if (!free) { has ??= Has(e); int i0 = p.Item, used = j.Busy.Count(b => j.B.Pieces[b].Item == i0); if (has.GetValueOrDefault(i0) <= used || p.More > 0 && has.GetValueOrDefault(p.More) <= 0) continue; } d.Piece = n; d.Done = 0; d.Takes = Secs(p.Mass); d.Out = true; j.Busy.Add(n); n++; break;
         }
         e.SetNum("next", n);
@@ -203,7 +204,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     internal static bool Stands(BlockEntity e, Job j) => j.B is { Ship: true } && e.Num("done") > .5 && e.Num("build") < .5 && j.Blocked > 0;
     public static string State(BlockEntity e)
     {
-        var j = Of(e); if (j.Why != null) return j.Why; if (j.B == null) return "CHOOSE A STRUCTURE"; int all = j.B.Pieces.Count; string so = $"{j.Built:N0} OF {all:N0} BLOCKS"; if (e.Num("build") > .5) return j.Idle > 0 && j.Short.Count > 0 ? $"{so}. IT WAITS FOR PARTS" : j.Share < .01 ? $"{so}. NO POWER: IT WANTS {Units.P(Crew(e) * DronePower)}" : $"BUILDING, {so}{(j.Share < .95 ? $", {j.Share * 100:0} % OF ITS POWER" : "")}";
+        var j = Of(e); if (j.Why != null) return j.Why; if (j.B == null) return "CHOOSE A STRUCTURE"; int all = j.B.Pieces.Count; string so = $"{j.Built:N0} OF {all:N0} BLOCKS"; if (e.Num("build") > .5) return j.Idle > 0 && j.Short.Count > 0 ? $"{so}. IT WAITS FOR PARTS" : j.Idle > 0 && j.Away > 0 ? $"{so}. THE REST IS TOO FAR AWAY FROM YOU" : j.Share < .01 ? $"{so}. NO POWER: IT WANTS {Units.P(Crew(e) * DronePower)}" : $"BUILDING, {so}{(j.Share < .95 ? $", {j.Share * 100:0} % OF ITS POWER" : "")}";
         if (Stands(e, j)) return "IT IS BUILT. TAKE IT AWAY TO BUILD ANOTHER ONE"; return j.Built == all ? "IT STANDS, WHOLE" : j.Built > 0 ? so : j.Blocked > 0 ? $"{j.Blocked:N0} BLOCKS HAVE NO ROOM" : "READY";
     }
     public override string Describe(BlockEntity e) => e.Text.Length == 0 ? "BUILDS SAVED STRUCTURES (RIGHT CLICK)" : $"{e.Text.ToUpperInvariant()}: {State(e)}";

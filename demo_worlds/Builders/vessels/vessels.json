@@ -1,0 +1,65 @@
+{
+  "next_id": 2,
+  "vessels": [
+    {
+      "id": 1,
+      "name": "Car",
+      "state": "landed",
+      "pos": [
+        -253499.95160773772,
+        75518.297937224,
+        141631.12271559413
+      ],
+      "ex": [
+        0.219723852260243,
+        0.9678066431795194,
+        -0.12276697506051626
+      ],
+      "ey": [
+        -0.8448730569379216,
+        0.25169485774959827,
+        0.47205848815880963
+      ],
+      "ez": [
+        0.4877611571335816,
+        0,
+        0.8729771208867444
+      ],
+      "vel": [
+        0,
+        0,
+        0
+      ],
+      "ang_vel": [
+        0,
+        0,
+        0
+      ],
+      "blocks": 30,
+      "mass": 3152,
+      "asleep": true,
+      "throttle": 0,
+      "sas": false,
+      "water_store": 0,
+      "hold_spin": false,
+      "hook_down": false,
+      "boosters_fall": null,
+      "boosters_feed": null,
+      "lifted_from": null,
+      "point": null,
+      "burns": null,
+      "rotor_hold": null,
+      "spin": [
+        0,
+        0,
+        0
+      ],
+      "ring": null,
+      "seams": null,
+      "engines": [],
+      "engine_groups": null,
+      "rock": null,
+      "home": null
+    }
+  ]
+}

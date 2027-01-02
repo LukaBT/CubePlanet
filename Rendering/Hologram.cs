@@ -2,7 +2,7 @@ namespace CubePlanet;
 
 /// <summary>
 /// What builders and scanners show in the world: a structure still to be built as blue light, its edges drawn, a bright line going up through it, red where something is in the way; the drones' beams, and the block each is making, growing from its
-/// foot up; a scanner's box, the side one is setting lit. Drawn while it is built, or while the machine's page is open. The drones themselves: MovingParts.AddDrones.
+/// foot up; a scanner's box, the side one is setting lit. Drawn while it is built, and before and after as long as its outline is on ("show"), or only while the machine's page is open. The drones themselves: MovingParts.AddDrones.
 /// </summary>
 public static class Hologram
 {
@@ -65,11 +65,11 @@ public static class Hologram
         Quads = 0; Find(); double now = Renderer.NowMs / 1000, dt = Math.Clamp(now - last, 0, .1); last = now; if (builders.Count + scanners.Count == 0) return; C0 = new(C.x, C.y, C.z);
         foreach (var e in builders)
         {
-            if (!e.Pos.Loaded || (e.Pos.Center - C0).Len > Range) continue; bool on = e.Num("build") > .5, open = Opened(e); if (!on && !open && BuilderBehavior.Crewed(e) == 0) continue; var j = on ? BuilderBehavior.Of(e) : open ? BuilderBehavior.Fresh(e) : BuilderBehavior.Of(e); Fly(e, j, dt); if (j.B == null || j.On == null || !on && !open || j.Why != null || BuilderBehavior.Stands(e, j)) continue;
+            if (!e.Pos.Loaded || (e.Pos.Center - C0).Len > Range) continue; bool on = e.Num("build") > .5, page = Opened(e), open = page || e.Num("show") > .5 && e.Text.Length > 0; if (!on && !open && BuilderBehavior.Crewed(e) == 0) continue; var j = on ? BuilderBehavior.Of(e) : open ? BuilderBehavior.Fresh(e, page) : BuilderBehavior.Of(e); Fly(e, j, dt); if (j.B == null || j.On == null || !on && !open || j.Why != null || BuilderBehavior.Stands(e, j)) continue;
             var s = shapes.GetOrCreateValue(e); if (s.Ver != j.Ver && now - s.At > (j.B.Cells.Length > 8000 ? 1.2 : j.B.Cells.Length > 1500 ? .4 : .1)) { s.Ver = j.Ver; s.At = now; Make(j, s); }
             float beat = (float)(.5 + .5 * Math.Sin(now * 2.2)); Put(s.Blue, s.Org, .22f, .62f, 1, .055f + .03f * beat, false); Put(s.Blue, s.Org, .45f, .8f, 1, .3f, true); Put(s.Red, s.Org, 1, .2f, .12f, .28f, false); Put(s.Red, s.Org, 1, .4f, .3f, .6f, true); Sweep(s, e.Pos.Center, now); Work(j);
         }
-        foreach (var e in scanners) if (Opened(e) && e.Pos.Loaded && !e.Pos.Core) Scan(e, now);
+        foreach (var e in scanners) if ((Opened(e) || e.Num("show") > .5) && e.Pos.Loaded && !e.Pos.Core && (e.Pos.Center - C0).Len < Range) Scan(e, now);
     }
     /// <summary>A bright line that goes up through what is still to be built.</summary>
     static void Sweep(Shape s, V3 at, double now)
@@ -110,7 +110,7 @@ public static class Hologram
     static void Scan(BlockEntity e, double now)
     {
         var b = ScannerBehavior.Box(e); V3 P(double x, double y, double z) => MovingParts.PointOf(e.Pos, x, y, z); double x0 = b.x0 - .02, x1 = b.x1 + 1.02, y0 = b.y0 - .02, y1 = b.y1 + 1.02, z0 = b.z0 - .02, z1 = b.z1 + 1.02; void Face(int f) { V3 K(int n) { var c = Corner[f][n]; return P(c[0] > .5 ? x1 : x0, c[1] > .5 ? y1 : y0, c[2] > .5 ? z1 : z0); } Quad(K(0), K(1), K(2), K(3)); }
-        for (int f = 0; f < 6; f++) Face(f); Put(tmp, C0, .22f, .62f, 1, .05f, false); Flush(.55f, .9f, 1.2f, .9f, true); if (Side >= 0) { Face(Side); Flush(1, .8f, .25f, .3f); }
+        for (int f = 0; f < 6; f++) Face(f); Put(tmp, C0, .22f, .62f, 1, .05f, false); Flush(.55f, .9f, 1.2f, .9f, true); if (Side >= 0 && Opened(e)) { Face(Side); Flush(1, .8f, .25f, .3f); }
         double y = y0 + (y1 - y0) * (.5 - .5 * Math.Cos(now * 1.5)); Quad(P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1)); Put(tmp, C0, .4f, .85f, 1.2f, .16f, false); Flush(.8f, 1.5f, 2, .9f, true);
         // its corners: short bright bars along the edges
         double lx = Math.Min(1, (x1 - x0) / 4), ly = Math.Min(1, (y1 - y0) / 4), lz = Math.Min(1, (z1 - z0) / 4); foreach (double x in new[] { x0, x1 }) foreach (double h in new[] { y0, y1 }) foreach (double z in new[] { z0, z1 }) { V3 k = P(x, h, z); Ray(k, P(x + (x == x0 ? lx : -lx), h, z), .06); Ray(k, P(x, h + (h == y0 ? ly : -ly), z), .06); Ray(k, P(x, h, z + (z == z0 ? lz : -lz)), .06); } Flush(1.2f, 2, 2.6f, .9f);

@@ -166,10 +166,12 @@ A building or a vessel can be saved and built again, in any world: one file each
 - **What is kept**: blocks, how they stand, wires, and what is *set* on machines: the numbers a block lists under `"keeps"` in block_definitions.txt (`"#filter"`: an item, `"lv*"`: all that begin so). Never what is in them: chests, tanks and
   batteries come empty. A new machine with settings needs `"keeps"`.
 - **The page** lists all that are saved: picture, size, cubic metres, weight, blocks, and every thing it is made of with its amount (at a builder: how many of them are there).
+- **Ready-made ones** come with the game (Assets/structures, seven buildings and nine vessels, made by `--makestructures Assets/structures`; the buildings are in Diagnostics/DemoBuilders.cs): run it again when a block in them changes. One's own
+  of the same name stands before it. `--demobuilders NAME` makes the ready-made world **Builders** of them.
 - **Builder** (block 546): takes the parts out of itself and the chests that touch it (and those that touch those), in creative free if one likes. 1 to 16 drones, 40 kW each, 0.6 s a block and a second more for every 3 t. Layer by
   layer from the ground. With less power it is slower, what lacks is left out until it is there, what stands is not built twice: it also mends a damaged building. Turned by quarters, farther, sideways, higher. A vessel is one from its
   first block on and is held still until it is whole (`Vessel.Build`).
-- **What one sees**: the structure as blue light with a bright line going up through it (red: something is in the way), drones over the place they work, each with a beam to the block that grows under it.
+- **What one sees**: the structure as blue light with a bright line going up through it (red: something is in the way), drones over the place they work, each with a beam to the block that grows under it. The outline is there all the time, or only with the page open (`show`); what one picks in a builder's list is shown at once.
 - Not in it: a builder aboard a vessel or in space, two vessels joined (a train, both halves of a ring station: each is saved by itself).
 - `Built.Is` also mended an old fault: after a world was opened again nothing in it counted as built, so a rocket begun in an earlier session could not be assembled.
 

@@ -14,7 +14,7 @@ public sealed class Blueprint
     public readonly record struct Cell(int X, int Y, int Z, int Id, int St);
     /// <summary>The blocks put down at once: one, or all parts of a big one. Item: what that takes; More: what hangs on it besides (an elevator motor's car, which is no block; 0: nothing).</summary>
     public sealed record Piece(int[] Cells, int Item, double Mass, int More = 0);
-    public string Name = "", File; public bool Ship; public DateTime Saved;
+    public string Name = "", File; /** <summary>One that came with the game: it can't be deleted, and one's own of the same name stands before it.</summary> */ public bool Ready; public bool Ship; public DateTime Saved;
     /// <summary>How big: the cells it reaches over (of a vessel with a round hull: what it measures).</summary>
     public int W, H, L; public int X0, Y0, Z0; public int Blocks; public double Kg;
     public double M3 => (double)W * H * L;
@@ -114,35 +114,35 @@ public sealed class Blueprint
     }
 
     // ---------- files ----------
-    public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "structures"); const int Magic = 0x31535043; const string Ext = ".structure"; // "CPS1"
+    public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "structures"); /** <summary>Those that come with the game (null: none).</summary> */ public static string ReadyRoot = AssetPaths.Get(AssetPaths.Structures); const int Magic = 0x31535043; const string Ext = ".structure"; // "CPS1"
     static List<Blueprint> list; static string listed;
     /// <summary>All there are, by name; only what the list shows is read (<see cref="Whole"/> has the blocks).</summary>
     public static List<Blueprint> All
     {
         get
         {
-            if (list != null && listed == Root) return list; listed = Root; list = new(); if (Directory.Exists(Root)) foreach (string f in Directory.GetFiles(Root, "*" + Ext)) try { list.Add(Read(f, false)); } catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or UnauthorizedAccessException) { Console.WriteLine($"structure {f}: {e.Message}"); }
+            if (list != null && listed == Root) return list; listed = Root; list = new(); foreach (string root in new[] { Root, ReadyRoot }) if (root != null && Directory.Exists(root)) foreach (string f in Directory.GetFiles(root, "*" + Ext)) try { var b = Read(f, false); b.Ready = root == ReadyRoot; if (!b.Ready || !list.Any(o => o.Name.Equals(b.Name, StringComparison.OrdinalIgnoreCase))) list.Add(b); } catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or UnauthorizedAccessException) { Console.WriteLine($"structure {f}: {e.Message}"); }
             Sort(); return list;
         }
     }
-    static void Sort() => list = list.OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    static void Sort() => list = list.OrderBy(b => b.Ready ? 1 : 0).ThenBy(b => b.Ready && b.Ship ? 1 : 0).ThenBy(b => b.Name, StringComparer.OrdinalIgnoreCase).ToList();
     public static void Forget() { list = null; whole.Clear(); }
     public static Blueprint Find(string name) => All.FirstOrDefault(b => b.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
     static readonly Dictionary<string, Blueprint> whole = new();
     /// <summary>With its blocks; null: its file is gone or damaged.</summary>
     public static Blueprint Whole(string name)
     {
-        if (Find(name) is not { } b) return null; if (b.Cells.Length > 0) return b; if (whole.TryGetValue(b.File, out var w)) return w; try { if (whole.Count > 6) whole.Clear(); return whole[b.File] = Read(b.File, true); } catch (Exception e) { Console.WriteLine($"structure {b.File}: {e.Message}"); return null; }
+        if (Find(name) is not { } b) return null; if (b.Cells.Length > 0) return b; if (whole.TryGetValue(b.File, out var w)) return w; try { if (whole.Count > 6) whole.Clear(); var all = Read(b.File, true); all.Ready = b.Ready; return whole[b.File] = all; } catch (Exception e) { Console.WriteLine($"structure {b.File}: {e.Message}"); return null; }
     }
     public static string Clean(string name) { name = (name ?? "").Trim(); return name.Length > 32 ? name[..32] : name; }
     /// <summary>Written down under its name (over another of that name).</summary>
     public void Save()
     {
-        _ = All; Directory.CreateDirectory(Root); Saved = DateTime.Now; if (Find(Name) is { } old) { System.IO.File.Delete(old.File); whole.Remove(old.File); list.Remove(old); }
+        _ = All; Directory.CreateDirectory(Root); Saved = DateTime.Now; Ready = false; if (Find(Name) is { } old) { if (!old.Ready) System.IO.File.Delete(old.File); whole.Remove(old.File); list.Remove(old); }
         string stem = new string(Name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' ? c : '_').ToArray()).Trim(); if (stem.Length == 0) stem = "structure"; File = Path.Combine(Root, stem + Ext); for (int i = 2; System.IO.File.Exists(File); i++) File = Path.Combine(Root, $"{stem} {i}{Ext}");
         string tmp = File + ".new"; using (var fs = System.IO.File.Create(tmp)) using (var z = new GZipStream(fs, CompressionLevel.Optimal)) using (var w = new BinaryWriter(z, Encoding.UTF8)) Write(w); System.IO.File.Move(tmp, File, true); list.Add(this); Sort();
     }
-    public void Delete() { if (File != null && System.IO.File.Exists(File)) System.IO.File.Delete(File); if (File != null) whole.Remove(File); All.Remove(this); }
+    public void Delete() { if (Ready) return; if (File != null && System.IO.File.Exists(File)) System.IO.File.Delete(File); if (File != null) whole.Remove(File); Forget(); }
     void Write(BinaryWriter w)
     {
         w.Write(Magic); var ids = Cells.Select(c => c.Id).Distinct().ToList(); var no = ids.Select((id, i) => (id, i)).ToDictionary(q => q.id, q => q.i);

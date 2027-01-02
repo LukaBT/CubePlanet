@@ -53804,6 +53804,10 @@
           }
         },
         "instance_state": {
+          "show": {
+            "type": "number",
+            "default": 1
+          },
           "x0": {
             "type": "number",
             "default": 0
@@ -53888,6 +53892,10 @@
           }
         },
         "instance_state": {
+          "show": {
+            "type": "number",
+            "default": 1
+          },
           "slots": {
             "type": "inventory",
             "slots": 27

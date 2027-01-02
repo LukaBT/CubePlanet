@@ -2,13 +2,13 @@ namespace CubePlanet;
 
 /// <summary>
 /// The structure scanner: put down beside a building it saves what stands in a box round it (<see cref="Blueprint"/>). The box reaches so many blocks from the scanner to each side; FIT finds the building the scanner touches by itself: everything
-/// built that hangs together. By default only what somebody built is taken (<see cref="Built"/>), not the ground it stands on. Numbers: "x0", "x1", "y0", "y1", "z0", "z1" (cells from the scanner), "all" (the ground too).
+/// built that hangs together. By default only what somebody built is taken (<see cref="Built"/>), not the ground it stands on. Numbers: "x0", "x1", "y0", "y1", "z0", "z1" (cells from the scanner), "all" (the ground too), "show" (its box is seen in the world all the time, not only with its page open).
 /// </summary>
 public sealed class ScannerBehavior : BlockBehavior
 {
     public const int Farthest = 100;
     public override bool Usable => true;
-    public override void OnPlace(BlockPos p, int id) { var e = BlockStates.EntityOrNew(p, id); if (e != null) Fit(e); }
+    public override void OnPlace(BlockPos p, int id) { var e = BlockStates.EntityOrNew(p, id); if (e == null || Fit(e)) return; foreach (var (k, v) in new[] { ("x0", -4), ("x1", 4), ("y0", 0), ("y1", 5), ("z0", -4), ("z1", 4) }) e.SetNum(k, v); } // (nothing stands there yet: a box one can see)
     public override bool OnUse(BlockPos p, int id, int state) { BlockStates.EntityOrNew(p, id); UI.OpenStructures(p); return true; }
     public static (int x0, int x1, int y0, int y1, int z0, int z1) Box(BlockEntity e) { int N(string k) => (int)e.Num(k); return (N("x0"), N("x1"), N("y0"), N("y1"), N("z0"), N("z1")); }
     /// <summary>How far the box reaches one way (0..5: +x -x +y -y +z -z), and that set to another number: not past the other side.</summary>
