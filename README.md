@@ -157,16 +157,29 @@ Every new world starts in survival, a copy of a ready-made one too; changed at a
 * **What one has had** in one's pockets is kept with the world (`had` in world.json): the tech tree shows it.
 * Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`, `wear=n` (the tool in the hand), `cave=depth` (the eyes into a long cave near by, with lamps). `--drill METRES [--places N] [--bit 3|5|9] [--on PLANET]` (no window): what a real drill rig brings up at a few places; 200 m with the 5 m wide bit: some 4,000 blocks, 88 of them ore, in 35 minutes. SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
 
+## Trees, villages and ruins out of files (2027-01-02, Generation/WorldStructures.cs, Structures.cs, Features.cs)
+
+Everything that grows or stands in the world is a file in `Assets/structures`, of the kind a Structure Scanner writes: `trees/oak`, `villages/house`, `ruins/pyramid`, `reefs/kelp` ... A folder is a kind, each file in it one way it can look. Which
+file stands somewhere and which way round goes by the place alone. `Assets/structure_definitions.txt` says what stands where: biomes, how many, on which blocks, how level the ground must be, what fills the gap under it, what a village is made of,
+and what people of a biome build with instead of oak. There is nothing of it in the code.
+
+- **Another tree or house**: build it, save it with a scanner, copy the file from `worlds/NAME/structures` into a folder of `Assets/structures`. A new folder needs a line in the rules. The middle of the lowest layer is its foot; a plant stands on the
+  ground, a building's lowest layer lies in it; a village's building has its front to the south. Mistakes in the rules are named when the game starts.
+- More or other files change what land not yet touched looks like, also in worlds there are (chunks somebody changed are saved whole and stay).
+- No tree grows where a building or a path is. Plants under water never come out of it. Blocks keep their state (doors, stairs); one's own changes on them stay. What is *set* on machines in such a file is not taken over.
+- From far off woods are drawn by the same rules (`WorldStructures.Canopy`).
+- `--places [--planet NAME] [--near LAT,LON]` lists what was built near a place, for looking at it (CP_PLAY `at=LAT,LON`). Tests: WorldStructuresTest, StructureFolderTest.
+
 ## Saved structures and the builder (2027-01-02, Structures/, UI/StructurePages.cs, Rendering/Hologram.cs)
 
-A building or a vessel can be saved and built again, in any world: one file each in `%APPDATA%/CubePlanet/structures` (`Blueprint`; blocks are written by name).
+A building or a vessel can be saved and built again: one file each in the folder `structures` of the world it was saved in (`worlds/NAME/structures`, `Blueprint.Root`; blocks are written by name). To have one in another world, copy its file there.
 
 - **Structure Scanner** (block 545): put against a building it fits a box round everything built that hangs together (`ScannerBehavior.Fit`); the box can be set by hand, the side one is setting is lit in the world. Only what
   somebody built is taken (`Worlds/Built.cs`), or the ground in the box too. **Vessels** are saved from any seat: Tab, SAVE THIS VESSEL.
 - **What is kept**: blocks, how they stand, wires, and what is *set* on machines: the numbers a block lists under `"keeps"` in block_definitions.txt (`"#filter"`: an item, `"lv*"`: all that begin so). Never what is in them: chests, tanks and
   batteries come empty. A new machine with settings needs `"keeps"`.
 - **The page** lists all that are saved: picture, size, cubic metres, weight, blocks, and every thing it is made of with its amount (at a builder: how many of them are there).
-- **Ready-made ones** come with the game (Assets/structures, seven buildings and nine vessels, made by `--makestructures Assets/structures`; the buildings are in Diagnostics/DemoBuilders.cs): run it again when a block in them changes. One's own
+- **Ready-made ones** come with the game (`Assets/structures/buildings` and `vessels`, seven and nine, in every world, made by `--makestructures Assets/structures`; the buildings are in Diagnostics/DemoBuilders.cs): run it again when a block in them changes. One's own
   of the same name stands before it. `--demobuilders NAME` makes the ready-made world **Builders** of them.
 - **Builder** (block 546): takes the parts out of itself and the chests that touch it (and those that touch those), in creative free if one likes. 1 to 16 drones, 40 kW each, 0.6 s a block and a second more for every 3 t. Layer by
   layer from the ground. With less power it is slower, what lacks is left out until it is there, what stands is not built twice: it also mends a damaged building. Turned by quarters, farther, sideways, higher. A vessel is one from its

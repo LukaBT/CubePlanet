@@ -55,7 +55,7 @@ public static class Columns
     public static bool Nothing(Band B, int f, int cx, int cy, int cz)
     {
         double rMin = B.inner + cy * CS; if (rMin > R + HMAX || rMin + CS < R - DEP) return true;
-        if (cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return true; var (lo, hi) = Span(B, f, cx, cz); if (rMin > R + hi + 36) return true; if (rMin + CS > R + lo - CAVB - 2) return false;
+        if (cx < 0 || cz < 0 || cx >= B.fc || cz >= B.fc) return true; var (lo, hi) = Span(B, f, cx, cz); if (rMin > R + hi + 4 + WorldStructures.Tallest) return true; if (rMin + CS > R + lo - CAVB - 2) return false;
         if (!PlanetTerrain.Ocean || rMin > R + PlanetTerrain.Highest(GpA(f, -PI / 4 + (cz * CS + 16) * B.d, -PI / 4 + (cx * CS + 16) * B.d, 1)) + 2) return true; var c = ColsOf(B, f, cx, cz); double floor = 1e9; foreach (float q in c.ob) floor = Math.Min(floor, q); return rMin > R + c.om + 2 || rMin + CS < R + floor - 4;
     }
 

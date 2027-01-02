@@ -67,7 +67,7 @@ public static class LodTerrain
                 Terrain(t.X, t.Y, t.Z, lw);
                 double rd = R + gH - 2.2 - (edge ? sk : 0); var c0 = TileColor(gT); double cr = c0[0], cgr = c0[1], cbl = c0[2], river = 0;
                 if (gH > .3 && Rivers.Edge < lw * .6) { river = Rivers.Edge <= 0 ? 1 : (1 - Rivers.Edge / (lw * .6)) * Math.Clamp((2 * Rivers.Half + lw * .2) / lw, .25, 1); cr += (34 - cr) * river; cgr += (74 - cgr) * river; cbl += (132 - cbl) * river; } // (rivers narrower than a cell: its colour, as much as of it is water)
-                var (cov, tall, leaf) = river > .5 ? (0, 0, 0) : Canopy(gB, gT, gH, gI); if (cov > 0) { var lc = TileColor(leaf); double k2 = cov * .7; cr += (lc[0] - cr) * k2; cgr += (lc[1] - cgr) * k2; cbl += (lc[2] - cbl) * k2; if (!edge) rd += cov * tall; } // (forests: their trees' tops, as far as they cover it)
+                var (cov, tall, leaf) = river > .5 || gI != 0 ? (0, 0, 0) : WorldStructures.Canopy(gB, gT, gH); if (cov > 0) { var lc = TileColor(leaf); double k2 = cov * .7; cr += (lc[0] - cr) * k2; cgr += (lc[1] - cgr) * k2; cbl += (lc[2] - cbl) * k2; if (!edge) rd += cov * tall; } // (forests: their trees' tops, as far as they cover it)
                 double kk = (gB == 6 || gB == 14 || gB == 26 || gB == 28) ? .8 : (gB == 2 || gB == 3 || gB == 4 || gB == 10 || gB == 19) ? .86 : 1;
                 double x = t.X * rd - o.X, y = t.Y * rd - o.Y, z = t.Z * rd - o.Z; int q = (gi * S + gj) * 3;
                 pp[q] = x; pp[q + 1] = y; pp[q + 2] = z;
@@ -96,19 +96,6 @@ public static class LodTerrain
                 vd[w] = vd[s]; vd[w + 1] = vd[s + 1]; vd[w + 2] = vd[s + 2];
             }
         return (vd, o);
-    }
-    /// <summary>How much of the ground trees cover where Features would grow them (by its biome and top, as PlantAt does), how high their tops stand, their leaves.</summary>
-    internal static (double cover, double tall, int leaf) Canopy(int b, int top, double h, double ice)
-    {
-        if (ice != 0 || h < (b is 16 or 25 or 26 ? .3 : 1.2)) return (0, 0, 0);
-        bool grass = Array.IndexOf(Features.GR, top) >= 0; (double p, int k, double t, int leaf) = b switch
-        {
-            1 => (.03, 0, 6, OakLeaves), 2 => (.8, 1, 7, BirchLeaves), 3 => (.75, 0, 6, OakLeaves), 4 => (.8, 2, 9, SpruceLeaves), 5 => (.08, 2, 9, SpruceLeaves), 6 => (.95, 3, 13, JungleLeaves),
-            7 => (.12, 4, 7, AcaciaLeaves), 10 => (.4, 0, 6, OakLeaves), 14 => (.85, 9, 6, AzaleaLeaves), 15 => (.5, 10, 7, CherryLeaves), 16 => (.55, 11, 8, PalmLeaves), 18 => (.75, 13, 9, SnowySpruceLeaves),
-            19 => (.85, 12, 12, SpruceLeaves), 25 => (.24, 11, 8, PalmLeaves), 26 => (.9, 11, 8, PalmLeaves), 28 => (.95, 3, 13, JungleLeaves), 29 => (.015, 0, 6, OakLeaves), _ => (0, -1, 0, 0),
-        };
-        if (k < 0 || !(grass || k == 11 && (top == Sand || top == CoralSand))) return (0, 0, 0);
-        return (Math.Min(1, p * 1.25), t * .8, leaf);
     }
     /// <summary>The finest level drawn: the planet's (<see cref="World.MAXL"/>) with "Fine distant terrain near the ground" on, else 8 at most, as it was.</summary>
     internal static int Finest => LODNEAR ? MAXL : Math.Min(MAXL, 8);

@@ -10572,7 +10572,7 @@
             "namespace": "base",
             "id_name": "structure_scanner"
           },
-          "about": "Put it against a building and it saves the whole building, to be built again by a Builder, in any world. On a ship it saves the part in its box. A whole vessel is saved from its seat: Tab, SAVE THIS VESSEL."
+          "about": "Put it against a building and it saves the whole building, to be built again by a Builder in this world. On a ship it saves the part in its box. A whole vessel is saved from its seat: Tab, SAVE THIS VESSEL."
         },
         "instance_state": {}
       }

@@ -25,8 +25,9 @@ public static class AssetPaths
     // the creative window's vessels, written by --hangar (Vessels/Hangar.cs)
     public const string VesselCatalogue = "vessel_catalogue.txt", VesselPictures = "vessel_pictures.png";
 
-    // saved structures that come with the game, written by --makestructures (Structures/Blueprint.cs)
-    public const string Structures = "structures";
+    // saved structures that come with the game: folders of them, one for each kind. Those a builder offers (written by --makestructures, Structures/Blueprint.cs),
+    // and all that the world itself is made with (trees, villages, ruins: structure_definitions.txt says what stands where, Generation/WorldStructures.cs)
+    public const string Structures = "structures", StructureDefinitions = "structure_definitions.txt";
 
     /// <summary>Assets folder: next to the exe; when running from the source tree (dotnet run) the project's Assets folder is found too.</summary>
     public static string Directory = Find();

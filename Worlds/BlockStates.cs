@@ -38,7 +38,8 @@ public static class BlockStates
             { int id = p.Id; if (BEH[id] is TransformerBehavior || Wires.HasAnchor(id)) EnergyNet.Changed(); }
             return;
         }
-        lock (EditLock) { if (state != 0) states[p.Key] = (ushort)state; else states.Remove(p.Key); }
+        // (the first change of a block the world was made with, a village's door opened: kept as an edit, or it would be as on the first day when its chunk is made again)
+        int now = p.Core ? 0 : p.Id; lock (EditLock) { if (state != 0) states[p.Key] = (ushort)state; else states.Remove(p.Key); if (now > 0 && edits.TryAdd(p.Key, (ushort)now)) { long k = ck(p.B, p.F, p.X >> 5, p.Y >> 5, p.Z >> 5); ecount[k] = ecount.GetValueOrDefault(k) + 1; } }
         if (!p.Core) GasRooms.Edited(p.B, p.F, p.X, p.Y, p.Z); // a door opening or closing can open or close a room
         { int id = p.Id; if (BEH[id] is TransformerBehavior || Wires.HasAnchor(id)) EnergyNet.Changed(); } // their state (facing, pylon part) shapes the network
         Chunk ch = null;

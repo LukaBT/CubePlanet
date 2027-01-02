@@ -1,3 +1,3 @@
-FINGERPRINT radius 1200 seed 1337 rd 12: 3870 chunks, 52140771 non-air blocks, hash DAF2212C8266046D
-FINGERPRINT radius 20000 seed 42 rd 12: 5557 chunks, 54201204 non-air blocks, hash A7DAD7D04739545D
-FINGERPRINT radius 300000 seed 1337 rd 12: 6951 chunks, 74366559 non-air blocks, hash 3D33D2027405C4A8
+FINGERPRINT radius 1200 seed 1337 rd 12: 3870 chunks, 52135476 non-air blocks, hash C1FDD3095724BB39
+FINGERPRINT radius 20000 seed 42 rd 12: 5557 chunks, 54193717 non-air blocks, hash 59EED425C394F54E
+FINGERPRINT radius 300000 seed 1337 rd 12: 6951 chunks, 74361667 non-air blocks, hash 2817380E5E0553E4

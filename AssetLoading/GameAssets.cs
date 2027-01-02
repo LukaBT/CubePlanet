@@ -97,5 +97,6 @@ public static class GameAssets
         BlockGrowth.Build(BlockReg, AssetPaths.BlockDefinitions); // grass spreading, plants sprouting, leaves growing
         EntityReg.Resolve(ItemReg, BlockReg, EntityTex, AssetPaths.EntityDefinitions); // entity skins, drop items
         EntityReg.CheckItems(ItemReg, AssetPaths.ItemDefinitions); // spawners and bows name real entities
+        WorldStructures.Load(); // what grows and stands in the world
     }
 }

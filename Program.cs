@@ -179,6 +179,7 @@ public static class Program
         if (Array.IndexOf(args, "--benchedit") >= 0) { EditBench.Run(); return; } // headless block-edit cost
         { int io = Array.IndexOf(args, "--selftestone"); if (io >= 0 && io + 1 < args.Length) { Environment.ExitCode = SelfTest.RunOne(args[io + 1]); return; } } // one self-test by its method's name
         if (Array.IndexOf(args, "--selftest") >= 0) { Environment.ExitCode = SelfTest.Run(); return; } // headless rule checks
+        if (Array.IndexOf(args, "--places") >= 0) { int ip = Array.IndexOf(args, "--planet"); int il = Array.IndexOf(args, "--near"); WorldPlaces.Run(ip >= 0 ? args[ip + 1] : "Earth", il >= 0 ? args[il + 1] : null); return; } // what was built where (Diagnostics/WorldPlaces.cs)
         if (Array.IndexOf(args, "--fingerprint") >= 0)
         {   // headless world fingerprint (no window): --fingerprint [--radius N] [--seed N] [--fprd CHUNKS]
             int fprd = 12; int fi = Array.IndexOf(args, "--fprd"); if (fi >= 0 && fi + 1 < args.Length) int.TryParse(args[fi + 1], out fprd);

@@ -2,7 +2,7 @@ namespace CubePlanet;
 
 public static partial class DemoWorld
 {
-    // ---------- --makestructures FOLDER: the structures that come with the game (Assets/structures), and --demobuilders NAME: the ready-made world where builders put them up ----------
+    // ---------- --makestructures FOLDER: the structures a builder offers in every world (Assets/structures: its folders buildings and vessels), and --demobuilders NAME: the ready-made world where builders put them up ----------
     /// <summary>The buildings, each built once round (0, 0, 0) by a player's rules, its floor on y 0.</summary>
     static readonly (string name, Action build)[] Buildings = { ("Small House", () => House(Way)), ("Watchtower", Watchtower), ("Greenhouse", Greenhouse), ("Workshop", Workshop), ("Launch Pad", LaunchPad), ("Solar Field", SolarField), ("Stone Bridge", StoneBridge) };
     /// <summary>The vessels: ready-made ones of the creative window (Hangar).</summary>
@@ -57,9 +57,9 @@ public static partial class DemoWorld
     public static int MakeStructures(string folder)
     {
         World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); P.on = false; GameMode.Begin(false); if (!LevelSite(-16, 30, -30, 16, out _)) { Console.WriteLine("STRUCTURES no level place"); return 1; }
-        Directory.CreateDirectory(folder); foreach (string f in Directory.GetFiles(folder, "*.structure")) File.Delete(f); Blueprint.Root = folder; Blueprint.ReadyRoot = null; Blueprint.Forget(); void Clear() { for (int x = -14; x <= 28; x++) for (int z = -28; z <= 14; z++) for (int y = 0; y <= 30; y++) if (At(x, y, z).Id != 0) { BlockStates.entities.Remove(At(x, y, z).Key); Cell(x, y, z, 0); } BlockStates.entities.Clear(); }
+        void To(string kind) { Blueprint.Own = Path.Combine(folder, kind); Directory.CreateDirectory(Blueprint.Own); foreach (string f in Directory.GetFiles(Blueprint.Own, "*.structure")) File.Delete(f); Blueprint.Forget(); } Blueprint.ReadyRoot = null; To("buildings"); void Clear() { for (int x = -14; x <= 28; x++) for (int z = -28; z <= 14; z++) for (int y = 0; y <= 30; y++) if (At(x, y, z).Id != 0) { BlockStates.entities.Remove(At(x, y, z).Key); Cell(x, y, z, 0); } BlockStates.entities.Clear(); }
         foreach (var (name, build) in Buildings) { Clear(); build(); var b = Blueprint.Of(name, At(0, 0, 0), -6, 26, 0, 28, -6, 13, true, out string why); if (b == null) { Console.WriteLine($"STRUCTURES {name}: {why}"); return 1; } b.Save(); Console.WriteLine($"STRUCTURES {name}: {b.Blocks} blocks, {b.W} x {b.H} x {b.L} m, {Mass.Text(b.Kg)}, {new FileInfo(b.File).Length:N0} bytes"); } Clear();
-        V3 up = M.Nrm(At(0, 0, 0).Center); foreach (string name in SavedShips) { Vessels.Clear(); GasRooms.Reset(); var v = Hangar.Raw(Hangar.Find(name), up, M.Nrm(At(0, 0, 0).Axes().z) * -1)[0]; var b = Blueprint.Of(name, v, out string why); if (b == null) { Console.WriteLine($"STRUCTURES {name}: {why}"); return 1; } b.Save(); Console.WriteLine($"STRUCTURES {name}: {b.Blocks} blocks, {b.W} x {b.H} x {b.L} m, {Mass.Text(b.Kg)}, {new FileInfo(b.File).Length:N0} bytes"); }
+        To("vessels"); V3 up = M.Nrm(At(0, 0, 0).Center); foreach (string name in SavedShips) { Vessels.Clear(); GasRooms.Reset(); var v = Hangar.Raw(Hangar.Find(name), up, M.Nrm(At(0, 0, 0).Axes().z) * -1)[0]; var b = Blueprint.Of(name, v, out string why); if (b == null) { Console.WriteLine($"STRUCTURES {name}: {why}"); return 1; } b.Save(); Console.WriteLine($"STRUCTURES {name}: {b.Blocks} blocks, {b.W} x {b.H} x {b.L} m, {Mass.Text(b.Kg)}, {new FileInfo(b.File).Length:N0} bytes"); }
         return 0;
     }
 
@@ -72,7 +72,7 @@ public static partial class DemoWorld
     public static int RunBuilders(string name)
     {
         string folder = WorldSave.FolderFor(name); if (Directory.Exists(folder)) { Console.WriteLine($"BUILDERS a world folder '{folder}' already exists: not touching it"); return 1; }
-        World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; P.on = false; GameMode.Begin(true); Blueprint.Root = Path.Combine(Path.GetTempPath(), "cubeplanet_no_structures"); Blueprint.Forget(); int It(string n) => GameAssets.ItemReg.Id(n);
+        World.InitWorldData(0, 0, Universe.Find("Earth", out _)); ChunkGenerator.mainTid = Environment.CurrentManagedThreadId; WorldSave.ResetWorldState(); GasRooms.Reset(); EnergyRules.Mult = EnergyRules.Normal; P.on = false; GameMode.Begin(true); int It(string n) => GameAssets.ItemReg.Id(n);
         // how wide each needs its place, and where the one that begins in the middle stands
         var l = Plots.Select(q => (q, b: Blueprint.Whole(q.what) ?? throw new InvalidOperationException("no structure " + q.what))).ToList(); const int Gap = 5, Line = -4; var mid = new List<int>(); int at = 0; foreach (var (_, b) in l) { int w = Math.Max(b.W, 13); mid.Add(at + w / 2); at += w + Gap; } int shift = (mid[2] + mid[3]) / 2; for (int i = 0; i < mid.Count; i++) mid[i] -= shift; int left = mid[0] - 46, right = mid[^1] + 26, back = Line - 6 - l.Max(q => q.b.L);
         if (!LevelSite(left, right, back - 4, 14, out var spot)) { Console.WriteLine("BUILDERS no level place"); return 1; } for (int x = left; x <= right; x++) for (int z = back - 4; z <= 14; z++) if (z < Line - 1 || z > 7) Cell(x, -1, z, Id("grass"));

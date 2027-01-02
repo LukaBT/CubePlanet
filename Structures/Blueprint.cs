@@ -6,7 +6,7 @@ namespace CubePlanet;
 
 /// <summary>
 /// A saved structure: a building out of the ground (<see cref="ScannerBehavior"/>) or a vessel (from its seat), block for block, to be built again by a <see cref="BuilderBehavior"/>. It keeps which block is where and how it is turned, and what is
-/// set on machines ("keeps" in block_definitions.txt: a lamp's mode, an assembler's recipe); never what is in them: no items, liquids, gases, no charge. All worlds share them: one file each in %APPDATA%/CubePlanet/structures. Blocks are written by
+/// set on machines ("keeps" in block_definitions.txt: a lamp's mode, an assembler's recipe); never what is in them: no items, liquids, gases, no charge. One file each, in the folder "structures" of the world it was saved in; the game's own are in Assets/structures. Blocks are written by
 /// name, so a file goes on working when the game gets more of them.
 /// </summary>
 public sealed class Blueprint
@@ -92,6 +92,9 @@ public sealed class Blueprint
         (b.X0, b.Y0, b.Z0) = (v.MinX, v.MinY, v.MinZ); (b.W, b.H, b.L) = (v.MaxX - v.MinX + 1, v.MaxY - v.MinY + 1, v.MaxZ - v.MinZ + 1); return b;
     }
 
+    /// <summary>One out of blocks given one by one.</summary>
+    internal static Blueprint Made(string name, Cell[] cells) { var b = new Blueprint { Name = name, Cells = cells, Saved = DateTime.Now }; b.Measure(); b.Order(); return b; }
+
     // ---------- turned (buildings; a vessel is turned as a whole) ----------
     /// <summary>A cell turned so many quarters to the right, seen from above (north to east).</summary>
     public static (int x, int z) Turned(int q, int x, int z) => (q & 3) switch { 1 => (-z, x), 2 => (-x, -z), 3 => (z, -x), _ => (x, z) };
@@ -114,14 +117,17 @@ public sealed class Blueprint
     }
 
     // ---------- files ----------
-    public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CubePlanet", "structures"); /** <summary>Those that come with the game (null: none).</summary> */ public static string ReadyRoot = AssetPaths.Get(AssetPaths.Structures); const int Magic = 0x31535043; const string Ext = ".structure"; // "CPS1"
+    /// <summary>Where one's own are written: a folder of the world being played (null: nowhere, this world isn't saved). Own: another place (tests, --makestructures).</summary>
+    public static string Root => Own ?? (WorldSave.Home is { } h ? Path.Combine(h, "structures") : null); public static string Own;
+    /// <summary>Those that come with the game (null: none), and its folders a builder offers (the others are what the world is made with: <see cref="WorldStructures"/>).</summary>
+    public static string ReadyRoot = AssetPaths.Get(AssetPaths.Structures); public static readonly string[] Offered = { "buildings", "vessels" }; const int Magic = 0x31535043; internal const string Ext = ".structure"; // "CPS1"
     static List<Blueprint> list; static string listed;
     /// <summary>All there are, by name; only what the list shows is read (<see cref="Whole"/> has the blocks).</summary>
     public static List<Blueprint> All
     {
         get
         {
-            if (list != null && listed == Root) return list; listed = Root; list = new(); foreach (string root in new[] { Root, ReadyRoot }) if (root != null && Directory.Exists(root)) foreach (string f in Directory.GetFiles(root, "*" + Ext)) try { var b = Read(f, false); b.Ready = root == ReadyRoot; if (!b.Ready || !list.Any(o => o.Name.Equals(b.Name, StringComparison.OrdinalIgnoreCase))) list.Add(b); } catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or UnauthorizedAccessException) { Console.WriteLine($"structure {f}: {e.Message}"); }
+            if (list != null && listed == Root) return list; listed = Root; list = new(); foreach (var (root, ready) in Offered.Select(o => (ReadyRoot == null ? null : Path.Combine(ReadyRoot, o), true)).Prepend((Root, false))) if (root != null && Directory.Exists(root)) foreach (string f in Directory.GetFiles(root, "*" + Ext)) try { var b = Read(f, false); b.Ready = ready; if (!b.Ready || !list.Any(o => o.Name.Equals(b.Name, StringComparison.OrdinalIgnoreCase))) list.Add(b); } catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or UnauthorizedAccessException) { Console.WriteLine($"structure {f}: {e.Message}"); }
             Sort(); return list;
         }
     }
@@ -140,10 +146,12 @@ public sealed class Blueprint
     /// <summary>Written down under its name (over another of that name).</summary>
     public void Save()
     {
-        _ = All; Directory.CreateDirectory(Root); Saved = DateTime.Now; Ready = false; if (Find(Name) is { } old) { if (!old.Ready) System.IO.File.Delete(old.File); whole.Remove(old.File); list.Remove(old); }
+        if (Root == null) throw new IOException("this world is not saved"); _ = All; Directory.CreateDirectory(Root); Saved = DateTime.Now; Ready = false; if (Find(Name) is { } old) { if (!old.Ready) System.IO.File.Delete(old.File); whole.Remove(old.File); list.Remove(old); }
         string stem = new string(Name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' ? c : '_').ToArray()).Trim(); if (stem.Length == 0) stem = "structure"; File = Path.Combine(Root, stem + Ext); for (int i = 2; System.IO.File.Exists(File); i++) File = Path.Combine(Root, $"{stem} {i}{Ext}");
-        string tmp = File + ".new"; using (var fs = System.IO.File.Create(tmp)) using (var z = new GZipStream(fs, CompressionLevel.Optimal)) using (var w = new BinaryWriter(z, Encoding.UTF8)) Write(w); System.IO.File.Move(tmp, File, true); list.Add(this); Sort();
+        Put(File); list.Add(this); Sort();
     }
+    /// <summary>Written to a file of any place.</summary>
+    internal void Put(string file) { string tmp = file + ".new"; using (var fs = System.IO.File.Create(tmp)) using (var z = new GZipStream(fs, CompressionLevel.Optimal)) using (var w = new BinaryWriter(z, Encoding.UTF8)) Write(w); System.IO.File.Move(tmp, file, true); }
     public void Delete() { if (Ready) return; if (File != null && System.IO.File.Exists(File)) System.IO.File.Delete(File); if (File != null) whole.Remove(File); Forget(); }
     void Write(BinaryWriter w)
     {
@@ -152,7 +160,7 @@ public sealed class Blueprint
         w.Write(Cells.Length); foreach (var c in Cells) { w.Write(c.X); w.Write(c.Y); w.Write(c.Z); w.Write((ushort)no[c.Id]); w.Write((ushort)c.St); }
         w.Write(Set.Count); foreach (var (i, l) in Set) { w.Write(i); w.Write(l.Length); foreach (var (k, v) in l) if (k[0] == '#' && !k.StartsWith("#txt:")) { w.Write(k + "=" + (GameAssets.ItemReg.Get((int)v)?.IdName ?? "")); w.Write(1.0); } else { w.Write(k); w.Write(v); } } w.Write(Wires.Count); foreach (var (a, b) in Wires) { w.Write(a); w.Write(b); }
     }
-    static Blueprint Read(string file, bool all)
+    internal static Blueprint Read(string file, bool all)
     {
         using var fs = System.IO.File.OpenRead(file); using var z = new GZipStream(fs, CompressionMode.Decompress); using var r = new BinaryReader(new BufferedStream(z, 1 << 16), Encoding.UTF8); if (r.ReadInt32() != Magic) throw new InvalidDataException("not a structure"); var j = JsonNode.Parse(r.ReadString());
         var b = new Blueprint { File = file, Name = (string)j["name"], Ship = (bool)j["vessel"], Part = (bool?)j["part"] ?? false, W = (int)j["size"][0], H = (int)j["size"][1], L = (int)j["size"][2], Blocks = (int)j["blocks"], Kg = (double)j["kg"], Saved = DateTime.Parse((string)j["saved"], null, System.Globalization.DateTimeStyles.RoundtripKind) }; (int, int, int, int, int, int) box = (b.W, b.H, b.L, (int)j["from"][0], (int)j["from"][1], (int)j["from"][2]); if (!all) return b;

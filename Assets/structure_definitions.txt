@@ -1,0 +1,82 @@
+// What the world is made with besides its ground: trees, plants, rocks, reefs, villages, ruins. What they look like is in the folder "structures"
+// beside this file, in the files a structure scanner writes: a folder is a kind, and each file in it is one way it can look (which one stands
+// somewhere, and which way round, goes by the place). So a file put into structures/trees/oak grows in every oak forest, with no line changed here.
+// To have one's own: build it, save it with a structure scanner, and copy the file out of the world's folder (worlds/NAME/structures).
+// How a file is stood up: by the middle of its lowest layer. A plant's lowest layer stands on the ground; a building's lies in it, flush with it.
+// Biomes are named as on the map and with F3.
+{
+  // What a plant grows on when its kind says nothing else
+  "soil": ["grass", "jungle_grass", "savanna_grass", "taiga_grass", "swamp_grass", "snow", "lush_grass", "moss_block", "podzol"],
+
+  // Kinds of plants that have rules of their own. "on": the blocks they stand on ("soil": all of the above; "any": whatever it is)
+  "kinds": {
+    "trees/palm":       { "on": ["soil", "sand", "coral_sand"] },
+    "plants/cactus":    { "on": ["sand", "red_sand"] },
+    "rocks/boulder":    { "on": ["soil", "gravel"] },
+    "reefs/coral_tree": { "on": ["coral_sand", "sand", "clay"] },
+    "reefs/brain_coral": { "on": ["coral_sand", "sand", "clay"] },
+    "reefs/tube_coral": { "on": ["coral_sand", "sand", "clay"] },
+    "reefs/kelp":       { "on": ["any"] }
+  },
+
+  // Plants: one at most on every 4 x 4 blocks. "cover": how many of these places have one; "kinds": how they share them.
+  // "height": how high the ground is (m over the sea) where they grow; below 0 they stand under water, and never come out of it.
+  "plants": [
+    { "in": ["Plains"], "cover": 0.03, "kinds": { "trees/oak": 1 } },
+    { "in": ["Forest"], "cover": 0.8, "kinds": { "trees/birch": 0.12, "trees/oak": 0.88 } },
+    { "in": ["Birch Forest"], "cover": 0.75, "kinds": { "trees/oak": 0.15, "trees/birch": 0.85 } },
+    { "in": ["Taiga"], "cover": 0.8, "kinds": { "rocks/boulder": 0.04, "trees/spruce": 0.96 } },
+    { "in": ["Snowy Plains"], "cover": 0.08, "kinds": { "rocks/ice_spike": 0.25, "trees/spruce": 0.75 } },
+    { "in": ["Jungle"], "cover": 0.95, "kinds": { "trees/giant_jungle": 0.2, "trees/jungle": 0.8 } },
+    { "in": ["Savanna"], "cover": 0.12, "kinds": { "trees/acacia": 1 } },
+    { "in": ["Desert"], "cover": 0.04, "kinds": { "plants/cactus": 1 } },
+    { "in": ["Badlands", "Red Canyon"], "cover": 0.03, "kinds": { "plants/cactus": 1 } },
+    { "in": ["Swamp"], "cover": 0.4, "kinds": { "trees/oak": 1 } },
+    { "in": ["Lush Forest"], "cover": 0.85, "kinds": { "trees/azalea": 0.25, "trees/big_oak": 0.35, "trees/oak": 0.4 } },
+    { "in": ["Cherry Grove"], "cover": 0.5, "kinds": { "trees/cherry": 0.88, "trees/birch": 0.12 } },
+    { "in": ["Oasis"], "cover": 0.55, "height": [0.3, 10000], "kinds": { "trees/palm": 1 } },
+    { "in": ["Snowy Taiga"], "cover": 0.75, "kinds": { "trees/snowy_spruce": 0.55, "trees/spruce": 0.45 } },
+    { "in": ["Old Growth Taiga"], "cover": 0.85, "kinds": { "trees/giant_spruce": 0.2, "rocks/boulder": 0.06, "trees/spruce": 0.74 } },
+    { "in": ["Tropical Beach"], "cover": 0.24, "height": [0.3, 10000], "kinds": { "trees/palm": 1 } },
+    { "in": ["Tropical Island"], "cover": 0.9, "height": [0.3, 10000], "kinds": { "trees/palm": 0.65, "trees/giant_jungle": 0.07, "trees/jungle": 0.28 } },
+    { "in": ["Stony Shore"], "cover": 0.06, "kinds": { "rocks/boulder": 1 } },
+    { "in": ["Bamboo Jungle"], "cover": 0.95, "kinds": { "plants/bamboo": 0.8, "trees/giant_jungle": 0.04, "trees/jungle": 0.16 } },
+    { "in": ["Flower Meadow"], "cover": 0.015, "kinds": { "trees/oak": 1 } },
+    { "in": ["Coral Reef"], "cover": 0.5, "height": [-32, -2.2], "kinds": { "reefs/coral_tree": 0.38, "reefs/brain_coral": 0.3, "reefs/tube_coral": 0.32 } },
+    { "in": ["Warm Ocean"], "cover": 0.03, "height": [-32, -2.2], "kinds": { "reefs/brain_coral": 1 } },
+    { "in": ["Kelp Forest"], "cover": 0.8, "height": [-32, -2.2], "kinds": { "reefs/kelp": 1 } },
+    { "in": ["Ocean"], "cover": 0.05, "height": [-32, -2.2], "kinds": { "reefs/kelp": 1 } }
+  ],
+
+  // What somebody once built: one at most on every 96 x 96 blocks, only on worlds with life. "in": how many of these places have one, by biome.
+  // "height": how high the ground is there (below 0: on the sea floor). "level": how uneven it may be (blocks; left out: as it likes).
+  // "foundation": what fills the gap down to lower ground ("same", if left out: the blocks of its lowest layer go on down).
+  // "local": its blocks change with the biome, as "local" below says.
+  "places": [
+    { "from": "ruins/pyramid", "in": { "Desert": 0.2, "Red Canyon": 0.22 }, "level": 6, "foundation": "sandstone" },
+    { "from": "ruins/jungle_temple", "in": { "Jungle": 0.45, "Bamboo Jungle": 0.25 }, "level": 6 },
+    { "from": "homes/igloo", "in": { "Snowy Plains": 0.3, "Snowy Taiga": 0.3 }, "level": 3, "foundation": "dirt" },
+    // A village: round its middle, "near" to "far" blocks away, "least" to "most" buildings, the first out of the first folder of the list and so on,
+    // each with its front (the side of its file to the south) toward the middle and a path from there
+    { "village": { "middle": "villages/well", "path": "gravel", "least": 3, "most": 6, "near": 11, "far": 20,
+                   "buildings": ["villages/house", "villages/house", "villages/tower", "villages/farm", "villages/house", "villages/house"] },
+      "in": { "Plains": 0.4, "Forest": 0.12, "Birch Forest": 0.12, "Taiga": 0.3, "Snowy Plains": 0.2, "Savanna": 0.45, "Desert": 0.3, "Lush Forest": 0.12, "Cherry Grove": 0.4, "Oasis": 0.55,
+              "Snowy Taiga": 0.2, "Old Growth Taiga": 0.2, "Tropical Beach": 0.35, "Tropical Island": 0.35, "Flower Meadow": 0.3 }, "level": 3, "local": true },
+    { "from": "homes/swamp_hut", "in": { "Swamp": 0.5 } },
+    { "from": "ruins/watchtower", "in": { "Plains": 0.15, "Forest": 0.28, "Birch Forest": 0.28, "Taiga": 0.2, "Badlands": 0.35, "Mountains": 0.15 }, "height": [1, 300], "level": 3 },
+    { "from": "homes/watchtower", "in": { "Lush Forest": 0.28, "Cherry Grove": 0.15, "Red Canyon": 0.18, "Old Growth Taiga": 0.2 }, "level": 3, "local": true },
+    { "from": "ruins/shipwreck", "in": { "Ocean": 0.25, "Coral Reef": 0.25, "Kelp Forest": 0.25, "Deep Ocean": 0.25, "Warm Ocean": 0.25 }, "height": [-26, -4], "level": 3, "foundation": "sand" },
+    { "from": "ruins/sunken", "in": { "Ocean": 0.25, "Coral Reef": 0.25, "Kelp Forest": 0.25, "Deep Ocean": 0.25, "Warm Ocean": 0.25 }, "height": [-26, -4], "level": 3, "foundation": "sand" }
+  ],
+
+  // What people build with there instead. The files are made of oak with a roof of spruce
+  "local": [
+    { "in": ["Taiga", "Old Growth Taiga"], "swap": { "oak_planks": "spruce_planks", "oak_log": "spruce_log" } },
+    { "in": ["Snowy Plains", "Snowy Taiga"], "swap": { "oak_planks": "spruce_planks", "oak_log": "spruce_log", "spruce_planks": "snow" } },
+    { "in": ["Savanna"], "swap": { "oak_planks": "acacia_planks", "oak_log": "acacia_log", "spruce_planks": "acacia_planks" } },
+    { "in": ["Cherry Grove"], "swap": { "oak_planks": "cherry_planks", "oak_log": "cherry_log", "spruce_planks": "cherry_planks" } },
+    { "in": ["Desert", "Oasis"], "swap": { "oak_planks": "sandstone", "oak_log": "cut_sandstone", "spruce_planks": "sandstone", "cobblestone": "cut_sandstone", "mossy_cobblestone": "sandstone", "gravel": "sand" } },
+    { "in": ["Red Canyon"], "swap": { "oak_planks": "red_sandstone", "oak_log": "red_terracotta", "spruce_planks": "orange_terracotta", "cobblestone": "cut_sandstone", "mossy_cobblestone": "red_sandstone", "gravel": "red_sand" } },
+    { "in": ["Tropical Beach", "Tropical Island"], "swap": { "oak_planks": "palm_planks", "oak_log": "palm_log", "spruce_planks": "hay_bale", "gravel": "coral_sand" } }
+  ]
+}

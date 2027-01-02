@@ -119,7 +119,7 @@ public static class ChunkGenerator
                 for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) for (int y = 0; y < CS; y++)
                         {
                             long k = ekOf(ch.band, f, ch.cx * CS + x, ch.cy * CS + y, ch.cz * CS + z);
-                            if (edits.TryGetValue(k, out ushort e)) d[x + CS * (z + CS * y)] = e;
+                            if (edits.TryGetValue(k, out ushort e)) { d[x + CS * (z + CS * y)] = e; BlockStates.Store(ch, x + CS * (z + CS * y), 0); } // (and how it was turned on the first day is gone with it)
                             if (BlockStates.states.TryGetValue(k, out ushort s)) BlockStates.Store(ch, x + CS * (z + CS * y), s); // st is set before d is published
                         }
         Volatile.Write(ref ch.d, d);
