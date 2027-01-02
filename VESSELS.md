@@ -3411,3 +3411,18 @@ texture, each kind stepped and drawn in code of its own.)
 * **The planets in the sky** are painted from the map's ground (`Orrery.Paint`, four tiles by two, their clouds over it), 1024 x 512 (`Orrery.SkyW`); the weather and the galaxy are still worked out at half that and drawn up (`Orrery.Twice`).
 * **A boat** whose last leg began with a sharp turn sailed straight on for minutes (a timer for "wrong way too long" ran from before): it arrives now, in 18 m/s of wind too. **Afloat** (`OrbitAutopilot.Afloat`) is told from on the ground. The
   elevator lifts 70 kg, what the player weighs. What does not move because of the tonnes of blocks in its driver's pockets says so (`WhyNot.Pockets`).
+
+## 102. Burning leaks (2027-01-02)
+
+`Worlds/FuelFire.cs`. Methane and hydrogen that run out of a broken tank burn, where the air has the oxygen for it (not on the Moon, Mars or Titan).
+- What lights it: a fire, lava, a torch, a lit furnace, an engine's jet, what burns beside it. In the air lumps light each other (3 m), on the ground the pool burns off (section 97), and a flame that gets back to the hole stays there
+  like a torch as long as anything runs out.
+- The walls round a burning hole, and a tank with fuel in it that stands in burning fuel, hold for (what their material stands - 290 K) / 45 seconds: aluminium 10, steel 18. Then the tank bursts (`Explosions.Wreck`: what is in it goes up). A
+  note says how long is left. Out of the fire they cool down. Oxygen tanks do not mind.
+- Where fire does not spread (a world's setting) leaks burn, but no tank bursts of it.
+- Not in it: leaks inside a cabin, gas out of gas tanks, methane on a ship's deck. Test: FuelFireTest. Bench: CP_PLAY `structure=leak,Starship,2`, `structure=light,10,14,2`.
+
+## 103. Vessels saved and built again (2027-01-02)
+
+README, "Saved structures and the builder". `VesselSave.Shape` is what a vessel is besides its blocks (ring or hull, engine groups, docked parts); `Vessel.Build` the builder still at work on it: it sleeps, nobody sits in it, and what does
+not hold together yet stays together.

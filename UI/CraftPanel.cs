@@ -30,15 +30,15 @@ public static partial class UI
         int shown = (int)(view / rh), first = (int)Math.Round(craftTop / rh); CraftRecipe tip = null; for (int i = first; i < Math.Min(craftList.Count, first + shown); i++)
         {
             var r = craftList[i]; double ry = y + (i - first) * rh, h = rh - 1.5 * k; bool here = craftNear.Contains(r.Station), can = here && Crafting.Can(r), hov = In(x, ry, w, h); if (hov) { tip = r; hotItem = r.Out; } float a = can ? 1 : .5f;
-            Rect(x, ry, w, h, can ? .16f : .14f, can ? (hov ? .34f : .24f) : hov ? .19f : .15f, can ? .2f : .17f, 1); Rect(x, ry, 1.2 * k, h, can ? .4f : .35f, can ? .85f : .35f, can ? .5f : .4f, 1); ItemIcon(new ItemStack(r.Out, r.Count), x + 3 * k, ry + .75 * k, 16 * k); if (!can) Rect(x + 3 * k, ry + .75 * k, 16 * k, 16 * k, .14f, .15f, .17f, .45f);
-            string name = GameAssets.ItemReg.Get(r.Out).Name.ToUpperInvariant() + (r.Count > 1 ? $" X{r.Count}" : ""); Text(name, x + 22 * k, ry + 2.5 * k, k * .68, a, a, a);
+            Rect(x, ry, w, h, can ? .16f : .14f, can ? (hov ? .34f : .24f) : hov ? .19f : .15f, can ? .2f : .17f, 1); Rect(x, ry, 1.2 * k, h, can ? .4f : .35f, can ? .85f : .35f, can ? .5f : .4f, 1); ItemIcon(r.Mends ?? new ItemStack(r.Out, r.Count), x + 3 * k, ry + .75 * k, 16 * k); if (!can) Rect(x + 3 * k, ry + .75 * k, 16 * k, 16 * k, .14f, .15f, .17f, .45f);
+            string name = (r.Mends != null ? "MEND: " : "") + GameAssets.ItemReg.Get(r.Out).Name.ToUpperInvariant() + (r.Count > 1 ? $" X{r.Count}" : "") + (r.Mends is { } tool ? $" ({ItemState.Left(tool)} OF {ItemState.Most(tool.Def)})" : ""); Text(name, x + 22 * k, ry + 2.5 * k, k * .68, a, a, a);
             // what it takes: how many of how many
             double px = x + 22 * k; foreach (var n in r.In) { int have = Crafting.Have(n); bool ok = have >= n.Count; string t = $"{n.Count} {n.Name.ToUpperInvariant()}"; var c = ok ? cGood : cBad; double tw = TextW(t, k * .55); if (px + tw > x + w - 2 * k) break; Text(t, px, ry + 10.5 * k, k * .55, c.R, c.G, c.B, here ? 1 : .75f); px += tw + 6 * k; }
             if (!here) { string s = "AT THE " + StationName(r.Station); Text(s, x + w - TextW(s, k * .55) - 3 * k, ry + 3 * k, k * .55, cWarn.R, cWarn.G, cWarn.B); }
             if (hov && clicked)
             {
-                clicked = false; if (!here) { Note($"Stand at {(r.Station == "anvil" ? "an" : "a")} {DEFS[GameAssets.BlockReg.Id(r.Station)].Name.ToLowerInvariant()} to make this", 3); continue; }
-                int most1 = shift ? Math.Max(1, GameAssets.ItemReg.Get(r.Out).StackSize / r.Count) : 1; Crafting.Make(r, most1, out string why); if (why != null) Note(why, 2);
+                clicked = false; if (!here) { Note($"Stand at {(r.Station == "anvil" ? "an" : "a")} {DEFS[GameAssets.BlockReg.Id(r.Station)].Name.ToLowerInvariant()} to {(r.Mends != null ? "mend" : "make")} this", 3); continue; }
+                int most1 = r.Mends != null ? shift ? 64 : 1 : shift ? Math.Max(1, GameAssets.ItemReg.Get(r.Out).StackSize / r.Count) : 1; Crafting.Make(r, most1, out string why); if (why != null) Note(why, 2);
             }
         }
         if (tip != null && (cursor == null || cursor.IsEmpty)) CraftTip(tip);
@@ -46,7 +46,7 @@ public static partial class UI
     /// <summary>Under the mouse: how many of each one has, and how to make many.</summary>
     static void CraftTip(CraftRecipe r)
     {
-        var l = r.In.Select(n => { int h = Crafting.Have(n); return ($"{n.Name}: {n.Count}, you have {h}", h >= n.Count); }).ToList(); l.Add(("Click: make it. Shift and click: a whole stack", true)); l.Add(($"{Keybinds.Name("guide")}: all about it", true)); double ts = Math.Max(1, S * .8), lh = 9 * ts, tw = l.Max(q => TextW(q.Item1, ts)) + 8 * ts, th = l.Count * lh + 4 * ts, tx = Math.Min(mx + 14, W - tw - 4), ty = Math.Max(4, my - th - 6); Rect(tx, ty, tw, th, 0, 0, 0, .88f);
+        var l = r.In.Select(n => { int h = Crafting.Have(n); return ($"{n.Name}: {n.Count}, you have {h}", h >= n.Count); }).ToList(); l.Add((r.Mends != null ? $"Click: {Repair.Of(r.Mends.Def).Uses} more uses. Shift and click: as good as new" : "Click: make it. Shift and click: a whole stack", true)); l.Add(($"{Keybinds.Name("guide")}: all about it", true)); double ts = Math.Max(1, S * .8), lh = 9 * ts, tw = l.Max(q => TextW(q.Item1, ts)) + 8 * ts, th = l.Count * lh + 4 * ts, tx = Math.Min(mx + 14, W - tw - 4), ty = Math.Max(4, my - th - 6); Rect(tx, ty, tw, th, 0, 0, 0, .88f);
         for (int i = 0; i < l.Count; i++) { bool last = i >= l.Count - 2; var c = last ? cDim : l[i].Item2 ? cGood : cBad; Text(l[i].Item1, tx + 4 * ts, ty + 3 * ts + i * lh, ts, c.R, c.G, c.B); }
     }
 

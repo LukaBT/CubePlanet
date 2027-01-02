@@ -157,6 +157,28 @@ Every new world starts in survival, a copy of a ready-made one too; changed at a
 * **What one has had** in one's pockets is kept with the world (`had` in world.json): the tech tree shows it.
 * Benches: `--survival`, CP_PLAY `dig=on/off`, `give=item,n`, `have=`, `wear=n` (the tool in the hand), `cave=depth` (the eyes into a long cave near by, with lamps). `--drill METRES [--places N] [--bit 3|5|9] [--on PLANET]` (no window): what a real drill rig brings up at a few places; 200 m with the 5 m wide bit: some 4,000 blocks, 88 of them ore, in 35 minutes. SurvivalTest plays the way from nothing to iron tools by clicks and checks that every item that is not a thing of nature can be made, beginning with bare hands (a new item without a recipe fails it).
 
+## Saved structures and the builder (2027-01-02, Structures/, UI/StructurePages.cs, Rendering/Hologram.cs)
+
+A building or a vessel can be saved and built again, in any world: one file each in `%APPDATA%/CubePlanet/structures` (`Blueprint`; blocks are written by name).
+
+- **Structure Scanner** (block 545): put against a building it fits a box round everything built that hangs together (`ScannerBehavior.Fit`); the box can be set by hand, the side one is setting is lit in the world. Only what
+  somebody built is taken (`Worlds/Built.cs`), or the ground in the box too. **Vessels** are saved from any seat: Tab, SAVE THIS VESSEL.
+- **What is kept**: blocks, how they stand, wires, and what is *set* on machines: the numbers a block lists under `"keeps"` in block_definitions.txt (`"#filter"`: an item, `"lv*"`: all that begin so). Never what is in them: chests, tanks and
+  batteries come empty. A new machine with settings needs `"keeps"`.
+- **The page** lists all that are saved: picture, size, cubic metres, weight, blocks, and every thing it is made of with its amount (at a builder: how many of them are there).
+- **Builder** (block 546): takes the parts out of itself and the chests that touch it (and those that touch those), in creative free if one likes. 1 to 16 drones, 40 kW each, 0.6 s a block and a second more for every 3 t. Layer by
+  layer from the ground. With less power it is slower, what lacks is left out until it is there, what stands is not built twice: it also mends a damaged building. Turned by quarters, farther, sideways, higher. A vessel is one from its
+  first block on and is held still until it is whole (`Vessel.Build`).
+- **What one sees**: the structure as blue light with a bright line going up through it (red: something is in the way), drones over the place they work, each with a beam to the block that grows under it.
+- Not in it: a builder aboard a vessel or in space, two vessels joined (a train, both halves of a ring station: each is saved by itself).
+- `Built.Is` also mended an old fault: after a world was opened again nothing in it counted as built, so a rocket begun in an earlier session could not be assembled.
+
+Tests: StructureTest, StructureVesselTest. Looking at it in a bench: CP_PLAY `structure=site`, `structure=build,Name,drones`, `structure=page,scanner` (Diagnostics/PlayStructures.cs).
+
+**Mending tools** (Items/Repair.cs): where a tool is made (out of a machine: at the anvil), with the thing most of it is made of; each piece gives back its share of the uses. Worn tools stand first in the list of what can be made.
+
+**Ladders anywhere** (Physics/Ladders.cs): walking against one or the jump key climbs, sneak goes down, with no key one hangs there, a step away lets go.
+
 ## The tech tree and the guide (2026-12-31, Items/TechTree.cs, UI/GuidePages.cs)
 H, GUIDE in the inventory's window, or TECH TREE AND GUIDE in the menu; in both game modes. It tells when it is opened and never puts anything on the screen by itself.
 * **TECH TREE**: every thing there is on one page, in ten steps from bare hands to other worlds. Under the mouse a thing lights up all it takes, down to the first tree (blue), and what it leads to (green); a click holds it, another opens

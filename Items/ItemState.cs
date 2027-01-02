@@ -20,6 +20,9 @@ public static class ItemState
         int at = Array.FindIndex(PlayerInventory.Hotbar, h => ReferenceEquals(h, s)); if (at >= 0) PlayerInventory.Hotbar[at] = null; s.Count = 0; Sounds.Play("tool_break", new V3(C.x, C.y, C.z)); UI.Note($"Your {s.Def.Name.ToLowerInvariant()} is worn out", 3);
     }
 
+    /// <summary>So many uses back (<see cref="Repair"/>), at most as many as a new one has.</summary>
+    public static void Mend(ItemStack s, int uses) { if (Wear(s?.Def) is { } f) s.State = f.With(s.State, Math.Min(f.Count - 1, f.Value(s.State) - f.Min + uses)); }
+
     /// <summary>All of it in plain words, a line each, with how full that is (0..1; under 0: nothing to measure). Empty: this item remembers nothing.</summary>
     public static List<(string text, double share)> Tell(ItemStack s)
     {

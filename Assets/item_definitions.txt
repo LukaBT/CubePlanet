@@ -6405,7 +6405,7 @@
             "namespace": "base",
             "id_name": "ladder"
           },
-          "about": "Climb up and down inside ships and stations."
+          "about": "Up a wall, down a shaft, through the decks of a ship: walk against it or jump to climb, sneak goes down, and with no key held one hangs there."
         },
         "instance_state": {}
       }
@@ -10554,6 +10554,44 @@
           "stack_size": 64,
           "mass": 8.34375,
           "about": "So light that it floats on water. Batteries hold their power in it."
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "structure_scanner",
+      "id": 563,
+      "name": "Structure Scanner",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "structure_scanner"
+          },
+          "about": "Put it against a building and it saves the whole building, to be built again by a Builder, in any world. A vessel is saved from its seat instead: Tab, SAVE THIS VESSEL."
+        },
+        "instance_state": {}
+      }
+    },
+    {
+      "type": "item",
+      "namespace": "base",
+      "id_name": "structure_builder",
+      "id": 564,
+      "name": "Builder",
+      "group_tags": [],
+      "properties": {
+        "definition": {
+          "stack_size": 64,
+          "places_block": {
+            "namespace": "base",
+            "id_name": "structure_builder"
+          },
+          "about": "Builds a saved building or vessel again, block by block: its drones make the blocks out of what is in the chests that touch it. It needs power."
         },
         "instance_state": {}
       }

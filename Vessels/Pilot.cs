@@ -20,7 +20,7 @@ public static class Pilot
 
     public static void Sit(Vessel v, int x, int y, int z)
     {
-        if (V != null && V != v) Leave();
+        if (v.Build != null) { UI.Note($"{v.Name} is still being built", 3); return; } if (V != null && V != v) Leave();
         V = v; PX = x; PY = y; PZ = z; v.Pitch = v.Yaw = v.Roll = 0; v.SetRider(Mass(), x, y, z); P.space = false; P.ride = null;
         if (Helm && v.Sas && Rotors.Lifts(v)) { UI.Note("At the helm, on rotors. Shift / Ctrl up and down (let go: it holds its height), W/S ahead and back (let go: it stops), A/D turn, Q/E sideways, X rotors off, T flies it by hand, M goes to a place by itself, C camera, F leave", 8); return; }
         if (Helm) { UI.Note("At the helm. Shift / Ctrl throttle (rotors: how hard they lift; past zero: astern, with propellers or driven wheels), X stop, A/D steer, B brake, W/S pitch, Q/E roll, T SAS, M goes to a place by itself, C camera, F leave", 8); return; }

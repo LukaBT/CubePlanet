@@ -50,7 +50,7 @@ public static class PlayScript
     /// <summary>One frame at el s: the steps due now (press: a key typed into the game).</summary>
     public static void Step(double el, Action<Keys> press)
     {
-        double gap = (el - lastEl) * 1000; lastEl = el; if (gap > 60 && el > 4) Console.WriteLine($"PLAY {el,5:0.0}s a frame of {gap:0} ms ({Explosions.Count} explosions, the last {Explosions.Last.Kg:0} kg: rays {Explosions.Last.RayMs:0}, breaking {Explosions.Last.BreakMs:0} ms; {Vessels.All.Count} vessels)");
+        PlayStructures.Step(); double gap = (el - lastEl) * 1000; lastEl = el; if (gap > 60 && el > 4) Console.WriteLine($"PLAY {el,5:0.0}s a frame of {gap:0} ms ({Explosions.Count} explosions, the last {Explosions.Last.Kg:0} kg: rays {Explosions.Last.RayMs:0}, breaking {Explosions.Last.BreakMs:0} ms; {Vessels.All.Count} vessels)");
         while (next < steps.Count && steps[next].t <= el && Gpu.ShotPath == null)
         {
             var (t, a, arg) = steps[next++];
@@ -94,6 +94,7 @@ public static class PlayScript
                 case "year": Sky.SetYearDay((int)Nums(arg)[0]); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {Sky.YearDay()} of the year, {Climate.SeasonName(new V3(C.x, C.y, C.z) / Math.Sqrt(C.x * C.x + C.y * C.y + C.z * C.z))}, {Sky.LocalHour():0.00} h"); break;
                 case "empty": Array.Clear(PlayerInventory.Hotbar); Array.Clear(PlayerInventory.Main); break; // (nothing in the pockets)
                 case "guide": if (arg == "off") UI.CloseGuide(); else { UI.OpenGuide(GameAssets.ItemReg.Has(arg) ? GameAssets.ItemReg.Id(arg) : 0); } Say(el, "guide " + arg); break;
+                case "structure": Say(el, PlayStructures.Do(arg)); break; // (saved structures, builders, burning leaks: PlayStructures)
                 case "settings": UI.settingsOpen = arg != "off"; break;
                 case "day": Sky.Day = Nums(arg)[0]; Sky.SunVec(); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"day {arg}"); break;
                 case "sun": Sky.SetSun(Nums(arg)[0] * Math.PI / 180); Orrery.Step(new V3(C.x, C.y, C.z)); Say(el, $"sun at {arg}"); break; // (90: over longitude 0)

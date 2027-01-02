@@ -1754,6 +1754,24 @@
     },
     {
       "name": "lithium_ore"
+    },
+    {
+      "name": "scanner_front"
+    },
+    {
+      "name": "scanner_side"
+    },
+    {
+      "name": "builder_front"
+    },
+    {
+      "name": "builder_top"
+    },
+    {
+      "name": "builder_side"
+    },
+    {
+      "name": "drone_eye"
     }
   ]
 }

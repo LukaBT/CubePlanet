@@ -103,6 +103,7 @@
     {"id_name": "pick_up", "about": "Picking an item up", "sound": "pick_up"},
     {"id_name": "craft", "about": "Making something by hand", "sound": "wood_place"},
     {"id_name": "bow", "about": "Shooting a bow", "sound": "bow"},
+    {"id_name": "built", "about": "A structure saved, or built by a builder", "sound": "metal_place"},
     {"id_name": "tool_break", "about": "A tool worn out", "sound": "metal_break"},
     {"id_name": "splash", "about": "Falling into water", "sound": "splash"},
     {"id_name": "swim", "about": "Swimming, each stroke", "sound": "swim"},

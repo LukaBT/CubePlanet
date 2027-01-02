@@ -102,9 +102,10 @@ public static partial class Sounds
     static double fireLook, leakLook; static V3 fireAt; static double fireDb; static Vessel fireOn; static readonly List<(V3 at, Vessel v, double db, long key)> leaks = new();
     static void Fires(double dt)
     {
-        if (Flames.Count == 0) { fireDb = 0; return; } fireLook -= dt; if (fireLook <= 0)
+        if (Flames.Count + FuelFire.Count == 0) { fireDb = 0; return; } fireLook -= dt; if (fireLook <= 0)
         {
             fireLook = .25; double all = 0, best = 0; V3 sum = new(), first = new(); foreach (var p in Flames.Burning) { if (!p.Loaded) continue; V3 c = p.Center; double r2 = (c - Hearing.At).Len2; if (r2 > 90000) continue; double w = 1 / Math.Max(1, r2); all += w; sum += c * w; if (w > best) { best = w; first = c; fireOn = p.Vessel; } }
+            foreach (var (c, on) in FuelFire.Burning) { double w = 6 / Math.Max(1, (c - Hearing.At).Len2); all += w; sum += c * w; if (w > best) { best = w; first = c; fireOn = on; } } // (a burning leak: as loud as a few fires)
             if (all <= 0) fireDb = 0; else { fireAt = (sum / all + first) * .5; fireDb = 66 + Db(all * Math.Max(1, (fireAt - Hearing.At).Len2)); }
         }
         if (fireDb > 0) Hum(8, "fire", fireAt, fireOn, Math.Min(108, fireDb));

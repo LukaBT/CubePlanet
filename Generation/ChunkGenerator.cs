@@ -35,9 +35,9 @@ public static class ChunkGenerator
         // chunk block data lives on the pinned object heap: flying fast creates ~400 of these 64 KB arrays a second, and on the normal heap
         // every short garbage collection copied the surviving ones around (25 ms pauses); pinned arrays are never moved
         var d = GC.AllocateArray<ushort>(32768, pinned: true);
-        bool has; lock (EditLock) has = ecount.ContainsKey(ch.key);
+        bool has; lock (EditLock) has = !ch.bare && ecount.ContainsKey(ch.key);
         // a chunk saved with the world is used as saved (then newer edits on top), not generated
-        if (WorldSave.TryGetSaved(ch.key, out var savedD)) { Array.Copy(savedD, d, d.Length); goto edits; }
+        if (!ch.bare && WorldSave.TryGetSaved(ch.key, out var savedD)) { Array.Copy(savedD, d, d.Length); goto edits; }
         long q0 = Ts(); Col c = ColsOf(B, f, ch.cx, ch.cz); Interlocked.Add(ref Prof[0], Ts() - q0); q0 = Ts();
         double lava = Aquifers.LavaTop(c); // (caves by how deep under the ground, not under the sea's level)
         double r0 = B.inner + ch.cy * CS; int salt = ch.cx * 7919 + ch.cz * 104729;

@@ -73,7 +73,7 @@ public static class VesselEditing
         if (v.Count == 0) { Vessels.Remove(v); return; }
         // the bounds shrink only when a straight cell on them went (a ring cell's take in the whole ring); what came loose flies off
         if (cells.Any(c => !v.InRing(c.x) && (c.x == v.MinX || c.x == v.MaxX || c.y == v.MinY || c.y == v.MaxY || c.z == v.MinZ || c.z == v.MaxZ))) v.RecomputeBounds();
-        foreach (var p in VesselSplit.SplitAround(v, cells)) p.Asleep = false;
+        if (v.Build == null) foreach (var p in VesselSplit.SplitAround(v, cells)) p.Asleep = false; // (one still being built doesn't hold together yet)
     }
 
     /// <summary>Places block id into vessel cell (x, y, z) as a player looking along look would; false with a reason if it can't go there.</summary>

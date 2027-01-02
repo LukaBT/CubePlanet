@@ -55,9 +55,9 @@ public static class VesselSave
                 ["id"] = v.Id, ["name"] = v.Name, ["state"] = v.Asleep ? "landed" : "flying", ["pos"] = Vec(v.Pos), ["ex"] = Vec(v.Ex), ["ey"] = Vec(v.Ey), ["ez"] = Vec(v.Ez),
                 ["vel"] = Vec(v.Vel), ["ang_vel"] = Vec(v.AngVel), ["blocks"] = v.Count, ["mass"] = v.Mass,
                 ["asleep"] = v.Asleep, ["throttle"] = v.Throttle, ["sas"] = v.Sas, ["water_store"] = v.WaterStore, ["hold_spin"] = v.HoldSpin, ["hook_down"] = v.HookDown, ["boosters_fall"] = v.BoostersFall ? true : null, ["boosters_feed"] = v.BoostersFeed ? true : null, ["lifted_from"] = v.LiftedFrom is { } lf ? new JsonArray(lf.X, lf.Y, lf.Z) : null, ["point"] = v.HoldTo == 0 || Pointing.Aimed(v.HoldTo) ? null : v.HoldTo, ["burns"] = BurnPlan.Save(v), ["rotor_hold"] = v.RotorHold && !double.IsNaN(v.RotorAlt) ? v.RotorAlt : null, ["spin"] = Vec(v.SpinL),
-                ["ring"] = v.Ring is { } rg ? new JsonObject { ["n"] = rg.N, ["r"] = rg.Rout, ["layers"] = rg.T, ["width"] = rg.W, ["cx"] = rg.Cx, ["cy"] = rg.Cy, ["z0"] = rg.Z0, ["hull"] = rg.Hull, ["nose"] = rg.Nose, ["tip"] = rg.Tip } : null,
-                ["seams"] = v.Seams.Count == 0 ? null : new JsonArray(v.Seams.Select(sm => (JsonNode)new JsonObject { ["name"] = sm.Name, ["other"] = sm.Other, ["bearing"] = sm.HadBearing, ["touch"] = sm.Touch == null ? null : new JsonArray(sm.Touch.SelectMany(t => new[] { Signed((int)(t.cell >> 42)), Signed((int)((t.cell >> 21) & 0x1FFFFF)), Signed((int)(t.cell & 0x1FFFFF)), t.k }).Select(q => (JsonNode)q).ToArray()), ["cells"] = new JsonArray(sm.Cells.SelectMany(k => new[] { Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)) }).Select(q => (JsonNode)q).ToArray()) }).ToArray()),
-                ["engines"] = new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray()),
+                ["ring"] = RingJson(v),
+                ["seams"] = SeamsJson(v),
+                ["engines"] = EnginesJson(v),
                 ["engine_groups"] = EngineGroups.Save(v), ["rock"] = v.Rock != null ? true : null,
                 ["home"] = v.Home ? new JsonObject { ["band"] = v.HomeB, ["face"] = v.HomeF, ["x"] = v.HomeX, ["y"] = v.HomeY, ["z"] = v.HomeZ } : null,
             });
@@ -87,6 +87,18 @@ public static class VesselSave
         if (Pilot.Seated) root["pilot"] = new JsonObject { ["vessel"] = Pilot.V.Id, ["x"] = Pilot.PX, ["y"] = Pilot.PY, ["z"] = Pilot.PZ }; // seated when saved: seated again on load
         s.Root = root;
         return s;
+    }
+    static JsonNode RingJson(Vessel v) => v.Ring is { } rg ? new JsonObject { ["n"] = rg.N, ["r"] = rg.Rout, ["layers"] = rg.T, ["width"] = rg.W, ["cx"] = rg.Cx, ["cy"] = rg.Cy, ["z0"] = rg.Z0, ["hull"] = rg.Hull, ["nose"] = rg.Nose, ["tip"] = rg.Tip } : null;
+    static JsonNode SeamsJson(Vessel v) => v.Seams.Count == 0 ? null : new JsonArray(v.Seams.Select(sm => (JsonNode)new JsonObject { ["name"] = sm.Name, ["other"] = sm.Other, ["bearing"] = sm.HadBearing, ["touch"] = sm.Touch == null ? null : new JsonArray(sm.Touch.SelectMany(t => new[] { Signed((int)(t.cell >> 42)), Signed((int)((t.cell >> 21) & 0x1FFFFF)), Signed((int)(t.cell & 0x1FFFFF)), t.k }).Select(q => (JsonNode)q).ToArray()), ["cells"] = new JsonArray(sm.Cells.SelectMany(k => new[] { Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)) }).Select(q => (JsonNode)q).ToArray()) }).ToArray());
+    static JsonArray EnginesJson(Vessel v) => new JsonArray(v.Engines.Select(k => (JsonNode)new JsonArray(Signed((int)(k >> 42)), Signed((int)((k >> 21) & 0x1FFFFF)), Signed((int)(k & 0x1FFFFF)))).ToArray());
+    /// <summary>What a vessel is besides its blocks: the ring or hull they lie on, its engines lit, its groups, what it was docked from (a saved structure keeps it: <see cref="Blueprint"/>).</summary>
+    public static JsonObject Shape(Vessel v) => new() { ["ring"] = RingJson(v), ["seams"] = SeamsJson(v), ["engine_groups"] = EngineGroups.Save(v), ["sas"] = v.Sas, ["boosters_fall"] = v.BoostersFall ? true : null, ["boosters_feed"] = v.BoostersFeed ? true : null };
+    internal static void LoadRing(Vessel v, JsonNode n) { if (n["ring"] is JsonObject rj) v.Ring = rj["hull"] is JsonNode hu && (bool)hu ? RingBand.HullSkin((double)rj["r"], (int)rj["width"], (double)rj["cy"], (double)rj["cx"], (double)rj["z0"], (int)rj["n"], rj["nose"] is JsonNode no ? (int)no : 0, rj["tip"] is JsonNode tp ? (double)tp : 0, asSaved: true) : new RingBand((double)rj["r"], (int)rj["layers"], (int)rj["width"], (double)rj["cx"], (double)rj["cy"], (double)rj["z0"], (int)rj["n"]); }
+    internal static void LoadParts(Vessel v, JsonNode n)
+    {
+        if (n["engines"] is JsonArray ea) foreach (var a in ea) v.Engines.Add(Vessel.CellKey((int)a[0], (int)a[1], (int)a[2]));
+        if (n["seams"] is JsonArray seamsJ) foreach (var sm in seamsJ.OfType<JsonObject>()) { var ds = new Vessel.DockSeam { Name = (string)sm["name"], Other = (string)sm["other"], HadBearing = sm["bearing"] is JsonNode hb && (bool)hb }; if (sm["cells"] is JsonArray cj) for (int i = 0; i + 2 < cj.Count; i += 3) ds.Cells.Add(Vessel.CellKey((int)cj[i], (int)cj[i + 1], (int)cj[i + 2])); if (sm["touch"] is JsonArray tj) { ds.Touch = new(); for (int i = 0; i + 3 < tj.Count; i += 4) ds.Touch.Add((Vessel.CellKey((int)tj[i], (int)tj[i + 1], (int)tj[i + 2]), (int)tj[i + 3])); } v.Seams.Add(ds); }
+        EngineGroups.Load(v, n["engine_groups"]);
     }
     static int Signed(int v21) => (v21 << 11) >> 11;
 
@@ -129,10 +141,8 @@ public static class VesselSave
             v.Asleep = n["asleep"] is JsonNode sl ? (bool)sl : true; v.Throttle = n["throttle"] is JsonNode th ? (double)th : 0; v.Sas = n["sas"] is not JsonNode sa || (bool)sa; v.HoldTo = (int?)n["point"] ?? 0; v.Burns = BurnPlan.Load(n["burns"]); v.BoostersFall = n["boosters_fall"] is JsonNode bfl && (bool)bfl; v.BoostersFeed = n["boosters_feed"] is JsonNode bfd && (bool)bfd; if (n["lifted_from"] is JsonArray la) v.LiftedFrom = new V3((double)la[0], (double)la[1], (double)la[2]); v.HookDown = n["hook_down"] is JsonNode hd && (bool)hd; if (n["rotor_hold"] is JsonNode rh) { v.RotorHold = true; v.RotorAlt = (double)rh; }
             v.HoldSpin = n["hold_spin"] is JsonNode hs && (bool)hs; v.SpinL = Vec(n["spin"]);
             if (n["water_store"] is JsonNode ws && (double)ws > 0) VesselWater.SetStore(v, (double)ws);
-            if (n["ring"] is JsonObject rj) v.Ring = rj["hull"] is JsonNode hu && (bool)hu ? RingBand.HullSkin((double)rj["r"], (int)rj["width"], (double)rj["cy"], (double)rj["cx"], (double)rj["z0"], (int)rj["n"], rj["nose"] is JsonNode no ? (int)no : 0, rj["tip"] is JsonNode tp ? (double)tp : 0, asSaved: true) : new RingBand((double)rj["r"], (int)rj["layers"], (int)rj["width"], (double)rj["cx"], (double)rj["cy"], (double)rj["z0"], (int)rj["n"]); // before its cells: they are placed on it
-            if (n["engines"] is JsonArray ea) foreach (var a in ea) v.Engines.Add(Vessel.CellKey((int)a[0], (int)a[1], (int)a[2]));
-            if (n["seams"] is JsonArray seamsJ) foreach (var sm in seamsJ.OfType<JsonObject>()) { var ds = new Vessel.DockSeam { Name = (string)sm["name"], Other = (string)sm["other"], HadBearing = sm["bearing"] is JsonNode hb && (bool)hb }; if (sm["cells"] is JsonArray cj) for (int i = 0; i + 2 < cj.Count; i += 3) ds.Cells.Add(Vessel.CellKey((int)cj[i], (int)cj[i + 1], (int)cj[i + 2])); if (sm["touch"] is JsonArray tj) { ds.Touch = new(); for (int i = 0; i + 3 < tj.Count; i += 4) ds.Touch.Add((Vessel.CellKey((int)tj[i], (int)tj[i + 1], (int)tj[i + 2]), (int)tj[i + 3])); } v.Seams.Add(ds); }
-            EngineGroups.Load(v, n["engine_groups"]);
+            LoadRing(v, n); // before its cells: they are placed on it
+            LoadParts(v, n);
             if (n["home"] is JsonObject h) { v.Home = true; v.HomeB = (int)h["band"]; v.HomeF = (int)h["face"]; v.HomeX = (int)h["x"]; v.HomeY = (int)h["y"]; v.HomeZ = (int)h["z"]; }
             var cells = new List<(int x, int y, int z, int id, int st)>(); var ents = new Dictionary<long, BlockEntity>();
             // buffered, the chunk arrays read whole: 2-byte reads straight from the decompressor took 19 s for a 300,000-block ring

@@ -42,6 +42,8 @@
     { "id_name": "chip", "look": "cube", "color": "block", "life": [0.35, 0.9], "size": [0.018, 0.05], "grow": [[0, 1], [0.8, 1], [1, 0]], "fall": 1, "drag": 0.4, "bounces": true, "spin": [1, 3] },
     { "id_name": "hot_spark", "look": "spark", "life": [0.3, 0.8], "size": [0.02, 0.04], "stretch": 0.025, "heat": [[0, 1.25], [1, 0.45]], "opacity": [[0, 1], [0.7, 0.9], [1, 0]], "fall": 1, "drag": 0.8, "bounces": true },
 
+    { "id_name": "weld_spark", "look": "spark", "life": [0.25, 0.6], "size": [0.012, 0.022], "stretch": 0.03, "color": "#9fe4ff", "heat": [[0, 1.1], [1, 0.3]], "opacity": [[0, 1], [0.6, 0.9], [1, 0]], "fall": 0.8, "drag": 1, "bounces": true },
+    { "id_name": "weld_glow", "look": "glow", "life": [0.12, 0.22], "size": 0.35, "opacity": [[0, 0.55], [1, 0]], "color": "#8fd8ff", "soft": 0.1 },
     { "id_name": "jet", "look": "plume", "life": 1, "size": 0.9, "color": "#ff9a58", "opacity": 0.75, "heat": 0.7, "churn": 4, "soft": 0.1 },
     { "id_name": "jet_turbine", "look": "plume", "life": 1, "size": 0.4, "color": "#8fa6d8", "opacity": 0.18, "churn": 4, "soft": 0.1 },
     { "id_name": "jet_ion", "look": "plume", "life": 1, "size": 0.4, "color": "#6fa8ff", "opacity": 0.55, "churn": 2, "soft": 0.1 },
@@ -70,6 +72,16 @@
     { "id_name": "burning_methane", "parts": [
       { "particle": "methane_tongue", "count": [0.8, 1.8], "within": 0.45, "way": "up", "speed": [0.4, 1.2], "over": 0.5 },
       { "particle": "ember", "count": 0.1, "within": 0.35, "way": "up", "speed": [1, 2], "over": 0.5 } ] },
+    { "id_name": "burning_leak", "slower": 0.2, "seen": 700, "parts": [
+      { "particle": "methane_tongue", "count": [2, 4], "within": 0.2, "way": "along", "speed": [3, 7], "spread": 0.22, "over": 0.1 },
+      { "particle": "fire_smoke", "count": 0.3, "within": 0.3, "way": "along", "speed": [3, 5], "spread": 0.3, "over": 0.1 },
+      { "particle": "ember", "count": 0.3, "within": 0.3, "way": "along", "speed": [2, 7], "spread": 0.5, "over": 0.1 } ] },
+    { "id_name": "welding", "seen": 160, "parts": [
+      { "particle": "weld_spark", "count": [2, 4], "way": "along", "speed": [1.5, 4], "spread": 0.9 },
+      { "particle": "weld_glow", "count": 1 } ] },
+    { "id_name": "block_built", "seen": 160, "parts": [
+      { "particle": "weld_glow", "count": 1, "size": 3 },
+      { "particle": "weld_spark", "count": 7, "within": 0.5, "way": "out", "speed": [1, 3] } ] },
     { "id_name": "put_out", "seen": 120, "parts": [ { "particle": "steam", "count": 3, "within": 0.3, "way": "up", "speed": [0.3, 0.9], "over": 0.2 } ] },
     { "id_name": "cold_mist", "seen": 170, "parts": [
       { "particle": "cold_mist", "count": 1, "within": 0.5, "speed": [0.2, 0.9], "in": "air" },

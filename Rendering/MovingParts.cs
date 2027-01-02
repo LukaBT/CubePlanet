@@ -31,7 +31,7 @@ public static class MovingParts
         quads = AddPlatforms(org, quads);
         quads = AddSigns(org, quads);
         quads = AddBelts(org, quads);
-        AddDrills(org, since);
+        AddDrills(org, since); AddDrones(org);
         long tv0 = System.Diagnostics.Stopwatch.GetTimestamp(); AddVessels(org); VesTicks += System.Diagnostics.Stopwatch.GetTimestamp() - tv0;
         AddCubes(org); AddParachutes(org);
         long pe = System.Diagnostics.Stopwatch.GetTimestamp(); flushed = 0; int q0 = QN; quads = AddEntities(org, quads); EntProfTicks += System.Diagnostics.Stopwatch.GetTimestamp() - pe; EntProfQuads += QN + flushed - q0; EntProfCalls++;
@@ -781,6 +781,27 @@ public static class MovingParts
             }
         }
         LightWorld();
+    }
+
+    /// <summary>A builder's drones, at work and on its pads, and the blocks they make, as far as they are (<see cref="Hologram"/> has their light).</summary>
+    static void AddDrones(V3 org)
+    {
+        V3 cam = new(C.x, C.y, C.z); double t = Renderer.NowMs / 1000; var lays = boxLays; foreach (var e in Hologram.Builders)
+        {
+            if (!e.Pos.Loaded || (e.Pos.Center - cam).Len > 260) continue; var j = BuilderBehavior.Of(e); var (ax, up, az) = e.Pos.Axes(); LightWorld(); int n = Math.Max(4, j.Drones.Count); for (int i = 0; i < n; i++)
+            {
+                var d = i < j.Drones.Count ? j.Drones[i] : null; if (i >= BuilderBehavior.CrewOf(e) && d == null) continue; if (d is { Out: false } && i >= 4) continue; V3 at = d is { Out: true } ? d.At : Hologram.Pad(e, i); if (TooFar(at - org, 3)) continue; if (QN + 200 > MaxQuads) Flush(org); bool flies = d is { Out: true };
+                double big = flies ? 1 + Math.Min(1.3, (at - Hologram.Pad(e, i)).Len * .5) : 1; /* (folded on its pad: 36 cm across; 80 in the air) */ void Box(V3 o, V3 x, V3 y, V3 z, double x0, double y0, double z0, double x1, double y1, double z1, string tex) { float l = LayTex(0, GameAssets.BlockTex(tex)); for (int k = 0; k < 6; k++) lays[k] = l; FrameBox(o, x, y, z, x0 * big, y0 * big, z0 * big, x1 * big, y1 * big, z1 * big, lays, org); }
+                double a = flies ? .35 * Math.Sin(t * 1.7 + i) : 0, c = Math.Cos(a), s = Math.Sin(a); V3 x = ax * c + az * s, z = az * c - ax * s; x = M.Nrm(x - up * M.Dot(x, up)); z = M.Cross(x, up);
+                Box(at, x, up, z, -.09, -.03, -.09, .09, .05, .09, "steel"); Box(at, x, up, z, -.05, -.07, -.05, .05, -.03, .05, "drone_eye"); Box(at, x, up, z, -.17, 0, -.012, .17, .02, .012, "steel_dark"); Box(at, x, up, z, -.012, 0, -.17, .012, .02, .17, "steel_dark");
+                for (int k = 0; k < 4; k++) { V3 o = at + (k < 2 ? x : z) * ((k & 1) == 0 ? .17 : -.17) * big; double w = flies ? t * 40 + k : k, cw = Math.Cos(w), sw = Math.Sin(w); V3 rx = x * cw + z * sw, rz = z * cw - x * sw; Box(o, rx, up, rz, -.085, .03, -.012, .085, .038, .012, "steel_dark"); }
+            }
+            if (j.B == null || j.On == null) continue; foreach (var d in j.Drones) if (d.Piece >= 0 && d.Piece < j.B.Pieces.Count) foreach (int i in j.B.Pieces[d.Piece].Cells)
+            {   // the block it makes, from its foot up
+                var c = j.B.Cells[i]; double f = Math.Clamp(d.Done / Math.Max(.01, d.Takes), 0, 1); if (f < .02) continue; var q = Hologram.Box(j, c); V3 mid = j.On.Point(c, .5, 0, .5); if (TooFar(mid - org, 3)) continue; if (QN + 40 > MaxQuads) Flush(org); var (x, y, z) = j.On.Axes(c); for (int k = 0; k < 6; k++) lays[k] = LayTex(c.Id, TEXF[c.Id * 6 + k]);
+                V3 wx = j.On.Point(c, 1, 0, .5) - j.On.Point(c, 0, 0, .5), wz = j.On.Point(c, .5, 0, 1) - j.On.Point(c, .5, 0, 0); double sx = wx.Len, sz = wz.Len; z = M.Nrm(M.Cross(x = M.Nrm(wx), y)); FrameBox(mid, x, y, z, (q.X0 - .5) * sx, q.Y0, (q.Z0 - .5) * sz, (q.X1 - .5) * sx, q.Y0 + (q.Y1 - q.Y0) * f, (q.Z1 - .5) * sz, lays, org);
+            }
+        }
     }
 
     /// <summary>Elevator cars (<see cref="Elevator"/>): the floor, railings, the frame with guide shoes on the rails, the hoist cable up to the motor

@@ -799,6 +799,7 @@
             "density": 70.85,
             "boil": 0.5
           },
+          "burns": {"seconds": 3, "catches": 1},
           "mass": 70.85,
           "heat": {"limit": 500, "skin": 40},
           "airtight": false,
@@ -12808,6 +12809,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "cube",
           "rotation": "all",
           "behavior": "turbine",
@@ -12879,6 +12881,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "cube",
           "rotation": "all",
           "behavior": "pump",
@@ -13008,6 +13011,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["rate"],
           "model": "cube",
           "rotation": "all",
           "behavior": "spring",
@@ -16286,6 +16290,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "cube",
           "behavior": "lamp",
           "lod_color": [
@@ -16456,6 +16461,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "cube",
           "rotation": "all",
           "behavior": "motor",
@@ -16547,6 +16553,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "boxes",
           "behavior": "solar_panel",
           "render": {
@@ -16700,6 +16707,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "boxes",
           "behavior": "solar_panel",
           "render": {
@@ -17006,6 +17014,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "boxes",
           "behavior": "solar_panel",
           "render": {
@@ -18412,6 +18421,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "cube",
           "rotation": "all",
           "behavior": "pump",
@@ -18485,6 +18495,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["closed"],
           "model": "cube",
           "rotation": "all",
           "behavior": "pipe_valve",
@@ -18549,6 +18560,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["limit"],
           "model": "cube",
           "lod_color": [
             200,
@@ -18733,6 +18745,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["filter"],
           "model": "cube",
           "behavior": "gas_tank",
           "lod_color": [
@@ -18914,6 +18927,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode"],
           "model": "cube",
           "behavior": "lamp",
           "lod_color": [
@@ -19094,6 +19108,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["car", "cdx", "cdz", "fy", "target"],
           "model": "cube",
           "behavior": "elevator",
           "lod_color": [
@@ -19521,6 +19536,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["#filter", "keep", "limit"],
           "model": "cube",
           "rotation": "all",
           "behavior": "extractor",
@@ -20393,6 +20409,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -20869,6 +20886,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -21230,6 +21248,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -21825,6 +21844,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -22091,6 +22111,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -23822,6 +23843,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -23945,6 +23967,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["target", "gas_filter", "on"],
           "model": "cube",
           "behavior": "compressor",
           "lod_color": [
@@ -24057,6 +24080,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["filter"],
           "model": "cube",
           "behavior": "gas_tank",
           "lod_color": [
@@ -24123,6 +24147,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods", "recipe"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -28352,6 +28377,54 @@
                 "out": [
                   [
                     "vending_machine",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "STRUCTURE SCANNER",
+                "in": [
+                  [
+                    "circuit_board",
+                    1
+                  ],
+                  [
+                    "copper_rod",
+                    1
+                  ]
+                ],
+                "out": [
+                  [
+                    "structure_scanner",
+                    1
+                  ]
+                ],
+                "time": 0
+              },
+              {
+                "name": "BUILDER",
+                "in": [
+                  [
+                    "steel_plate",
+                    3
+                  ],
+                  [
+                    "copper_coil",
+                    1
+                  ],
+                  [
+                    "bearing",
+                    4
+                  ],
+                  [
+                    "circuit_board",
+                    2
+                  ]
+                ],
+                "out": [
+                  [
+                    "structure_builder",
                     1
                   ]
                 ],
@@ -33182,6 +33255,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["radius", "width", "layers", "spokes", "windows", "bearing", "rcs", "power", "use_materials", "done"],
           "model": "cube",
           "behavior": "ring_frame",
           "render": {
@@ -33285,6 +33359,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["mode", "target_g"],
           "model": "cube",
           "behavior": "ring_bearing",
           "render": {
@@ -33517,6 +33592,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["prop"],
           "model": "cube",
           "behavior": "tank_port",
           "render": {
@@ -33918,6 +33994,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["diameter", "length", "open_top", "nose", "thick", "use_materials", "done", "lv*"],
           "model": "cube",
           "behavior": "hull_frame",
           "render": {
@@ -34068,6 +34145,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["target"],
           "model": "cube",
           "render": {
             "layer": "opaque"
@@ -34128,6 +34206,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["prop", "reverse", "amount_t"],
           "model": "cube",
           "render": {
             "layer": "opaque"
@@ -41154,6 +41233,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["size"],
           "model": "boxes",
           "render": {
             "layer": "cutout"
@@ -41238,6 +41318,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["size"],
           "model": "boxes",
           "render": {
             "layer": "cutout"
@@ -41901,6 +41982,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["target_c", "on"],
           "model": "cube",
           "rotation": "all",
           "behavior": "thermostat",
@@ -43439,6 +43521,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["cw"],
           "render": {
             "layer": "cutout"
           },
@@ -43605,6 +43688,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["cw"],
           "render": {
             "layer": "cutout"
           },
@@ -47080,6 +47164,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -47370,6 +47455,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -47574,6 +47660,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -48201,6 +48288,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["gas"],
           "model": "cube",
           "behavior": "liquefier",
           "render": {
@@ -48671,6 +48759,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["set", "protect"],
           "model": "cube",
           "behavior": "reactor",
           "render": {
@@ -49709,6 +49798,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["boost", "most", "rods"],
           "model": "cube",
           "rotation": "horizontal",
           "behavior": "industry",
@@ -49877,6 +49967,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["auto", "auto_h", "max_g"],
           "model": "boxes",
           "rotation": "all",
           "mount": "out",
@@ -50033,6 +50124,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["auto", "auto_h", "max_g"],
           "model": "boxes",
           "rotation": "all",
           "mount": "out",
@@ -51768,6 +51860,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["limit"],
           "model": "cube",
           "lod_color": [
             200,
@@ -51960,6 +52053,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["gas"],
           "model": "cube",
           "behavior": "liquefier",
           "render": {
@@ -52313,6 +52407,7 @@
       },
       "properties": {
         "definition": {
+          "keeps": ["spare", "hot"],
           "model": "cube",
           "lod_color": [
             150,
@@ -53657,6 +53752,195 @@
           "sounds": {"material": "stone"}
         },
         "instance_state": {}
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "structure_scanner",
+      "id": 545,
+      "name": "Structure Scanner",
+      "stateless": false,
+      "group_tags": [],
+      "textures": {
+        "north": "scanner_front",
+        "side": "scanner_side",
+        "top": "scanner_side",
+        "bottom": "steel_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "scanner",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            120,
+            110,
+            80
+          ],
+          "default_state": "normal",
+          "hardness": 1,
+          "tool": "pickaxe",
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "structure_scanner",
+              "count": 1
+            }
+          ],
+          "mass": 72,
+          "heat": {
+            "limit": 750
+          },
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "material": "metal",
+            "use": "switch"
+          }
+        },
+        "instance_state": {
+          "x0": {
+            "type": "number",
+            "default": 0
+          },
+          "x1": {
+            "type": "number",
+            "default": 0
+          },
+          "y0": {
+            "type": "number",
+            "default": 0
+          },
+          "y1": {
+            "type": "number",
+            "default": 0
+          },
+          "z0": {
+            "type": "number",
+            "default": 0
+          },
+          "z1": {
+            "type": "number",
+            "default": 0
+          },
+          "all": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "block",
+      "namespace": "base",
+      "id_name": "structure_builder",
+      "id": 546,
+      "name": "Builder",
+      "stateless": false,
+      "group_tags": [
+        "energy"
+      ],
+      "textures": {
+        "north": "builder_front",
+        "side": "builder_side",
+        "top": "builder_top",
+        "bottom": "steel_dark"
+      },
+      "properties": {
+        "definition": {
+          "model": "cube",
+          "rotation": "horizontal",
+          "behavior": "builder",
+          "render": {
+            "layer": "opaque"
+          },
+          "lod_color": [
+            120,
+            110,
+            80
+          ],
+          "default_state": "normal",
+          "hardness": 2,
+          "tool": "pickaxe",
+          "drops": [
+            {
+              "namespace": "base",
+              "id_name": "structure_builder",
+              "count": 1
+            }
+          ],
+          "mass": 2000,
+          "heat": {
+            "limit": 750
+          },
+          "airtight": false,
+          "drag_cd": 1.05,
+          "crash_speed": 20,
+          "sounds": {
+            "material": "metal",
+            "use": "switch",
+            "run": "workshop"
+          }
+        },
+        "instance_state": {
+          "slots": {
+            "type": "inventory",
+            "slots": 27
+          },
+          "build": {
+            "type": "number",
+            "default": 0
+          },
+          "next": {
+            "type": "number",
+            "default": 0
+          },
+          "done": {
+            "type": "number",
+            "default": 0
+          },
+          "placed": {
+            "type": "number",
+            "default": 0
+          },
+          "turn": {
+            "type": "number",
+            "default": 0
+          },
+          "far": {
+            "type": "number",
+            "default": 0
+          },
+          "side": {
+            "type": "number",
+            "default": 0
+          },
+          "up": {
+            "type": "number",
+            "default": 0
+          },
+          "drones": {
+            "type": "number",
+            "default": 4
+          },
+          "free": {
+            "type": "number",
+            "default": 0
+          },
+          "vessel": {
+            "type": "number",
+            "default": 0
+          },
+          "power": {
+            "type": "number",
+            "default": 0
+          }
+        }
       }
     }
   ]

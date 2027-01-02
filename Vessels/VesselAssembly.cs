@@ -41,7 +41,7 @@ public static class VesselAssembly
 
     /// <summary>Can this kind of block be part of a vessel (built on before assembly, or placed onto one)?</summary>
     public static bool CanBeOnVessel(BlockDefinition d) => d != null && Allowed.Contains(d.Behavior ?? "");
-    static bool Placed(BlockPos p) { lock (EditLock) return edits.TryGetValue(p.Key, out ushort e) && e != 0; }
+    static bool Placed(BlockPos p) => Built.Is(p);
     static bool Connects(int id) => id != 0 && !LIQ[id];
     static bool IsPad(int id) => DEFS[id]?.Vessel is { LaunchPad: true } || WheelPhysics.IsRail(id); // (and rails: a wagon built on its track stood on all of the track)
     /// <summary>A pad built into a ship (a carrier's deck, higher than what she stands on): part of her. Clamps never are.</summary>

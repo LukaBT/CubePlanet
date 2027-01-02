@@ -1090,7 +1090,7 @@ public static class GasRooms
             {
                 if (!HoleOut(r, h, out V3 at, out V3 way, out double low)) continue; double wet = falls ? Math.Clamp(s - low, 0, 1) : Math.Clamp(r.PoolVolume / r.Free, 0, 1); if (wet <= 1e-3) continue;
                 double speed = Math.Max(.6, Math.Sqrt(2 * (push + (falls ? g * (s - low - wet / 2) : 0)))) /* (the last of it, a film over the edge) */, units = Math.Min(.6 * Math.Max(wet, .1) * speed * dt / GasRoom.Unit, Math.Max(0, r.Water - (falls ? Under(low) : 0))); if (units <= 0) continue;
-                r.Water -= units; Pouring.From(h, liq, units, at + way * .5, Vessels.PointVel(v, at) + way * speed);
+                r.Water -= units; Pouring.From(h, liq, units, at + way * .5, Vessels.PointVel(v, at) + way * speed); if (FuelFire.Count > 0) FuelFire.Run(h, at, way, Vessels.PointVel(v, at), units, dt);
             }
         if (LiquidBoil[liq] > 0 && r.Water > 0 && Frost.Boils(liq, air.Bar, OutsideT(r.Valve)))
         {

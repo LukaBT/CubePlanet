@@ -53,9 +53,11 @@ public sealed class Vessel
     /// staging, splitting.</summary>
     /// <summary>Held up by the ground or another vessel in the last physics step (not saved).</summary>
     public bool Standing;
-    public bool Asleep { get => asleep || Rock != null; set => asleep = value; } bool asleep = true;
+    public bool Asleep { get => asleep || Rock != null || Build != null; set => asleep = value; } bool asleep = true;
     /// <summary>A loose moon: it lies still in the middle of its world whatever lands on it, and what it is made of comes from its map (null: a vessel).</summary>
     public LooseMoon Rock;
+    /// <summary>The builder that is still at work on it (<see cref="BuilderBehavior"/>; null: it is whole): it stays where it is, nobody sits in it, and what does not hold together yet stays together.</summary>
+    public BlockEntity Build { get => build == null || BlockStates.entities.TryGetValue(build.Pos.Key, out var b) && b == build ? build : build = null; set => build = value; } BlockEntity build;
     /// <summary>The box of what was built on it over its ground (Beyond: a room reaching out of it is open).</summary>
     int bx0 = int.MaxValue, by0 = int.MaxValue, bz0 = int.MaxValue, bx1 = int.MinValue, by1 = int.MinValue, bz1 = int.MinValue;
     void Built(int x, int y, int z) { if (!Rock.Over(x, y - 3, z) && !Rock.Over(x, y, z) && !Rock.Over(x, y + 3, z)) return; bx0 = Math.Min(bx0, x); by0 = Math.Min(by0, y); bz0 = Math.Min(bz0, z); bx1 = Math.Max(bx1, x); by1 = Math.Max(by1, y); bz1 = Math.Max(bz1, z); }

@@ -7,7 +7,7 @@ namespace CubePlanet;
 /// <item><b>It eats what it stands on</b> or beside, then goes on into its place, and out when nothing is left.</item>
 /// <item><b>It spreads</b> to what is near, up more than down, with the wind more than against it, embers ahead of it in a strong one; slowly where it rained in the last hours, not at all in the rain.</item>
 /// <item><b>Rain and water put it out.</b> Under a roof or thick leaves it burns on.</item>
-/// <item><b>Spilt methane</b> burns off its surface, a whole pool of it within seconds of a spark.</item>
+/// <item><b>Spilt fuel</b> (methane, hydrogen) burns off its surface, a whole pool of it within seconds of a spark; what still runs out of a tank burns too (<see cref="FuelFire"/>).</item>
 /// <item><b>What lights it</b>: lightning, a rocket's flame, a blast, lava, a lighter. A fire beside a charge lights its fuse.</item>
 /// </list>
 /// A world can say that fire does not spread (<see cref="Spreads"/>): then it burns where it is lit, eats nothing but methane and small plants, and lightning lights nothing.
@@ -25,7 +25,7 @@ public static class Flames
     internal static IEnumerable<BlockPos> Burning => alive.Values.Select(static a => a.p);
     /// <summary>Lit, and blocks burnt, since the world was opened (tests).</summary>
     public static int Lit, Eaten;
-    public static void Clear() { alive.Clear(); dry.Clear(); clock = 0; budget = NewRate; Lit = Eaten = 0; }
+    public static void Clear() { FuelFire.Clear(); alive.Clear(); dry.Clear(); clock = 0; budget = NewRate; Lit = Eaten = 0; }
 
     // ---------- what burns
     public static bool Burns(int b) => b > 0 && DEFS[b]?.BurnSeconds > 0;
@@ -37,7 +37,7 @@ public static class Flames
     /// <summary>How willingly this cell would catch: the plant in it, or the best of what touches it. (Under snow, less.)</summary>
     static double Willing(BlockPos p)
     {
-        int b = p.Id; if (!Free(b)) return 0; double best = Catches(b); foreach (var (x, y, z) in Beside) if (p.TryOffset(x, y, z, out var q) && q.Loaded) { int n = q.Id; if (n == Water) return 0; if (n == LiquidMethane && y > 0) continue; best = Math.Max(best, Catches(n)); }
+        int b = p.Id; if (!Free(b)) return 0; double best = Catches(b); foreach (var (x, y, z) in Beside) if (p.TryOffset(x, y, z, out var q) && q.Loaded) { int n = q.Id; if (n == Water) return 0; if (FuelFire.Fuel(n) && y > 0) continue; best = Math.Max(best, Catches(n)); }
         return best;
     }
 
@@ -70,25 +70,25 @@ public static class Flames
         double own = e.Num("own"), best = 0; BlockPos food = default; int what = 0; foreach (var (x, y, z) in Beside)
         {
             if (!p.TryOffset(x, y, z, out var q) || !q.Loaded) continue; int n = q.Id; if (n == Water) { Out(p, true); return; } if (ChargeBehavior.Is(n) && BlockStates.Entity(Electric.MainPart(q)) is { } ch && ch.Num("fuse") <= 0) ch.SetNum("fuse", 2);
-            if (n == LiquidMethane && (y > 0 || q.V != 0)) continue; double w = Catches(n); if (w > best) { best = w; food = q; what = n; }
+            if (FuelFire.Fuel(n) && (y > 0 || q.V != 0)) continue; double w = Catches(n); if (w > best) { best = w; food = q; what = n; }
         }
-        Show(p, c, what == LiquidMethane);
+        bool gas = FuelFire.Fuel(what); Show(p, c, gas); if (gas) FuelFire.Under(c, M.Nrm(c), h);
         if (own > 0) e.SetNum("own", own -= h);
         else if (what == 0 && e.Num("gas") > 0) { Carry(p); Out(p); return; }
         else if (what == 0) { double idle = e.Num("idle") + h; e.SetNum("idle", idle); if (idle > 2.5) { Out(p); return; } }
-        else if (Spreads || what == LiquidMethane)
+        else if (Spreads || gas)
         {
-            e.SetNum("idle", 0); e.SetNum("gas", what == LiquidMethane ? 1 : 0); double secs = DEFS[what].BurnSeconds, burnt = e.Num("burnt") + h / secs * (what == LiquidMethane ? 8 : 1); if (Atmosphere.RoomAt(p) != null) Fire.Use(e, Math.Min(DEFS[what].Mass, 800) * .5 * Fire.PerKgCoal * h / secs);
+            e.SetNum("idle", 0); e.SetNum("gas", gas ? 1 : 0); double secs = DEFS[what].BurnSeconds, burnt = e.Num("burnt") + h / secs * (gas ? 8 : 1); if (Atmosphere.RoomAt(p) != null) Fire.Use(e, Math.Min(DEFS[what].Mass, 800) * .5 * Fire.PerKgCoal * h / secs);
             if (burnt >= 1)
             {
-                burnt = 0; Eaten++; if (what == LiquidMethane) { var w = WaterSim.Wcell(food.B, food.F, food.X, food.Y, food.Z); if (w.ok && w.id == LiquidMethane) WaterSim.Wput(w, WaterSim.Wl(w) - 1, LiquidMethane); }
+                burnt = 0; Eaten++; if (gas) { var w = WaterSim.Wcell(food.B, food.F, food.X, food.Y, food.Z); if (w.ok && w.id == what) WaterSim.Wput(w, WaterSim.Wl(w) - 1, what); }
                 else { BlockActions.Break(food, burnt: true); if (Willing(p) <= 0 && Willing(food) > 0) { Out(p); Light(food); return; } } // (it goes on into its place)
             }
             e.SetNum("burnt", burnt);
         }
         else { double idle = e.Num("idle") + h; e.SetNum("idle", idle); if (idle > 30) { Out(p); return; } } // (a world without spreading fire: it burns half a minute and has done no harm)
         // what it lights: some of the cells round it, one farther up; embers with a strong wind
-        bool gas = what == LiquidMethane; double damp = open ? Dry(c) * (1 - .9 * rain) : 1; if (!gas && rnd.NextDouble() < (1 - damp) * .07 * h) { Out(p, true); return; } /* (damp wood: it dies down) */ if (!Spreads && !gas || budget < 1) return; V3 up = M.Nrm(p.V != 0 ? p.Axes().y : c); int Tries = gas ? 24 : 8;
+        double damp = open ? Dry(c) * (1 - .9 * rain) : 1; if (!gas && rnd.NextDouble() < (1 - damp) * .07 * h) { Out(p, true); return; } /* (damp wood: it dies down) */ if (!Spreads && !gas || budget < 1) return; V3 up = M.Nrm(p.V != 0 ? p.Axes().y : c); int Tries = gas ? 24 : 8;
         for (int i = 0; i < Tries && budget >= 1; i++)
         {
             int x = rnd.Next(-1, 2), y = rnd.Next(-1, 3), z = rnd.Next(-1, 2); if (x == 0 && y == 0 && z == 0 || !p.TryOffset(x, y, z, out var q) || !q.Loaded) continue; double w = Willing(q); if (w <= 0) continue; V3 d = M.Nrm(q.Center - c);
@@ -132,17 +132,17 @@ public static class Flames
     /// <summary>Each frame: the flames of rockets near the ground.</summary>
     public static void Tick(double dt)
     {
-        clock += dt; budget = Math.Min(NewRate / 2, budget + NewRate * dt); plume -= dt; if (plume > 0) return; plume = .25; if (alive.Count > 0) foreach (var (k, q) in alive.ToList())
+        FuelFire.Tick(dt); clock += dt; budget = Math.Min(NewRate / 2, budget + NewRate * dt); plume -= dt; if (plume > 0) return; plume = .25; if (alive.Count > 0) foreach (var (k, q) in alive.ToList())
             {   // (methane that runs over a flame carries it on: it goes to the nearest free place over some)
                 int now = q.p.Id; if (now == Id && clock - q.at < 5) continue; alive.Remove(k); if (now == Id || !q.p.Loaded) continue; Carry(q.p);
             }
-        V3 cam = new(C.x, C.y, C.z); foreach (var v in Vessels.All)
+        V3 cam = new(C.x, C.y, C.z); FuelFire.Jets(true); foreach (var v in Vessels.All)
         {
             if (v.Asleep || v.Throttle <= 0 || v.Count == 0 || (v.ToWorld(v.CoM) - cam).Len > 400) continue; var l = VesselPhysics.Get(v).Engines.Where(e => e.Fire > .1 && !e.D.AirBreathing && !(e.D.Power > 0) && e.D.ThrustVac > 2000).ToList();
             double push = l.Sum(e => e.D.ThrustVac * e.Fire);
             for (int i = 0; i < 4 && l.Count > 0; i++)
             {
-                var e = l[rnd.Next(l.Count)]; V3 from = v.ToWorld(e.At), way = v.DirToWorld(e.Dir) * -1; double reach = Math.Clamp(.25 * Math.Cbrt(e.D.ThrustVac * e.Fire), 2, 40), blows = Math.Clamp(.35 * Math.Cbrt(push), 3, 120); // (it lights what it reaches, and blows dust off the ground from higher up) V3 off = new((rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25); way = M.Nrm(way + off);
+                var e = l[rnd.Next(l.Count)]; V3 from = v.ToWorld(e.At), way = v.DirToWorld(e.Dir) * -1; double reach = Math.Clamp(.25 * Math.Cbrt(e.D.ThrustVac * e.Fire), 2, 40), blows = Math.Clamp(.35 * Math.Cbrt(push), 3, 120); // (it lights what it reaches, and blows dust off the ground from higher up) V3 off = new((rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25, (rnd.NextDouble() - .5) * .25); way = M.Nrm(way + off); FuelFire.Jets(false, from, from + way * reach);
                 BlockPos last = default; bool any = false; for (double s = 1; s < blows; s += .7) { V3 q = from + way * s; if (!BlockPos.TryAt(q.X, q.Y, q.Z, out var p) || !p.Loaded) { any = false; continue; } if (!Free(p.Id)) { if (p.Id != Id && any) { if (s < reach) Light(last); Particles.Summon("launch_dust", last.Center, Math.Clamp(.045 * Math.Cbrt(push), .5, 18), block: p.Id, amount: 1.2 - s / blows); } break; } if (s < reach && Willing(p) > 0) Light(p); last = p; any = true; }
             }
         }

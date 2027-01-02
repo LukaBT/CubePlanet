@@ -24,6 +24,7 @@ namespace CubePlanet;
 ///   waterlogged [false]   sits inside water (underwater plants: water faces next to it are hidden, breaking it leaves water)
 ///   lod_color [r,g,b]     colour of this block as a surface block on distant LOD terrain
 ///   mass                  kg of the whole block (every block has one, see Mass: density x the volume it really fills)
+///   keeps                 numbers of its state that are set by the player, which a saved structure remembers (never what is in it) (Blueprint)
 ///   burns                 {"seconds", "catches"}: how long a fire takes to eat it, how easily it catches (0 to 1; 1: from any spark) (Flames)
 ///   airtight              does its material hold air (every block says; false: leaves, sand, chests, machines with vents or intakes);
 ///                         which faces seal comes from its collision boxes in that state (Blocks.SealedFaces: a plate seals one face)
@@ -55,6 +56,8 @@ public sealed class BlockDefinition
     public bool FacingAway;
     /// <summary>It stands on the block it is clicked onto and points away from it (a thruster, a propeller, a decoupler): 2. 1: the same, but on top of a block as it is looked at (an engine set on the stage under it: its bell down). 0: it only goes by how one looks.</summary>
     public int Mount;
+    /// <summary>What is set on it: the numbers of its state a saved structure remembers ("keeps"; <see cref="Blueprint"/>). "lv*": all that begin so; "#filter": an item.</summary>
+    public string[] Keeps = Array.Empty<string>();
     public string[] ConnectsTo = Array.Empty<string>();
     /// <summary>Texture of each face of the default state, in the mesher's face order: +x (east), -x (west), +y (top), -y (bottom), +z (south), -z (north).</summary>
     public int[] Faces = new int[6];
@@ -146,6 +149,7 @@ public sealed class BlockDefinition
         const string D = "properties.definition.";
         b.Model = Str(e, D + "model", "cube"); b.Attach = Str(e, D + "attach"); b.Rotation = Str(e, D + "rotation", "none");
         b.Behavior = Str(e, D + "behavior");
+        b.Keeps = Get(e, D + "keeps") is { ValueKind: JsonValueKind.Array } kp ? kp.EnumerateArray().Select(q => q.GetString()).ToArray() : Array.Empty<string>();
         b.Mount = Get(e, D + "mount") is { ValueKind: JsonValueKind.String } mt ? mt.GetString() == "out" ? 2 : 1 : 0;
         if (Get(e, D + "connects_to") is { ValueKind: JsonValueKind.Array } ct) b.ConnectsTo = ct.EnumerateArray().Select(t => t.GetString() ?? "").ToArray(); b.KindOf = Str(e, D + "kind_of", null); b.FacingAway = Str(e, D + "placement_facing", "toward_player") == "away";
         if (Get(e, D + "boxes") is { ValueKind: JsonValueKind.Array } boxes) b.Boxes = ParseBoxes(boxes);

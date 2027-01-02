@@ -14,6 +14,7 @@ public class Chunk
     public ushort[] st;        // state words (BlockStates), null while every block of the chunk is in its default state
     public long waitStamp = -1;
     public int mst;            // mesh claim: 0 idle, 1 a worker is meshing it
+    public bool bare;          // made as on the first day, whatever was changed in it (Built)
     public bool relight;       // re-mesh in the background (a neighbour it was waiting for appeared, light near an edit, flowing water)
     public bool urgent;        // a player edit: re-meshed by the workers before anything else (the old mesh stays until the new one is ready)
     public double shownAt;     // when its last mesh from a worker was put in place (ms)

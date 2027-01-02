@@ -10,6 +10,8 @@ public sealed class CraftRecipe
     /// <summary>One of the things it takes: any of these items, so many.</summary>
     public sealed record Need(int[] Any, int Count, string Name);
     public string IdName, Station; public Need[] In; public int Out, Count;
+    /// <summary>A worn tool this mends instead of making one (<see cref="Repair"/>; null: it makes something).</summary>
+    public ItemStack Mends;
     public static CraftRecipe Parse(JsonElement e, ItemRegistry items, string who)
     {
         int Id(string n) => items.Has(n) ? items.Id(n) : throw new InvalidDataException($"{who}: unknown item '{n}'");
@@ -33,7 +35,7 @@ public static class Crafting
     public const int Reach = 4;
     static ItemStack[][] Pockets => new[] { PlayerInventory.Main, PlayerInventory.Hotbar };
     public static int Have(CraftRecipe.Need n) { int c = 0; foreach (var l in Pockets) foreach (var s in l) if (s is { IsEmpty: false } && Array.IndexOf(n.Any, s.Item) >= 0) c += s.Count; return c; }
-    public static bool Can(CraftRecipe r) => r.In.All(n => Have(n) >= n.Count);
+    public static bool Can(CraftRecipe r) => (r.Mends == null || r.Mends is { IsEmpty: false } t && ItemState.Left(t) < ItemState.Most(t.Def) && Pockets.Any(l => Array.IndexOf(l, t) >= 0)) && r.In.All(n => Have(n) >= n.Count);
 
     /// <summary>The station block one opened, and those near enough: planet blocks round the feet, and that one wherever it is.</summary>
     public static HashSet<string> Near(BlockPos? opened)
@@ -50,7 +52,8 @@ public static class Crafting
     {
         why = null; int made = 0; for (; made < times; made++)
         {
-            if (!Can(r)) { if (made == 0) why = "You don't have what it takes"; break; }
+            if (!Can(r)) { if (made == 0) why = r.Mends is { } t && ItemState.Left(t) >= ItemState.Most(t.Def) ? "It is as good as new" : "You don't have what it takes"; break; }
+            if (r.Mends != null) { foreach (var n in r.In) Take(n); ItemState.Mend(r.Mends, Repair.Of(r.Mends.Def).Uses); continue; }
             var before = Pockets.Select(l => l.Select(s => s?.Clone()).ToArray()).ToArray(); foreach (var n in r.In) Take(n);
             if (!PlayerInventory.Add(new ItemStack(r.Out, r.Count))) { var now = Pockets; for (int i = 0; i < now.Length; i++) Array.Copy(before[i], now[i], now[i].Length); why = "Your pockets are full"; break; }
         }
@@ -64,7 +67,7 @@ public static class Crafting
     public static List<CraftRecipe> Find(string typed, HashSet<string> near)
     {
         string q = (typed ?? "").Trim(); bool Hit(string t) => t.Contains(q, StringComparison.OrdinalIgnoreCase);
-        return GameAssets.RecipeReg.Crafts.Where(r => q.Length == 0 || Hit(GameAssets.ItemReg.Get(r.Out).Name) || r.In.Any(n => Hit(n.Name))).Select((r, i) => (r, i)).OrderBy(x => near.Contains(x.r.Station) ? Can(x.r) ? 0 : x.r.In.Any(n => Have(n) > 0) ? 1 : 2 : 3).ThenBy(x => Array.IndexOf(Stations, x.r.Station)).ThenBy(x => x.i).Select(x => x.r).ToList();
+        return Repair.Worn().Concat(GameAssets.RecipeReg.Crafts).Where(r => q.Length == 0 || Hit(GameAssets.ItemReg.Get(r.Out).Name) || r.In.Any(n => Hit(n.Name))).Select((r, i) => (r, i)).OrderBy(x => near.Contains(x.r.Station) ? Can(x.r) ? 0 : x.r.In.Any(n => Have(n) > 0) ? 1 : 2 : 3).ThenBy(x => Array.IndexOf(Stations, x.r.Station)).ThenBy(x => x.i).Select(x => x.r).ToList();
     }
 }
 
@@ -83,5 +86,6 @@ public sealed class StationBehavior : BlockBehavior
 /// <summary>A torch: burns where a fire can, so it is only put down where there is oxygen.</summary>
 public sealed class TorchBehavior : BlockBehavior
 {
+    public override void OnPlace(BlockPos p, int id) => FuelFire.Spark(p);
     public override bool CanPlaceAt(BlockPos p, int id, out string why) { why = null; if (Atmosphere.CanBurn(p)) return true; why = "A torch does not burn here: there is no oxygen"; return false; }
 }

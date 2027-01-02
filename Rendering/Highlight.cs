@@ -59,7 +59,7 @@ public static class Highlight
 
     internal static void DrawHighlight()
     {
-        DrawMarks(); Refresh(); if (Sheets.Aimed(out var spot, out int held)) DrawBox(Sheets.Corners(spot, Math.Max(.06, Sheets.Thick(held))), .45f, .85f, 1f, .4f, 1.0); // (a plate in the hand: where it goes)
+        DrawMarks(); Hologram.Draw(); Refresh(); if (Sheets.Aimed(out var spot, out int held)) DrawBox(Sheets.Corners(spot, Math.Max(.06, Sheets.Thick(held))), .45f, .85f, 1f, .4f, 1.0); // (a plate in the hand: where it goes)
         if (VT != null) { DrawBox(VT, 1f, 1f, 1f, .16f, 1.012); return; }
         if (TG == null) return;
         double cx = 0, cy = 0, cz = 0; var sb = BlockBox.Bounds(Sheets.Is(TG.id) ? CollisionOf(TG.id, TG.state) : SelectionOf(TG.id, TG.state)); // outline the selection boxes (their bounding box)

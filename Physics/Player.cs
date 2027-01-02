@@ -96,7 +96,9 @@ public static class PlayerPhysics
         double sp = P.fly ? FLYS * (ctrl ? 3 : 1) : sneak ? 1.8 : (ctrl || sprint) && fw > 0 ? 5.8 : 4.3;
         if (P.wet && !P.fly) sp *= .55;
         double k = P.fly ? 8 : P.gnd ? 14 : P.wet ? 4 : 2.5, a = 1 - Math.Exp(-k * dt); V3 vh = Pj(P.vh);
-        if (!P.fly && !P.gnd && !P.wet && vh.Len > sp + .5)
+        V3 reach = default; bool held = !P.fly && Ladders.At(P.p, g, out reach, !P.gnd && P.vu > 0) && Ladders.Holds(P.gnd, w, reach, jump, sneak);
+        if (held) vh += (w * (sp * .5) - vh) * (1 - Math.Exp(-14 * dt)); // (on a ladder the hands hold: no gliding off, a step to the side is a slow one)
+        else if (!P.fly && !P.gnd && !P.wet && vh.Len > sp + .5)
         {   // in the air faster than walking (off a moving vessel, a fall's sideways speed): it keeps its speed, slowed by the air's drag (a body
             // falls at most 55 m/s: g / 55^2 times v^2, as thin as the air), the keys steering it a little
             double kd = RealG / (55 * 55) * VesselPhysics.DensityAt(P.p) / Atmosphere.StdDensity, hs = vh.Len;
@@ -104,6 +106,7 @@ public static class PlayerPhysics
         }
         else vh = vh + (w * sp - vh) * a;
         if (P.fly) P.vu += (((jump ? 1 : 0) - (sneak ? 1 : 0)) * FLYS * (ctrl ? 2 : 1) - P.vu) * (1 - Math.Exp(-8 * dt));
+        else if (held) P.vu = jump || M.Dot(w, reach) > Ladders.Push ? Riding.ClimbSpeed : sneak ? -Riding.ClimbSpeed : 0;
         else if (P.wet)
         {
             P.vu -= 7 * gs * dt; if (jump) P.vu += 24 * dt; P.vu *= Math.Exp(-2.2 * dt); P.vu = Math.Max(-5, Math.Min(5, P.vu));
@@ -115,7 +118,7 @@ public static class PlayerPhysics
             P.vu -= Math.Max(RealG * gs, SuitHold) * dt;
         }
         else { P.vu = Math.Max(-Fastest(P.p), P.vu - Gravity * gs * dt); if (jump && P.gnd) P.vu = JumpSpeed; }
-        if (!P.fly && !P.wet && Geysers.Any && Geysers.Push(P.p + g * .9, vh + g * P.vu, .7, .3, out _) is { Len2: > 0 } jet)
+        if (!P.fly && !P.wet && !held && Geysers.Any && Geysers.Push(P.p + g * .9, vh + g * P.vu, .7, .3, out _) is { Len2: > 0 } jet)
         {   // in a geyser's jet: thrown up with it, where there is no air into free flight
             V3 dv = jet * (dt / Geysers.Body); double up = M.Dot(dv, g); vh += dv - g * up; P.vu += up; if (P.vu > 2.5 && VesselPhysics.DensityAt(P.p) < SpaceAir) { StartSpace(vh + g * P.vu); if (P.space) return; }
         }
