@@ -53892,6 +53892,10 @@
           }
         },
         "instance_state": {
+          "join": {
+            "type": "number",
+            "default": 0
+          },
           "show": {
             "type": "number",
             "default": 1

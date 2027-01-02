@@ -465,7 +465,7 @@ public static class VesselPhysics
         for (int i = 0; i < 400 && dt > 1e-9; i++)
         {
             double most = Math.Min(Math.Min(Math.Min(LaunchAutopilot.MaxDt, OrbitAutopilot.MaxDt), Math.Min(LandingAutopilot.MaxDt, DockAutopilot.MaxDt)), Math.Min(Math.Min(MoonPilot.MaxDt, Math.Min(AirlessPilot.MaxDt, Math.Min(CapsuleReturn.MaxDt, Math.Min(BurnPlan.MaxDt, Math.Min(PlacePilot.MaxDt, Pointing.MaxDt))))), Travel.MaxDt));
-            if (most > LongestTick) { VesselContacts.Find(Math.Min(dt, most)); if (VesselContacts.Any || Vessels.All.Any(v => v.Count > 0 && !v.Asleep && !(CanCoast(v) && Clear(v)))) most = LongestTick; } // (one that may meet another, turns, or comes down into the air or onto the ground: stepped)
+            if (most > LongestTick) { VesselContacts.Find(Math.Min(dt, most)); if (VesselContacts.Any || Vessels.All.Any(v => v.Count > 0 && !v.Asleep && v.Carrier == null && !(CanCoast(v) && Clear(v)))) most = LongestTick; } // (one that may meet another, turns, or comes down into the air or onto the ground: stepped)
             double t = dt / Math.Ceiling(dt / Math.Min(dt, most)); BurnPlan.Near = false; TickOnce(t); dt -= t; if (Travel.Due || BurnPlan.Near || TimeWarp.Come) return;
         }
     }
@@ -518,6 +518,7 @@ public static class VesselPhysics
             WeighTanks(v); // (every vessel: a ring station's halves step through their bearing, and one asleep doesn't step at all)
             if (prof) what += $"refresh {Ms(tp):0.0} ";
             if (Bearings.Of(v) is { } br) { if (br.Spine == v) { br.Ring.RefreshContents(MassSlice); Bearings.Step(br, dt); } if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}bearing {Ms(tp):0.0} ms"); continue; } // a ring and its spine move as one (Bearings)
+            if (v.Carrier != null) { v.Rail = null; continue; } // (still being built: it goes along, below)
             if (v.Rock != null) { v.Vel = v.AngVel = v.Accel = v.AngAcc = new V3(); continue; } /* (a loose moon stays where it is) */ if (v.Asleep && !Wakes(v)) { Buoyancy.Keep(v); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) asleep {Ms(tp):0.0} ms"); continue; }
             v.Asleep = false;
             if (CanCoast(v)) { Coast(v, dt); if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) coast {Ms(tp):0.0} ms"); continue; }
@@ -525,7 +526,7 @@ public static class VesselPhysics
             for (int i = 0; i < n && !v.Asleep && Vessels.All.Contains(v); i++) StepOnce(v, h);
             if (prof) Console.WriteLine($"  TICKPROF {v.Name} ({v.Count}) {what}{n} steps {Ms(tp):0.0} ms");
         }
-        BurnPlan.After(dt); Pointing.After(); VesselContacts.FireStruck(); tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
+        BuilderBehavior.Carry(); BurnPlan.After(dt); Pointing.After(); VesselContacts.FireStruck(); tp = T(); VesselDocking.Tick(dt); if (prof) Console.WriteLine($"  TICKPROF docking.tick {Ms(tp):0.0} ms");
     }
 
     /// <summary>Does it want to move (an engine burning, its RCS, a propeller, rotor or wheel motor with the throttle open): it wakes.</summary>

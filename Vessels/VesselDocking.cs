@@ -72,7 +72,7 @@ public static class VesselDocking
     {
         if (Vessels.All.Count < 2 || dt <= 0) { held.Clear(); return; }
         var seen = new HashSet<(int, int, long, long)>();
-        var list = Vessels.All.Where(v => VesselPhysics.Get(v).Ports.Count > 0).ToList();
+        var list = Vessels.All.Where(v => v.Build == null && VesselPhysics.Get(v).Ports.Count > 0).ToList();
         for (int i = 0; i < list.Count; i++)
             for (int j = i + 1; j < list.Count; j++)
             {

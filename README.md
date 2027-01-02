@@ -174,12 +174,16 @@ A building or a vessel can be saved and built again, in any world: one file each
 - **What one sees**: the structure as blue light with a bright line going up through it (red: something is in the way), drones over the place they work, each with a beam to the block that grows under it. The outline is there all the time, or only with the page open (`show`); what one picks in a builder's list is shown at once.
 - **Aboard a vessel** (landed, flying, in an orbit) both work too. The scanner saves the part of the ship in its box (`Blueprint.Part`), cells of the ship's straight grid, its round skin not. The builder builds onto its own ship: what it builds is part of
   that ship from the first block on. It takes its parts from every chest aboard and its power from the ship's network, starts where the structure touches the ship and grows outward (`BuilderBehavior.Reach`), so it holds together at every moment. Left out, and shown
-  red: what has no room (the ground, a hull's skin: `VesselEditing.Room`), what can't be on a vessel, and what would touch nothing with a whole face (the edges of a house's roof). A vessel with a round hull is only built on the ground. Scanner and
+  red: what has no room (the ground, a hull's skin: `VesselEditing.Room`), what can't be on a vessel, and what would touch nothing with a whole face (the edges of a house's roof). Scanner and
   builder always stand upright in the ship's grid. Outline and drones are kept in the ship's frame.
-- Not in it: a shipyard (a new vessel built beside a station), two vessels joined (a train, both halves of a ring station: each is saved by itself).
+- **Shipyard**: a whole vessel (round hulls too) a builder aboard builds beside its ship as one of its own; one without a round hull can become part of the ship instead (`join`). Until it is done it goes where the ship goes, however that flies and turns
+  (`Vessel.Carrier`, `BuilderBehavior.Carry` after each physics tick), is not stepped, touches nothing and docks with nothing; then it is let go as fast as the ship. Its builder broken off, what there is flies on by itself. It goes through saving.
+- **The files** (`Blueprint.Write`): gzip; a head (name, kind, size, mass) the list reads alone, the blocks by name with place and state, what is set on machines, wires, and of a vessel its hull, engine groups and docked parts. Buildings and vessels have the same
+  kind of file, no world holds any of it: it can be copied to another computer.
+- Not in it: two vessels joined (a train, both halves of a ring station: each is saved by itself).
 - `Built.Is` also mended an old fault: after a world was opened again nothing in it counted as built, so a rocket begun in an earlier session could not be assembled.
 
-Tests: StructureTest, StructureVesselTest, ReadyStructuresTest, StructureAboardTest. Looking at it in a bench: CP_PLAY `structure=site`, `structure=build,Name,drones`, `structure=page,scanner` (Diagnostics/PlayStructures.cs).
+Tests: StructureTest, StructureVesselTest, ReadyStructuresTest, StructureAboardTest, ShipyardTest. Looking at it in a bench: CP_PLAY `structure=site`, `structure=build,Name,drones`, `structure=page,scanner` (Diagnostics/PlayStructures.cs).
 
 **Mending tools** (Items/Repair.cs): where a tool is made (out of a machine: at the anvil), with the thing most of it is made of; each piece gives back its share of the uses. Worn tools stand first in the list of what can be made.
 

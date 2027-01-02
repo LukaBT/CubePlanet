@@ -8,16 +8,19 @@ namespace CubePlanet;
 /// what is there already is not built twice: so it also mends a building that lost some blocks.
 /// <para>A building goes into the ground's grid; a vessel becomes a vessel from its first block on, held still till it is whole (<see cref="Vessel.Build"/>). Tanks, chests and batteries are empty.</para>
 /// <para><b>Aboard a vessel</b> it builds onto that vessel, landed, flying or in an orbit: what it builds becomes part of it. It grows out from where it touches the ship, so that it holds together at every moment; what would touch nowhere is not built. Its parts
-/// come out of every chest aboard, its power out of the ship's network; blocks that can't be on a vessel are left out.</para>
-/// Numbers of its state: "build" (on), "next", "done", "turn" (quarters), "far", "side", "up" (blocks), "drones", "free", "vessel" (the one it is at), "show" (what it is to build is seen in the world all the time, not only with its page open); its text: the structure's name.
+/// come out of every chest aboard, its power out of the ship's network; blocks that can't be on a vessel are left out. A whole vessel it builds beside its ship, as one of its own (a shipyard): held where it is against that ship, wherever it flies and however it
+/// turns, and let go when it is done; or, when it has no round hull, as part of the ship if one likes ("join").</para>
+/// Numbers of its state: "build" (on), "next", "done", "turn" (quarters), "far", "side", "up" (blocks), "drones", "free", "vessel" (the one it is at), "join" (aboard: a whole vessel becomes part of the ship), "show" (what it is to build is seen in the world all the time, not only with its page open); its text: the structure's name.
 /// </summary>
 public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
 {
     public static readonly int[] DroneSteps = { 1, 2, 4, 8, 16 }; public const int Farthest = 100;
     /// <summary>The vessel it stands on and builds onto (null: it stands on the ground).</summary>
     internal static Vessel Host(BlockEntity e) => e.Pos.Vessel;
-    /// <summary>It builds a vessel of its own beside it (on the ground), not blocks into the grid it stands in.</summary>
-    static bool Apart(BlockEntity e, Blueprint b) => b.Ship && e.Pos.V == 0;
+    /// <summary>It builds a vessel of its own beside it, not blocks into the grid it stands in.</summary>
+    internal static bool Apart(BlockEntity e, Blueprint b) => b.Ship && (e.Pos.V == 0 || Round(b) || e.Num("join") < .5);
+    /// <summary>A round hull: its skin lies on a grid of its own, and a vessel has only one such.</summary>
+    internal static bool Round(Blueprint b) => b.Extra?["ring"] is System.Text.Json.Nodes.JsonObject;
     /// <summary>What a drone takes at work (kW), and how long it needs for a block so heavy (s).</summary>
     public const double DroneKw = 40; public static double Secs(double kg) => .6 + Math.Min(kg, 30000) / 3000;
     public static double DronePower => EnergyRules.Kw(DroneKw);
@@ -37,7 +40,10 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     /// <summary>Where a structure's cells lie: in the ground's grid, or in a vessel's that stands there.</summary>
     internal sealed class Site
     {
-        public Blueprint B; public BlockPos Mid; public int Turn, Mx, My, Mz, Ox, Oz; public Vessel Ghost;
+        public Blueprint B; public BlockPos Mid; public int Turn, Mx, My, Mz, Ox, Oz;
+        /// <summary>A vessel of its own: where it stands, or will (without its blocks). Beside a ship it goes along with that one.</summary>
+        public Vessel Ghost { get { if (Host is { } h && !(h.Pos.Equals(wasPos) && h.Ex.Equals(wasX) && h.Ey.Equals(wasY))) { (wasPos, wasX, wasY) = (h.Pos, h.Ex, h.Ey); ghost.Pos = h.ToWorld(lp); ghost.Ex = h.DirToWorld(lx); ghost.Ey = h.DirToWorld(ly); ghost.Ez = h.DirToWorld(lz); } return ghost; } set => ghost = value; } Vessel ghost; public Vessel Host; V3 wasPos, wasX, wasY, lp, lx, ly, lz;
+        public Site Beside(Vessel h) { if (h == null) return this; Host = h; lp = h.ToLocal(ghost.Pos); lx = h.DirToLocal(ghost.Ex); ly = h.DirToLocal(ghost.Ey); lz = h.DirToLocal(ghost.Ez); (wasPos, wasX, wasY) = (h.Pos, h.Ex, h.Ey); return this; }
         /// <summary>A cell of it in the ground (false: over the edge of the grid).</summary>
         public bool Ground(Blueprint.Cell c, out BlockPos p) { var (x, z) = Blueprint.Turned(Turn, c.X - B.X0, c.Z - B.Z0); return Mid.TryOffset(Mx + x + Ox, My + c.Y - B.Y0, Mz + z + Oz, out p) && p.V == Mid.V && p.B == Mid.B && p.F == Mid.F; }
         /// <summary>A place in a cell of it (0..1 each way, in the cell as it stands there).</summary>
@@ -52,15 +58,21 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
         {   // its near side so many blocks in front, its middle before the builder; after the turn its corner is at 0 again
             int One(int f, int r, int n) => f > 0 ? 2 + k.far : f < 0 ? -1 - k.far - n : -(n / 2) + r * k.side; return new Site { B = b, Mid = e.Pos, Turn = k.turn, Mx = One(fx, rx, w), Mz = One(fz, rz, l), My = k.up, Ox = k.turn is 1 or 2 ? w - 1 : 0, Oz = k.turn is 2 or 3 ? l - 1 : 0 };
         }
-        var (ax, up, az) = e.Pos.Axes(); V3 ey = M.Nrm(up), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = M.Cross(ex, ey), fw = ex * fx + ez * fz, rt = ex * rx + ez * rz; double along = fx != 0 ? w : l; V3 at = e.Pos.Center + fw * (1.7 + k.far + along / 2) + rt * k.side; at = M.Nrm(at) * (e.Pos.Center.Len - .5 + k.up + .02);
-        var g = new Vessel { Name = b.Name }; if (b.Extra != null) VesselSave.LoadRing(g, b.Extra); (g.Ex, g.Ez) = (k.turn & 3) switch { 1 => (ez, -ex), 2 => (-ex, -ez), 3 => (-ez, ex), _ => (ex, ez) }; g.Ey = ey; g.Pos = at - (g.Ex * (b.X0 + b.W / 2.0) + g.Ey * b.Y0 + g.Ez * (b.Z0 + b.L / 2.0)); return new Site { B = b, Mid = e.Pos, Turn = k.turn, Ghost = g };
+        var (ax, up, az) = e.Pos.Axes(); V3 ey = M.Nrm(up), ex = M.Nrm(ax - ey * M.Dot(ax, ey)), ez = M.Cross(ex, ey), fw = ex * fx + ez * fz, rt = ex * rx + ez * rz; double along = fx != 0 ? w : l; V3 at = e.Pos.Center + fw * (1.7 + k.far + along / 2) + rt * k.side; at = e.Pos.V != 0 ? at + ey * (k.up - .48) : M.Nrm(at) * (e.Pos.Center.Len - .5 + k.up + .02);
+        var g = new Vessel { Name = b.Name }; if (b.Extra != null) VesselSave.LoadRing(g, b.Extra); (g.Ex, g.Ez) = (k.turn & 3) switch { 1 => (ez, -ex), 2 => (-ex, -ez), 3 => (-ez, ex), _ => (ex, ez) }; g.Ey = ey; g.Pos = at - (g.Ex * (b.X0 + b.W / 2.0) + g.Ey * b.Y0 + g.Ez * (b.Z0 + b.L / 2.0)); return new Site { B = b, Mid = e.Pos, Turn = k.turn, Ghost = g }.Beside(Host(e));
     }
     static (int, int, int, int) KeyOf(BlockEntity e) => ((int)e.Num("turn") & 3, (int)e.Num("far"), (int)e.Num("side"), (int)e.Num("up"));
     /// <summary>What it is set to, looked up again when something of it changed.</summary>
     internal static Job Of(BlockEntity e)
     {
-        var j = jobs.GetOrCreateValue(e); string n = e.Text; var k = KeyOf(e); if (j.Name == n && j.Key == k && j.At == e.Pos.Key + e.Pos.State && (j.B != null || n.Length == 0 || Environment.TickCount64 < j.Look)) return j; j.Name = n; j.Key = k; j.At = e.Pos.Key + e.Pos.State; j.Order = null; j.Look = Environment.TickCount64 + 3000; j.Drones.Clear(); j.Busy.Clear(); j.Why = null; j.B = n.Length > 0 ? Blueprint.Whole(n) : null; j.On = null; j.Ver++; j.Any = false;
-        if (n.Length > 0 && j.B == null) j.Why = $"THERE IS NO STRUCTURE {n.ToUpperInvariant()} ANY MORE"; if (j.B == null) return j; j.On = Put(e, j.B, k); j.There = new bool[j.B.Pieces.Count]; j.Shut = new bool[j.B.Pieces.Count]; if (e.Pos.V != 0 && j.B.Extra?["ring"] is System.Text.Json.Nodes.JsonObject) j.Why = "ITS ROUND HULL CAN ONLY BE BUILT AS A SHIP OF ITS OWN, BY A BUILDER ON THE GROUND"; if (e.Pos.V == 0 && !j.B.Ship) foreach (var c in j.B.Cells) if (!j.On.Ground(c, out _)) { j.Why = "TOO NEAR THE EDGE OF THE PLANET'S GRID: BUILD IT SOMEWHERE ELSE"; break; } Survey(e, j); return j;
+        var j = jobs.GetOrCreateValue(e); string n = e.Text; var k = KeyOf(e); if (j.Name == n && j.Key == k && j.At == Spot(e) && (j.B != null || n.Length == 0 || Environment.TickCount64 < j.Look)) return j; j.Name = n; j.Key = k; j.At = Spot(e); j.Order = null; j.Look = Environment.TickCount64 + 3000; j.Drones.Clear(); j.Busy.Clear(); j.Why = null; j.B = n.Length > 0 ? Blueprint.Whole(n) : null; j.On = null; j.Ver++; j.Any = false;
+        if (n.Length > 0 && j.B == null) j.Why = $"THERE IS NO STRUCTURE {n.ToUpperInvariant()} ANY MORE"; if (j.B == null) return j; j.On = Put(e, j.B, k); j.There = new bool[j.B.Pieces.Count]; j.Shut = new bool[j.B.Pieces.Count]; if (e.Pos.V == 0 && !j.B.Ship) foreach (var c in j.B.Cells) if (!j.On.Ground(c, out _)) { j.Why = "TOO NEAR THE EDGE OF THE PLANET'S GRID: BUILD IT SOMEWHERE ELSE"; break; } Survey(e, j); return j;
+    }
+    static long Spot(BlockEntity e) => e.Pos.Key + e.Pos.State + (e.Num("join") > .5 ? 1 << 20 : 0);
+    /// <summary>After each step of the ships: those still being built aboard another go where it goes, as fast and turning as it does.</summary>
+    internal static void Carry()
+    {
+        foreach (var v in Vessels.All) if (v.Carrier is { } h) { var e = v.Build; if (Of(e).On?.Ghost is not { } g || ShipOf(e) != v) { v.Build = null; continue; } (v.Pos, v.Ex, v.Ey, v.Ez) = (g.Pos, g.Ex, g.Ey, g.Ez); v.Vel = Vessels.PointVel(h, v.ToWorld(v.CoM)); v.AngVel = h.AngVel; v.Accel = h.Accel; v.AngAcc = h.AngAcc; v.Rail = null; v.SleepT = 0; v.Flies = !h.Asleep; }
     }
     /// <summary>Its vessel, from the first block on.</summary>
     internal static Vessel ShipOf(BlockEntity e) => e.Num("vessel") > 0 ? Vessels.ById((int)e.Num("vessel")) : null;
@@ -82,7 +94,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     /// <summary>All of it looked through: what stands, what is in the way, what it lacks.</summary>
     static void Survey(BlockEntity e, Job j)
     {
-        j.Shown = Environment.TickCount64; j.Built = j.Blocked = j.Away = j.Loose = j.Banned = 0; for (int i = 0; i < j.B.Pieces.Count; i++) { var s = See(e, j, j.B.Pieces[i]); j.There[i] = s == Look.There; j.Shut[i] = s == Look.Shut; if (j.There[i]) j.Built++; else if (j.Shut[i]) j.Blocked++; else if (s == Look.Far) j.Away++; } if (e.Pos.V != 0) Reach(e, j); j.Ver++; Wants(e, j);
+        j.Shown = Environment.TickCount64; j.Built = j.Blocked = j.Away = j.Loose = j.Banned = 0; for (int i = 0; i < j.B.Pieces.Count; i++) { var s = See(e, j, j.B.Pieces[i]); j.There[i] = s == Look.There; j.Shut[i] = s == Look.Shut; if (j.There[i]) j.Built++; else if (j.Shut[i]) j.Blocked++; else if (s == Look.Far) j.Away++; } if (e.Pos.V != 0 && !Apart(e, j.B)) Reach(e, j); j.Ver++; Wants(e, j);
     }
     static readonly (int x, int y, int z)[] Six = { (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1) };
     /// <summary>Does a piece touch what stands of the ship?</summary>
@@ -136,14 +148,14 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     public override bool OnUse(BlockPos p, int id, int state) { BlockStates.EntityOrNew(p, id); UI.OpenStructures(p); return true; }
     public override void OnBreak(BlockPos p, int id, int state) { if (BlockStates.Entity(p) is { } e) LetGo(e); }
     /// <summary>It has no more to do with the vessel it was at: as far as it is built, it is one.</summary>
-    static void LetGo(BlockEntity e) { if (ShipOf(e) is { } v && v.Build == e) { v.Build = null; v.Home = false; } e.SetNum("vessel", 0); }
+    static void LetGo(BlockEntity e) { if (ShipOf(e) is { } v && v.Build == e) { bool flies = v.Carrier is { Asleep: false }; v.Build = null; v.Home = false; if (flies) v.Asleep = false; } e.SetNum("vessel", 0); }
     /// <summary>Another structure to build (null: none).</summary>
     public static void Choose(BlockEntity e, string name) { if (e.Text == (name ?? "")) return; LetGo(e); e.Text = name ?? ""; foreach (string k in new[] { "build", "next", "done", "placed" }) e.SetNum(k, 0); }
     /// <summary>It begins, or goes on; what is in the way of that (null: nothing).</summary>
     public static string Start(BlockEntity e)
     {
         var j = Of(e); if (j.B == null) return j.Why ?? "CHOOSE A STRUCTURE FIRST"; if (j.Why != null) return j.Why; if (e.Num("vessel") > 0 && (ShipOf(e) is not { } v || v.Build != e && v.Build != null || e.Num("done") > 0)) e.SetNum("vessel", 0); Survey(e, j); if (j.Built == j.B.Pieces.Count) return "IT STANDS THERE ALREADY, WHOLE";
-        if (e.Pos.V != 0 && j.Blocked == j.B.Pieces.Count - j.Built) return j.Loose > 0 ? "IT TOUCHES THE SHIP NOWHERE: MOVE IT AGAINST IT" : "THERE IS NO ROOM FOR IT"; if (Apart(e, j.B) && ShipOf(e) == null && j.Blocked > 0) return $"{j.Blocked} OF ITS BLOCKS HAVE NO ROOM THERE: MOVE IT OR CLEAR THE PLACE"; if (j.Blocked == j.B.Pieces.Count - j.Built) return "THERE IS NO ROOM FOR IT"; e.SetNum("build", 1); e.SetNum("next", 0); e.SetNum("done", 0); j.Any = false; j.Idle = 0; return null;
+        if (e.Pos.V != 0 && !Apart(e, j.B) && j.Blocked == j.B.Pieces.Count - j.Built) return j.Loose > 0 ? "IT TOUCHES THE SHIP NOWHERE: MOVE IT AGAINST IT" : "THERE IS NO ROOM FOR IT"; if (Apart(e, j.B) && ShipOf(e) == null && j.Blocked > 0) return $"{j.Blocked} OF ITS BLOCKS HAVE NO ROOM THERE: MOVE IT OR CLEAR THE PLACE"; if (j.Blocked == j.B.Pieces.Count - j.Built) return "THERE IS NO ROOM FOR IT"; e.SetNum("build", 1); e.SetNum("next", 0); e.SetNum("done", 0); j.Any = false; j.Idle = 0; return null;
     }
     public static void Stop(BlockEntity e) { e.SetNum("build", 0); var j = Of(e); j.Drones.ForEach(d => d.Piece = -1); j.Busy.Clear(); }
     /// <summary>Drones of it that are out.</summary>
@@ -172,7 +184,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     /// <summary>The next piece for a drone: in turn, past what stands, has no room or lacks its part.</summary>
     static void Next(BlockEntity e, Job j, Drone d, bool free, ref Dictionary<int, int> has)
     {
-        int at = (int)e.Num("next"); bool aboard = e.Pos.V != 0; for (int look = 0; at < j.B.Pieces.Count && look < 3000; at++, look++)
+        int at = (int)e.Num("next"); bool aboard = e.Pos.V != 0 && !Apart(e, j.B); for (int look = 0; at < j.B.Pieces.Count && look < 3000; at++, look++)
         {
             int n = j.Order != null && at < j.Order.Length ? j.Order[at] : at; if (j.There[n] || j.Busy.Contains(n)) continue; var p = j.B.Pieces[n]; if (See(e, j, p) is var s && s != Look.Free) { if (s == Look.There) { j.There[n] = true; j.Built++; j.Ver++; } else if (s == Look.Shut && !j.Shut[n]) { j.Shut[n] = true; j.Ver++; } continue; } if (aboard && !Holds(j, p)) continue; /* (what it hangs on is not there yet: the next time round) */ if (j.Shut[n]) { j.Shut[n] = false; j.Ver++; }
             if (!free) { has ??= Has(e); int i0 = p.Item, used = j.Busy.Count(b => j.B.Pieces[b].Item == i0); if (has.GetValueOrDefault(i0) <= used || p.More > 0 && has.GetValueOrDefault(p.More) <= 0) continue; } d.Piece = n; d.Done = 0; d.Takes = Secs(p.Mass); d.Out = true; j.Busy.Add(n); at++; break;
@@ -193,7 +205,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
         {
             var v = ShipOf(e); if (v == null) { var g = j.On.Ghost; v = new Vessel { Name = Named(b.Name), Ex = g.Ex, Ey = g.Ey, Ez = g.Ez, Pos = g.Pos, Build = e, Home = false }; if (b.Extra != null) { VesselSave.LoadRing(v, b.Extra); VesselSave.LoadParts(v, b.Extra); v.Sas = (bool?)b.Extra["sas"] ?? true; v.BoostersFall = (bool?)b.Extra["boosters_fall"] ?? false; v.BoostersFeed = (bool?)b.Extra["boosters_feed"] ?? false; } } bool first = v.Count == 0;
             foreach (int i in p.Cells) { var c = b.Cells[i]; v.Set(c.X, c.Y, c.Z, c.Id, c.St, d.State.Entity.Count > 0 && d.Parts.Length == 0 ? Empty(new BlockEntity(default, id, d.State)) : null); } if (me && (P.ride == v ? Riding.Col(v, P.lp) : Pcol(P.p, HW))) { foreach (int i in p.Cells) { var c = b.Cells[i]; v.Set(c.X, c.Y, c.Z, 0); } return false; }
-            if (first) { Vessels.Add(v); e.SetNum("vessel", v.Id); } var c0 = b.Cells[p.Cells[0]]; main = v.At(c0.X, c0.Y, c0.Z);
+            if (first) { Vessels.Add(v); e.SetNum("vessel", v.Id); if (host != null) { v.Vel = Vessels.PointVel(host, mid); v.AngVel = host.AngVel; v.Flies = !host.Asleep; } } var c0 = b.Cells[p.Cells[0]]; main = v.At(c0.X, c0.Y, c0.Z);
         }
         else
         {
@@ -211,7 +223,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     {
         var b = j.B; string left = j.Blocked > 0 ? $", {j.Blocked} blocks left out ({LeftOut(j).ToLowerInvariant()})" : ""; if (Apart(e, b))
         {
-            if (ShipOf(e) is not { } v) return; BlockPos At(int i) => v.At(b.Cells[i].X, b.Cells[i].Y, b.Cells[i].Z); foreach (var (x, y) in b.Wires) Join(At(x), At(y)); v.Build = null; v.Home = false; v.RecomputeBounds(); VesselEditing.Reconnect(v); EnergyNet.Changed(); v.Asleep = false; v.SleepT = 0; e.SetNum("vessel", 0); UI.Note($"{v.Name} is built: {b.Blocks:N0} blocks, {Mass.Text(v.Mass)}{left}. Its tanks, chests and batteries are empty", 7);
+            if (ShipOf(e) is not { } v) return; BlockPos At(int i) => v.At(b.Cells[i].X, b.Cells[i].Y, b.Cells[i].Z); foreach (var (x, y) in b.Wires) Join(At(x), At(y)); v.Build = null; v.Home = false; v.RecomputeBounds(); VesselEditing.Reconnect(v); EnergyNet.Changed(); v.Asleep = false; v.SleepT = 0; e.SetNum("vessel", 0); UI.Note($"{v.Name} is built: {b.Blocks:N0} blocks, {Mass.Text(v.Mass)}{left}. Its tanks, chests and batteries are empty{(Host(e) is { } yard ? $". {yard.Name} has let go of it" : "")}", 7);
         }
         else
         {
@@ -226,7 +238,7 @@ public sealed class BuilderBehavior : BlockBehavior, IEnergyMachine
     /// <summary>What can't be built, and why.</summary>
     static string LeftOut(Job j) { int shut = j.Blocked - j.Loose - j.Banned; return string.Join(", ", new[] { (shut, "BLOCKS HAVE NO ROOM"), (j.Banned, "CAN'T BE ON A VESSEL"), (j.Loose, "WOULD HANG ON NOTHING") }.Where(q => q.Item1 > 0).Select(q => $"{q.Item1:N0} {q.Item2}")); }
     /// <summary>The vessel it built stands there still.</summary>
-    internal static bool Stands(BlockEntity e, Job j) => j.B is { Ship: true } && e.Pos.V == 0 && e.Num("done") > .5 && e.Num("build") < .5 && j.Blocked > 0;
+    internal static bool Stands(BlockEntity e, Job j) => j.B is { Ship: true } && Apart(e, j.B) && e.Num("done") > .5 && e.Num("build") < .5 && j.Blocked > 0;
     public static string State(BlockEntity e)
     {
         var j = Of(e); if (j.Why != null) return j.Why; if (j.B == null) return "CHOOSE A STRUCTURE"; int all = j.B.Pieces.Count; string so = $"{j.Built:N0} OF {all:N0} BLOCKS"; if (e.Num("build") > .5) return j.Idle > 0 && j.Short.Count > 0 ? $"{so}. IT WAITS FOR PARTS" : j.Idle > 0 && j.Away > 0 ? $"{so}. THE REST IS TOO FAR AWAY FROM YOU" : j.Share < .01 ? $"{so}. NO POWER: IT WANTS {Units.P(Crew(e) * DronePower)}" : $"BUILDING, {so}{(j.Share < .95 ? $", {j.Share * 100:0} % OF ITS POWER" : "")}";

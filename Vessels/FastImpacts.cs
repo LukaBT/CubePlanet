@@ -45,7 +45,7 @@ public static class FastImpacts
         if (pairs.Count > 0) foreach (var (a, b) in pairs.ToList())
             if (Fast(a, b) && Vessels.All.Contains(a) && Vessels.All.Contains(b)) any |= a.Count <= b.Count ? Collide(a, b, dt) : Collide(b, a, dt);
         if (!VesselPhysics.NoContacts) foreach (var v in Vessels.All.ToList())
-            if (!v.Asleep && v.Vel.Len2 > From * From && Vessels.All.Contains(v) && LowPath(v, dt)) any |= Collide(v, null, dt);
+            if (!v.Asleep && v.Carrier == null && v.Vel.Len2 > From * From && Vessels.All.Contains(v) && LowPath(v, dt)) any |= Collide(v, null, dt);
         return any;
     }
     /// <summary>Does the ground come into what v sweeps in dt?</summary>

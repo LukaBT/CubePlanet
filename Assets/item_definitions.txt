@@ -10591,7 +10591,7 @@
             "namespace": "base",
             "id_name": "structure_builder"
           },
-          "about": "Builds a saved building or vessel again, block by block: its drones make the blocks out of what is in the chests that touch it. On a ship or a station it builds onto that, out of all chests aboard. It needs power."
+          "about": "Builds a saved building or vessel again, block by block: its drones make the blocks out of what is in the chests that touch it. On a ship or a station it builds onto that, or a new ship beside it, out of all chests aboard. It needs power."
         },
         "instance_state": {}
       }

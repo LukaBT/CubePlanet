@@ -35,7 +35,7 @@ public static class VesselContacts
         for (int i = 0; i < all.Count; i++)
             for (int j = i + 1; j < all.Count; j++)
             {
-                Vessel a = all[i], b = all[j]; if (a.Count == 0 || b.Count == 0 || a.Asleep && b.Asleep) continue;
+                Vessel a = all[i], b = all[j]; if (a.Count == 0 || b.Count == 0 || a.Asleep && b.Asleep || a.Carrier != null || b.Carrier != null) continue; // (one still being built goes with its builder's ship)
                 var ba = Bearings.All.Count > 0 ? Bearings.Of(a) : null; if (ba != null && ba == Bearings.Of(b)) continue; // one station's halves
                 if (Joints.Any && Joints.Joined(a, b)) continue; // (joined: their joint holds them)
                 double ra = a.BoundsRadius, rb = b.BoundsRadius, close = (a.Vel - b.Vel).Len + a.AngVel.Len * ra + b.AngVel.Len * rb;

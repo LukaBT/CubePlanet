@@ -96,6 +96,7 @@ public static class Joints
         }
         foreach (var v in Vessels.All.ToList())
         {
+            if (v.Build != null) continue; // (not whole yet)
             if (v.Count == 0 || !Vessels.All.Contains(v)) continue;
             var box = pivotsSeen.GetOrCreateValue(v); if (box.Value == v.Ver + 1) continue; box.Value = v.Ver + 1; // (once for each shape it has)
             foreach (var pc in VesselPhysics.Get(v).Pivots.ToList()) if (Vessels.All.Contains(v)) Engage(v, pc.x, pc.y, pc.z, pc.n);

@@ -53,11 +53,15 @@ public sealed class Vessel
     /// staging, splitting.</summary>
     /// <summary>Held up by the ground or another vessel in the last physics step (not saved).</summary>
     public bool Standing;
-    public bool Asleep { get => asleep || Rock != null || Build != null; set => asleep = value; } bool asleep = true;
+    public bool Asleep { get => asleep && Build == null || Rock != null || Build != null && Carrier is not { Asleep: false }; set => asleep = value; } bool asleep = true;
     /// <summary>A loose moon: it lies still in the middle of its world whatever lands on it, and what it is made of comes from its map (null: a vessel).</summary>
     public LooseMoon Rock;
     /// <summary>The builder that is still at work on it (<see cref="BuilderBehavior"/>; null: it is whole): it stays where it is, nobody sits in it, and what does not hold together yet stays together.</summary>
-    public BlockEntity Build { get => build == null || BlockStates.entities.TryGetValue(build.Pos.Key, out var b) && b == build ? build : build = null; set => build = value; } BlockEntity build;
+    public BlockEntity Build { get => build == null || BlockStates.entities.TryGetValue(build.Pos.Key, out var b) && b == build ? build : Left(); set => build = value; } BlockEntity build; internal bool Flies;
+    /// <summary>Its builder is gone: what there is of it is nobody's, and flies on if it did.</summary>
+    BlockEntity Left() { build = null; if (Flies) asleep = false; return null; }
+    /// <summary>The ship whose builder is at work on it: until it is whole it goes where that one goes (<see cref="BuilderBehavior.Carry"/>), touches nothing and docks with nothing. Null: it is whole, or is built on the ground.</summary>
+    public Vessel Carrier => build == null ? null : Build?.Pos.Vessel;
     /// <summary>The box of what was built on it over its ground (Beyond: a room reaching out of it is open).</summary>
     int bx0 = int.MaxValue, by0 = int.MaxValue, bz0 = int.MaxValue, bx1 = int.MinValue, by1 = int.MinValue, bz1 = int.MinValue;
     void Built(int x, int y, int z) { if (!Rock.Over(x, y - 3, z) && !Rock.Over(x, y, z) && !Rock.Over(x, y + 3, z)) return; bx0 = Math.Min(bx0, x); by0 = Math.Min(by0, y); bz0 = Math.Min(bz0, z); bx1 = Math.Max(bx1, x); by1 = Math.Max(by1, y); bz1 = Math.Max(bz1, z); }
